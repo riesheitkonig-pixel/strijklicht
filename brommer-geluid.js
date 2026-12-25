@@ -17,8 +17,8 @@ function maak({ A, m, n }) {
 // wordt aan het eind van snd.update aangeroepen; zet de automotor stil en laat de tweetakt klinken
 export function motor({ A, m, n, S, s, l, v }) {
   S(n.eg.gain, 0); S(n.air[1].gain, 0); S(n.dak[1].gain, 0); S(n.wind[1].gain, l * Math.min(1, v / 27) ** 2 * .13); if (!N || N.A !== A) { if (!l) return; N = maak({ A, m, n }); }
-  const t = A.currentTime, r = s.rpm, f = 24 + r * 158, g = s.gas; N.gas += (g - N.gas) * .3; for (const x of [N.a, N.b]) S(x.playbackRate, f / PPS * (1 + (Math.random() - .5) * (r < .25 ? .07 : .014)));
-  S(N.ga.gain, .12 + N.gas * .88); S(N.gb.gain, (1 - N.gas) * (.75 + .35 * Math.min(1, r * 1.6))); S(N.lp.frequency, 900 + r * 2600 + N.gas * 3200); S(N.jank.frequency, 620 + r * 2100); S(N.gj.gain, N.gas * r ** 1.5 * 1.5); S(N.gr.gain, .018 * (1 - r * .6) + .012 * Math.abs(Math.sin(t * f * .13))); S(N.uit.gain, l * (.2 + .2 * N.gas + .06 * r));
+  const t = A.currentTime, r = s.rpm, klap = Math.min(1, Math.max(0, (r - .5) / .14)), f = 24 + r * 158, g = s.gas; N.gas += (g - N.gas) * .3; for (const x of [N.a, N.b]) S(x.playbackRate, f / PPS * (1 + (Math.random() - .5) * (r < .25 ? .07 : .014)));
+  S(N.ga.gain, .12 + N.gas * .88); S(N.gb.gain, (1 - N.gas) * (.75 + .35 * Math.min(1, r * 1.6))); S(N.lp.frequency, 850 + r * 1900 + N.gas * (1500 + 2900 * klap)); S(N.jank.frequency, 620 + r * 2100); S(N.gj.gain, N.gas * (r ** 1.5 * .8 + klap * .8)); S(N.gr.gain, .018 * (1 - r * .6) + .012 * Math.abs(Math.sin(t * f * .13))); S(N.uit.gain, l * (.2 + N.gas * (.1 + .13 * klap) + .05 * r));
 }
 export function klink(snd) { snd.burst(2400, .05, .5, 'highpass'); snd.tone(2900, .35, .1, 2700); setTimeout(() => { snd.burst(700, .1, .4, 'bandpass'); snd.tone(3700, .22, .07, 3500); }, 160); setTimeout(() => snd.burst(420, .14, .35), 420); }
 export const lusVoorTest = lus;

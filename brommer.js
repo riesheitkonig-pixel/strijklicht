@@ -89,7 +89,10 @@ export async function bouwBrommer() {
   const lich = knoop(group, 'lichaam');// helt over om de grondlijn
   const wip = knoop(lich, 'wip');// draait om het achterwiel bij een wheelie
   const vorkVoet = new T.Group(); vorkVoet.position.copy(PIV); vorkVoet.rotation.x = RAKE; wip.add(vorkVoet);
-  const stuur = knoop(vorkVoet, 'stuur'), vork = knoop(stuur, 'vork'), voor = knoop(vork, 'voorwiel'), achter = knoop(wip, 'achterwiel');
+  const stuur = knoop(vorkVoet, 'stuur'), vork = knoop(stuur, 'vork'), poot = knoop(vork, 'vorkpoten'), voor = knoop(poot, 'voorwiel'), achter = knoop(wip, 'achterwiel');
+  // achterbrug draait om zijn as in het frame, de schokdempers worden korter: samen de zichtbare vering
+  const BRUG = [0, .325, -.15], DEMP = [0, .655, -.515], brug = knoop(wip, 'achterbrug'), demp = knoop(wip, 'schokdempers'); brug.position.set(...BRUG); demp.position.set(...DEMP);
+  const inB = g => g.translate(0, -BRUG[1], -BRUG[2]);
   const Y0 = .594, Z0 = .033; voor.position.set(0, -Y0, Z0); achter.position.set(0, WIEL.r, WIEL.achter);
 
   // ---------- materialen ----------
@@ -119,7 +122,7 @@ export async function bouwBrommer() {
   const wK = new T.Color(), stof = new T.Color('#6d5a40'), ruis = (x, y, z) => .5 + .25 * Math.sin(x * 61 + y * 37) + .25 * Math.sin(z * 53 - y * 71 + x * 23);
   function zet(kn, m, geo, kleur = '#ffffff', vuil = .35, kleurF) {
     const K = NB.get(kn); if (!K.has(m)) K.set(m, []); if (!geo.index) { const n = geo.attributes.position.count; geo.setIndex([...Array(n).keys()]); }
-    if (M[m].vertexColors) { const p = geo.attributes.position, c = new Float32Array(p.count * 3), b = new T.Color(kleur); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); wK.copy(b); if (kleurF) kleurF(wK, x, y, z); const h = kn === wip ? sm(.52, .16, y) : kn === vork ? sm(-.3, -.6, y) : kn === stuur ? 0 : .5; wK.lerp(stof, h * vuil * ruis(x, y, z)); c.set([wK.r, wK.g, wK.b], i * 3); } geo.setAttribute('color', new T.BufferAttribute(c, 3)); }
+    if (M[m].vertexColors) { const p = geo.attributes.position, c = new Float32Array(p.count * 3), b = new T.Color(kleur); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); wK.copy(b); if (kleurF) kleurF(wK, x, y, z); const h = kn === wip || kn === brug || kn === demp ? sm(.52, .16, y + kn.position.y) : kn === vork || kn === poot ? sm(-.3, -.6, y) : kn === stuur ? 0 : .5; wK.lerp(stof, h * vuil * ruis(x, y, z)); c.set([wK.r, wK.g, wK.b], i * 3); } geo.setAttribute('color', new T.BufferAttribute(c, 3)); }
     for (const k in geo.attributes) if (!['position', 'normal', 'uv', ...(M[m].vertexColors ? ['color'] : [])].includes(k)) geo.deleteAttribute(k); geo.morphAttributes = {}; K.get(m).push(geo); return geo;
   }
 
@@ -141,17 +144,17 @@ export async function bouwBrommer() {
 
   // ---------- voorvork en stuur (in stuurruimte: y langs de vork) ----------
   for (const s of [-1, 1]) {
-    zet(vork, 'chroom', staaf([s * .078, -.36, 0], [s * .078, .05, 0], .0145)); zet(vork, 'zwart', staaf([s * .078, -.62, 0], [s * .078, -.31, 0], .021, .02, 18), '#26272a');
+    zet(vork, 'chroom', staaf([s * .078, -.36, 0], [s * .078, .05, 0], .0145)); zet(poot, 'zwart', staaf([s * .078, -.62, 0], [s * .078, -.31, 0], .021, .02, 18), '#26272a');
     zet(vork, 'zwart', draai([...Array(15)].map((_, i) => [i % 2 ? .0225 : .027, -.33 + i * .0085]), 18).translate(s * .078, 0, 0), '#121213', .5);// stofhoes
     zet(vork, 'lak', effen(op(draai([[.021, -.2], [.024, -.19], [.024, -.03], [.021, -.02]], 20), s * .078, 0, 0))); zet(vork, 'chroom', draai([[.0, .062], [.012, .062], [.017, .056], [.017, .046]], 16).translate(s * .078, 0, 0));
-    zet(vork, 'zwart', blok(.022, .05, .05).translate(s * .078, -Y0, Z0 * .6), '#26272a');
+    zet(poot, 'zwart', blok(.022, .05, .05).translate(s * .078, -Y0, Z0 * .6), '#26272a');
   }
   zet(vork, 'lak', effen(op(blok(.19, .022, .055), 0, .035, 0))); zet(vork, 'lak', effen(op(blok(.19, .026, .055), 0, -.115, 0)));
   // spatbord: gebogen strook om het wiel
   const spat = (cy, cz, R, a0, a1, b, m = 'chroom') => doek(48, 14, (u, v) => { const a = a0 + (a1 - a0) * u, k = v * 2 - 1, e = Math.min(1, Math.sin(Math.min(u, 1 - u) * 22 > PI / 2 ? PI / 2 : Math.min(u, 1 - u) * 22) * .25 + .75), r = R - .024 * Math.abs(k) ** 2.6 + .003 * Math.max(0, 1 - Math.abs(k) * 6); return V(k * b * e, cy + Math.sin(a) * r, cz + Math.cos(a) * r); });
   const dubbel = g => { const h = g.clone(), i = h.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 2]; i[k + 2] = t; } const n = h.attributes.normal, p = h.attributes.position; for (let k = 0; k < n.count; k++) { p.setXYZ(k, p.getX(k) - n.getX(k) * .002, p.getY(k) - n.getY(k) * .002, p.getZ(k) - n.getZ(k) * .002); n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); } return mergeGeometries([g, h]); };
-  const vr = spat(-Y0, Z0, .32, .5, 3.1, .05); zet(vork, 'chroom', dubbel(vr), '#fff', .35);
-  for (const s of [-1, 1]) for (const a of [1.35, 2.9]) zet(vork, 'chroom', staaf([s * .052, -Y0 + Math.sin(a) * .302, Z0 + Math.cos(a) * .302], [s * .08, -Y0 + .02, Z0], .0045));
+  const vr = spat(-Y0, Z0, .32, .5, 3.1, .05); zet(poot, 'chroom', dubbel(vr), '#fff', .35);
+  for (const s of [-1, 1]) for (const a of [1.35, 2.9]) zet(poot, 'chroom', staaf([s * .052, -Y0 + Math.sin(a) * .302, Z0 + Math.cos(a) * .302], [s * .08, -Y0 + .02, Z0], .0045));
   // koplamp met chromen rand; staat recht naar voren, dus terugkantelen
   const recht = (g, x, y, z) => { g.rotateX(-RAKE); return g.translate(x, y, z); }, KZ = .115, KY = -.045;
   { const kom = draai([[0, -.085], [.03, -.082], [.056, -.066], [.07, -.035], [.074, 0], [.074, .012]], 40).rotateX(PI / 2); zet(vork, 'lak', effen(recht(kom, 0, KY, KZ)));
@@ -183,11 +186,11 @@ export async function bouwBrommer() {
   zet(wip, 'chroom', op(draai([[0, .016], [.02, .016], [.028, .012], [.03, .004], [.03, 0]], 32), 0, .862, .17)); zet(wip, 'zwart', buis([[.03, .625, .02], [.035, .58, .0], [.03, .5, -.03]], .004, 16, 6), '#1a1512');
   zet(wip, 'lak', effen(buis([[0, .735, .3], [0, .65, .1], [0, .585, -.06], [0, .47, -.16], [0, .35, -.16]], .027, 40, 14)));// ruggengraat
   zet(wip, 'lak', effen(staaf([0, .70, .365], [0, .845, .295], .03)));// balhoofd
-  for (const s of [-1, 1]) { zet(wip, 'lak', effen(buis([[s * .03, .62, 0], [s * .075, .655, -.2], [s * .09, .67, -.45], [s * .08, .67, -.7]], .012, 36, 10))); zet(wip, 'lak', effen(buis([[s * .05, .33, -.13], [s * .078, .325, -.22], [s * .078, .3, -.45], [s * .078, .29, -.6]], .015, 30, 10))); zet(wip, 'lak', effen(blok(.012, .045, .07).translate(s * .078, .29, -.6)));
+  for (const s of [-1, 1]) { zet(wip, 'lak', effen(buis([[s * .03, .62, 0], [s * .075, .655, -.2], [s * .09, .67, -.45], [s * .08, .67, -.7]], .012, 36, 10))); zet(brug, 'lak', inB(effen(buis([[s * .05, .33, -.13], [s * .078, .325, -.22], [s * .078, .3, -.45], [s * .078, .29, -.6]], .015, 30, 10)))); zet(brug, 'lak', inB(effen(blok(.012, .045, .07).translate(s * .078, .29, -.6))));
     // schokbreker: donkere poot, chromen veer en kap
-    const a = V(s * .112, .655, -.515), b = V(s * .108, .315, -.575), d = b.clone().sub(a), o = d.clone().normalize(); zet(wip, 'zwart', staaf(a.toArray(), b.toArray(), .008), '#2a2a2c'); zet(wip, 'chroom', staaf(a.clone().addScaledVector(d, .04).toArray(), a.clone().addScaledVector(d, .4).toArray(), .023, .023, 20)); zet(wip, 'zwart', staaf(a.clone().addScaledVector(d, .72).toArray(), a.clone().addScaledVector(d, .96).toArray(), .019, .019, 18), '#1b1b1d');
-    const nx = V(1, 0, 0), ny = o.clone().cross(nx).normalize(), H = []; for (let i = 0; i <= 90 * G; i++) { const t = i / (90 * G), h = t * TAU * 8; H.push(a.clone().addScaledVector(d, .36 + t * .44).addScaledVector(nx, Math.cos(h) * .0205).addScaledVector(ny, Math.sin(h) * .0205)); } zet(wip, 'chroom', new T.TubeGeometry(new T.CatmullRomCurve3(H), Math.round(180 * G), .0032, 6));
-    for (const p of [a, b]) zet(wip, 'chroom', opAs(new T.CylinderGeometry(.012, .012, .03, 14)).translate(p.x, p.y, p.z)); }
+    const a = V(s * .112, 0, 0), b = V(s * .108, -.34, -.06), d = b.clone().sub(a), o = d.clone().normalize(); zet(demp, 'zwart', staaf(a.toArray(), b.toArray(), .008), '#2a2a2c'); zet(demp, 'chroom', staaf(a.clone().addScaledVector(d, .04).toArray(), a.clone().addScaledVector(d, .4).toArray(), .023, .023, 20)); zet(demp, 'zwart', staaf(a.clone().addScaledVector(d, .72).toArray(), a.clone().addScaledVector(d, .96).toArray(), .019, .019, 18), '#1b1b1d');
+    const nx = V(1, 0, 0), ny = o.clone().cross(nx).normalize(), H = []; for (let i = 0; i <= 90 * G; i++) { const t = i / (90 * G), h = t * TAU * 8; H.push(a.clone().addScaledVector(d, .36 + t * .44).addScaledVector(nx, Math.cos(h) * .0205).addScaledVector(ny, Math.sin(h) * .0205)); } zet(demp, 'chroom', new T.TubeGeometry(new T.CatmullRomCurve3(H), Math.round(180 * G), .0032, 6));
+    for (const p of [a, b]) zet(demp, 'chroom', opAs(new T.CylinderGeometry(.012, .012, .03, 14)).translate(p.x, p.y, p.z)); }
   // zijdeksel met opdruk, loopt door in het achterframe
   { const R = [[-.70, .665], [-.66, .60], [-.56, .548], [-.45, .5], [-.36, .43], [-.27, .372], [-.17, .35], [-.12, .4], [-.12, .5], [-.10, .60], [-.12, .672], [-.3, .69], [-.52, .69]], P = rond(R, 70);
     for (const s of [-1, 1]) { const g = zij(plaatje(P, .016, .008), s > 0 ? .082 : -.098), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i), bol = .016 * (1 - ((z + .36) / .34) ** 2) * (1 - ((y - .56) / .2) ** 2); if (Math.abs(p.getX(i)) > .09) p.setX(i, p.getX(i) + s * Math.max(0, bol)); const f = cl((z + .7) / .6); u.setXY(i, s > 0 ? 1 - f * .98 - .01 : f * .98 + .01, 1 - (448 + cl((.695 - y) / .345) * 256 + 2) / 1024); } g.computeVertexNormals(); zet(wip, 'lak', g); } }
@@ -221,7 +224,7 @@ export async function bouwBrommer() {
   { const pts = [[-.02, .475, .19], [-.045, .47, .25], [-.075, .40, .285], [-.1, .30, .27], [-.108, .22, .2], [-.112, .18, .08], [-.115, .172, -.06], [-.118, .172, -.16]].map(p => V(...p)); zet(wip, 'chroom', buis(pts, .0155, 70, 16), '#ffffff', .4, (k, x, y, z) => { const h = sm(.33, .47, y); k.lerp(wK3, h * .75); const b = Math.exp(-(((y - .35) / .045) ** 2)); k.lerp(wK4, b * .5); });
     const a = V(-.118, .172, -.15), b = V(-.126, .19, -.68), d = b.clone().sub(a), q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()), L = d.length(); const dem = draai([[.0155, 0], [.019, .01], [.031, .075], [.034, .1], [.034, L * .72], [.036, L * .73], [.036, L * .75], [.034, L * .76], [.034, L * .93], [.026, L * .985], [.012, L], [0, L]], 32); dem.applyMatrix4(new T.Matrix4().compose(a, q, V(1, 1, 1))); zet(wip, 'chroom', dem, '#fff', .55); zet(wip, 'zwart', staaf(b.toArray(), b.clone().addScaledVector(d, .06).toArray(), .009), '#2b2927'); zet(wip, 'zwart', blok(.008, .06, .03).translate(-.1, .225, -.55), '#1b1b1c'); }
   // ketting links: tandwielen, twee parten en een smalle kap
-  { const strook = (a, b, h) => { const l = Math.hypot(b[1] - a[1], b[0] - a[0]), g = doek(1, 1, (u, v) => { const z = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u; return V(.092, y + (v - .5) * h, z); }); const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, u.getX(i) * l / .025); return g; }; zet(wip, 'ketting', strook([-.12, .345], [-.6, .372], .011)); zet(wip, 'ketting', strook([-.12, .277], [-.6, .208], .011)); zet(wip, 'zwart', zij(plaatje([[-.12, .335], [-.62, .362], [-.68, .375], [-.68, .387], [-.6, .388], [-.12, .362]], .02, .002), .084), '#17181a'); }
+  { const strook = (a, b, h) => { const l = Math.hypot(b[1] - a[1], b[0] - a[0]), g = doek(1, 1, (u, v) => { const z = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u; return V(.092, y + (v - .5) * h, z); }); const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, u.getX(i) * l / .025); return g; }; zet(brug, 'ketting', inB(strook([-.12, .345], [-.6, .372], .011))); zet(brug, 'ketting', inB(strook([-.12, .277], [-.6, .208], .011))); zet(brug, 'zwart', inB(zij(plaatje([[-.12, .335], [-.62, .362], [-.68, .375], [-.68, .387], [-.6, .388], [-.12, .362]], .02, .002), .084)), '#17181a'); }
   // voetsteunen, kickstarter, schakelpook, jiffy
   for (const s of [-1, 1]) { zet(wip, 'zwart', staaf([s * .06, .262, -.03], [s * .125, .262, -.03], .009), '#222'); zet(wip, 'zwart', staaf([s * .125, .262, -.03], [s * .205, .266, -.03], .015, .015, 16), '#101011'); }
   zet(wip, 'chroom', buis([[-.122, .33, -.07], [-.14, .36, -.1], [-.142, .44, -.14], [-.142, .475, -.15]], .0075, 24, 10)); zet(wip, 'zwart', staaf([-.14, .478, -.15], [-.19, .478, -.15], .011), '#121213');
@@ -240,7 +243,7 @@ export async function bouwBrommer() {
 
   // ---------- stand en beweging ----------
   const eye = new T.Object3D(); eye.position.set(0, 1.45, -.17); eye.rotation.x = .3; wip.add(eye);
-  const S = { voor: 0, achter: 0, st: 0, sp: 0, hop: 0, hopV: 0, n: 0 };
+  const S = { voor: 0, achter: 0, st: 0, sp: 0, hop: 0, vv: 0, va: 0, hopV: 0, n: 0 };
   const pijp = new T.Object3D(); pijp.position.set(-.126, .192, -.72); wip.add(pijp);
   // s: {steer, speed, lean (+ = naar rechts), wheel, val, valkant, throttle, brake, rough, spin, time, cockpit}
   function update(s, dt) {
@@ -248,17 +251,19 @@ export async function bouwBrommer() {
     S.voor = (S.voor + v * om * dt) % TAU; S.achter = (S.achter + (s.slot ? 0 : v + (s.spin || 0) * 12) * om * dt) % TAU; voor.rotation.x = S.voor; achter.rotation.x = S.achter;
     S.st += ((s.steer || 0) - S.st) * (dt ? 1 - Math.exp(-dt * 16) : 1); const hoek = -S.st * (.5 - .4 * cl(Math.abs(v) / 14)) + k * .1 * cl(Math.abs(v) / 8);
     // hobbels: korte klapjes op klinkers en zand, gedempt door de vering
-    S.n -= dt; if (S.n < 0 && Math.abs(v) > 1.5) { S.n = cl(.5 / Math.abs(v), .035, .2); S.hopV += (Math.random() - .35) * (s.rough || 0) * Math.min(1, Math.abs(v) / 9); } S.hopV += (-S.hop * 900 - S.hopV * 26) * dt; S.hop = cl(S.hop + S.hopV * dt, -.02, .03);
+    S.n -= dt; if (S.n < 0 && Math.abs(v) > 1.5) { S.n = cl(.5 / Math.abs(v), .035, .2); S.hopV += (Math.random() - .35) * (s.rough || 0) * .3 * Math.min(1, Math.abs(v) / 9); } S.hopV += (-S.hop * 900 - S.hopV * 26) * dt; S.hop = cl(S.hop + S.hopV * dt, -.02, .03);
     // vallen: 0 .. .28 s omklappen, tot 1.15 s schuiven, daarna overeind
     const om_ = val > 0 ? sm(0, .28, val) * (1 - sm(1.12, 1.42, val)) : 0, kant = s.valkant || 1;
     const stil = (1 - sm(.4, 2.2, Math.abs(v))) * (1 - om_); lich.rotation.z = k * (1 - om_) - .075 * stil + kant * 1.36 * om_; lich.position.y = .1 * om_ + S.hop * .5; stuur.rotation.y = hoek * (1 - om_) - kant * .5 * om_;
-    const wh = (s.wheel || 0) * (1 - om_); wip.rotation.x = -wh - S.hop * .6; { const y = WIEL.r, z = WIEL.achter, q = wip.rotation.x; wip.position.y = y - (y * Math.cos(q) - z * Math.sin(q)); wip.position.z = z - (y * Math.sin(q) + z * Math.cos(q)); }
+    const wh = (s.wheel || 0) * (1 - om_); wip.rotation.x = -wh - S.hop * .6; { const y = WIEL.r, z = wh >= 0 ? WIEL.achter : WIEL.voor, q = wip.rotation.x; wip.position.y = y - (y * Math.cos(q) - z * Math.sin(q)); wip.position.z = z - (y * Math.sin(q) + z * Math.cos(q)); }
+    // vering: vorkpoten schuiven in, achterbrug komt omhoog, dempers worden korter
+    const vk = dt ? 1 - Math.exp(-dt * 45) : 1; S.vv += ((s.vv || 0) - S.vv) * vk; S.va += ((s.va || 0) - S.va) * vk; const va = cl(S.va, -.045, .05); poot.position.y = cl(S.vv, -.045, .07); achter.position.y = WIEL.r + va; brug.rotation.x = va / .45; demp.scale.y = 1 - va * 1.05 / .34;
     M.rood.emissiveIntensity = .12 + (s.brake || 0) * 1.6; ketT.offset.x -= v * dt / .05 % 1;
     S.sp += (Math.abs(v) * 3.6 - S.sp) * (dt ? 1 - Math.exp(-dt * 8) : 1); wijs.rotation.z = -(-.75 + cl(S.sp / 120, 0, 1.02) * 1.5) * PI;
     group.userData.contact.scale.setScalar(1); group.userData.contact.material.opacity = .8 * (1 - cl((s.lucht || 0) * 3)); group.updateMatrixWorld(true);
     rijder.update({ ...s, om: om_, kant, stil }, dt, lich, wip);
     // blik blijft vlakker dan de brommer
-    eye.rotation.z = -lich.rotation.z * .58; eye.rotation.x = .3 + wh * .7;
+    eye.rotation.z = -lich.rotation.z * .58; eye.rotation.x = .3 + wh * (wh > 0 ? .5 : .75); eye.position.set(0, 1.45 + rijder.S.hx * .5, -.17 + (s.gew || 0) * .07);
   }
   group.userData.lampen = [0, .8, .47];
   const r = { group, eye, eyeBij: eye, bij: new T.Group(), hideInCockpit: rijder.weg, rijder: [rijder.group], update, setLook, looks: LAKKEN.map(({ id, name }) => ({ id, name })), pijp, peuk: rijder.peuk, lich, wip, ruiter: rijder };

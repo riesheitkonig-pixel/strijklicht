@@ -141,7 +141,7 @@ export async function maakRijder({ T, GR, stuur, W2S, licht }) {
   G.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
 
   // ---------- beweging ----------
-  const S = { sip: -1, wacht: 3, lean: 0, st: 0, adem: 0, wh: 0, kijk: 0, gas: 0, sl: 0, v: 0 }, basis = new T.Matrix4(), inv = new T.Matrix4(), mS = new T.Matrix4(), P0 = V(0, 0, 0), Q0 = new T.Quaternion(), S1 = V(1, 1, 1), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), pw = V(0, 0, 0), qa = new T.Quaternion(), qb = new T.Quaternion(), eu = new T.Euler();
+  const S = { sip: -1, wacht: 3, lean: 0, st: 0, adem: 0, wh: 0, kijk: 0, gas: 0, sl: 0, v: 0, gew: 0, hx: 0, hv: 0, y: null, vy: 0, uit: [0, 0] }, basis = new T.Matrix4(), inv = new T.Matrix4(), mS = new T.Matrix4(), P0 = V(0, 0, 0), Q0 = new T.Quaternion(), S1 = V(1, 1, 1), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), pw = V(0, 0, 0), qa = new T.Quaternion(), qb = new T.Quaternion(), eu = new T.Euler();
   const schouder = [V(.178, .462, .118), V(-.178, .462, .118)];
   function update(s, dt, lich, wip) {
     const v = Math.abs(s.speed || 0), om = s.om || 0, val = s.val || 0, k = dt ? 1 - Math.exp(-dt * 7) : 1, t = s.time || 0; S.lean += ((s.lean || 0) - S.lean) * k; S.st += ((s.steer || 0) - S.st) * k; S.wh += ((s.wheel || 0) - S.wh) * k; S.gas += ((s.throttle || 0) - S.gas) * k; S.v += (v - S.v) * k;
@@ -151,10 +151,13 @@ export async function maakRijder({ T, GR, stuur, W2S, licht }) {
     // stand in de ruimte van de brommer: mee met de brommer, of rollend over de grond
     lich.updateMatrix(); wip.updateMatrix(); basis.multiplyMatrices(lich.matrix, wip.matrix); basis.decompose(P0, Q0, S1);
     if (om > 0) { const u = cl(val / .95), rol = 1 - (1 - u) ** 2, terug = sm(.98, 1.36, val), w = sm(0, .16, val) * (1 - terug); qa.setFromEuler(eu.set(rol * TAU * 2 + (1 - terug) * 0, s.kant * .5 * Math.sin(rol * 9), s.kant * .35 * Math.sin(rol * 6))); t1.set(0, .98, -.12); t2.copy(t1).applyQuaternion(qa); const hoog = .27 + .55 * Math.sin(cl(val / .42) * PI) * (val < .42 ? 1 : 0) + .16 * Math.abs(Math.sin(rol * TAU * 2)); t3.set(-s.kant * .35, hoog, -.1 + 2.3 * rol).sub(t2); P0.lerp(t3, w); if (terug > 0) { P0.y += Math.sin(terug * PI) * .12; } qb.identity(); Q0.slerp(qa, w); }
+    // zitvlak: naar achteren bij een wheelie, over de tank bij remmen, los van het zadel op hobbels en in de lucht
+    S.gew += ((s.gew || 0) - S.gew) * (dt ? 1 - Math.exp(-dt * 13) : 1); if (dt) { const y = s.hoogte ?? 0, vy = S.y === null || Math.abs(y - S.y) > 2 ? 0 : (y - S.y) / dt; S.hv += cl(S.vy - vy, -2.5, 2.5) * .7; S.y = y; S.vy = vy; S.hv += (-S.hx * 190 - S.hv * 17 + (s.lucht ? 9 : 0)) * dt; S.hx = cl(S.hx + S.hv * dt, -.02, .13); if (S.hx <= -.02 && S.hv < 0 || S.hx >= .13 && S.hv > 0) S.hv = 0; }
+    if (!om) { const g = S.gew; t1.set(0, S.hx + (g > 0 ? .06 * g : -.01 * g), g < 0 ? .115 * g : .13 * g).applyQuaternion(Q0); P0.add(t1); }
     G.position.copy(P0); G.quaternion.copy(Q0); G.updateMatrix(); inv.copy(G.matrix).invert().multiply(basis);// brommer -> rijder
     const los = om > 0 ? sm(0, .12, val) * (1 - sm(1.25, 1.42, val)) : 0, tuk = los;
     // romp: leunt de bocht in, duikt bij snelheid, zit rechtop als hij stilstaat
-    const duik = .13 * sm(12, 25, S.v) - .10 * (s.stil || 0) * (1 - los); bul.rotation.set(duik + S.wh * .55 + (s.brake || 0) * .05 * Math.min(1, v / 5) + tuk * .75 + Math.sin(t * 1.7) * .008 - slok * .05, -S.st * .06, S.lean * .16 + (s.stil || 0) * .06 * (1 - los)); bul.updateMatrix();
+    const duik = .13 * sm(12, 25, S.v) - .10 * (s.stil || 0) * (1 - los); bul.rotation.set(duik + Math.max(0, S.wh) * .22 - Math.min(0, S.wh) * -.25 + Math.max(0, -S.gew) * .2 + Math.max(0, S.gew) * .1 + S.hx * 1.2 + (s.brake || 0) * .05 * Math.min(1, v / 5) + tuk * .75 + Math.sin(t * 1.7) * .008 - slok * .05, -S.st * .06, S.lean * .16 + (s.stil || 0) * .06 * (1 - los)); bul.updateMatrix();
     S.kijk += (cl(-S.st * .45 - S.lean * .25, -.6, .6) - S.kijk) * (dt ? 1 - Math.exp(-dt * 5) : 1); nek.rotation.set(-duik * .8 - slok * .3 + tuk * .5, S.kijk + (v < .5 ? Math.sin(t * .5) * .35 * (1 - slok) : 0), -S.lean * .5 - bul.rotation.z * .5);
     // rechterhand zit vast aan het gashendel, linkerhand houdt het flesje tegen het stuur
     stuur.updateMatrix(); stuur.parent.updateMatrix(); mS.multiplyMatrices(inv, stuur.parent.matrix).multiply(stuur.matrix); handR.visible = los < .5; handR.updateMatrix(); m4.copy(mS).multiply(handR.matrix); pw.copy(handR.userData.pols.position).applyMatrix4(m4);
@@ -165,7 +168,7 @@ export async function maakRijder({ T, GR, stuur, W2S, licht }) {
         linker.position.copy(t2); linker.quaternion.copy(qa); linker.updateMatrix(); handL.updateMatrix(); m4.multiplyMatrices(linker.matrix, handL.matrix); t2.copy(handL.userData.pols.position).applyMatrix4(m4); t3.set(.9, -.75 + slok * .2, -.25); ik(L, t1, t2, t3); }
       else { t2.copy(pw); if (los) { t3.set(-.16, 1.02, .2); t2.lerp(t3, los); } t3.set(-.85, -.6 + S.gas * .15, -.35); ik(L, t1, t2, t3); } }
     // voeten: op de steunen, links aan de grond bij stilstand
-    for (const [i, L] of benen.entries()) { const z = i ? -1 : 1, st = !i ? (s.stil || 0) : 0; t1.set(z * .085, .805, -.245); t2.set(z * .168, .372, -.045).applyMatrix4(inv); let kn = Math.max(0, z * -S.lean - .35) * 1.6, dr = 0; if (st) { t3.set(.335, .092, .02); inv2.copy(G.matrix).invert(); t3.applyMatrix4(inv2); t2.lerp(t3, st); t2.y += Math.sin(st * PI) * .05; } if (los) { t3.set(z * .13, .6, .16); t2.lerp(t3, los); }
+    for (const [i, L] of benen.entries()) { const z = i ? -1 : 1, uitD = s.slide && !om && z * -S.lean > .14 ? s.slide : 0, st = Math.max(!i ? (s.stil || 0) : 0, (S.uit[i] += (uitD - S.uit[i]) * (dt ? 1 - Math.exp(-dt * 9) : 1))); t1.set(z * .085, .805, -.245); t2.set(z * .168, .372, -.045).applyMatrix4(inv); let kn = Math.max(0, z * -S.lean - .35) * 1.6, dr = 0; if (st > .01) { t3.set(z * (.335 + .1 * S.uit[i]), .092 + .03 * S.uit[i], .02 + .26 * S.uit[i]); inv2.copy(G.matrix).invert(); t3.applyMatrix4(inv2); t2.lerp(t3, st); t2.y += Math.sin(st * PI) * .05; } if (los) { t3.set(z * .13, .6, .16); t2.lerp(t3, los); }
       t3.set(z * (.34 + kn + st * .25), .25, 1); const q = ik(L, t1, t2, t3); const B = laarzen[i]; B.position.copy(D2); eu.set(.05 + (los ? .5 * los : 0), z * (.12 + st * .15), 0); B.quaternion.setFromEuler(eu); if (los) { qb.copy(q); B.quaternion.slerp(qb, los * .5); } }
     wind.value = sm(1.5, 24, S.v) * 1.15 + .06; tijd.value = t % 600; M.gloed.emissiveIntensity = 3.2 + 2.2 * Math.sin(t * 2.1) + Math.min(5, S.v * .18) + Math.random() * .8;
   }
