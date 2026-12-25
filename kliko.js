@@ -17,7 +17,7 @@ export function makeKliko(T,{track,aan:hier}){
   const steun=o=>H.reduce((a,h,i)=>a+h*Math.abs(u.copy(X[i]).applyQuaternion(o.g.quaternion).y),0);// hoogte van het midden als hij net de grond raakt
   // auto {x,z,yaw,v}; geeft de kracht (0..1) van de hardste nieuwe klap terug
   function update(dt,a,aan){let raak=0;for(const o of L){const p=o.g.position;o.tel-=dt;
-    if(aan&&p.y-track.ground(p.x,p.z)<1.5){const s=Math.sin(a.yaw),c=Math.cos(a.yaw),dx=p.x-a.x,dz=p.z-a.z,f=dx*s+dz*c,b=-dx*c+dz*s,F=2.1+.3-Math.abs(f),R=.88+.28-Math.abs(b);
+    if(aan&&p.y-track.ground(p.x,p.z)<1.5){const s=Math.sin(a.yaw),c=Math.cos(a.yaw),dx=p.x-a.x,dz=p.z-a.z,f=dx*s+dz*c,b=-dx*c+dz*s,F=(a.lang||2.1)+.3-Math.abs(f),R=(a.breed||.88)+.28-Math.abs(b);
       if(F>0&&R>0){const sp=Math.abs(a.v),kant=Math.sign(b)||1;
         if(F<R+.5||sp<1.5){const t=F*Math.sign(f);p.x+=s*t;p.z+=c*t}else{p.x-=c*kant*R;p.z+=s*kant*R}
         if(o.tel<=0&&sp>.8){const e=a.v*(.7+Math.random()*.2),zij=(b*.9+(Math.random()-.5)*.8)*Math.min(1.6,sp*.12+.2);o.v.set(s*e-c*zij,Math.min(6.5,.5+sp*.24),c*e+s*zij);o.w.set(c*a.v*.55,(Math.random()-.5)*sp*.5,-s*a.v*.55).clampLength(0,13);o.los=true;o.tel=.35;raak=Math.max(raak,Math.min(1,sp/22))}}}

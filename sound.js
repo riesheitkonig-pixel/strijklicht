@@ -22,7 +22,10 @@ export function update(s,surf,live){if(!A||!m)return;const t=A.currentTime,S=(p,
  // zware schade: de motor slaat af en toe even over, met een doffe plof uit de uitlaat
  if(kap>.45&&l&&s.gas>.3&&t>(n.mis||0)){n.mis=t+.5+Math.random()*2.6*(1.3-kap);n.dip=t+.07+Math.random()*.06;burst(130,.1,.16)}if(t<(n.dip||0))S(n.eg.gain,l*.05);
  // los plaatwerk: rammelt mee met de hobbels, vaker op slechte weg en bij meer schade
- if(l&&kap>.15&&v>4&&RL.length&&t>(n.ram||0)){n.ram=t+(loose?.22:.55)+Math.random()*(loose?.9:2.4)*(1.35-kap);const b=A.createBufferSource(),g=A.createGain();b.buffer=RL[Math.random()*RL.length|0];b.playbackRate.value=.85+Math.random()*.3;g.gain.value=(.05+kap*.13)*(.5+Math.random()*.5)*Math.min(1,.4+v/30);b.connect(g).connect(m);b.start();b.onended=()=>g.disconnect()}}
+ if(l&&kap>.15&&v>4&&RL.length&&t>(n.ram||0)){n.ram=t+(loose?.22:.55)+Math.random()*(loose?.9:2.4)*(1.35-kap);const b=A.createBufferSource(),g=A.createGain();b.buffer=RL[Math.random()*RL.length|0];b.playbackRate.value=.85+Math.random()*.3;g.gain.value=(.05+kap*.13)*(.5+Math.random()*.5)*Math.min(1,.4+v/30);b.connect(g).connect(m);b.start();b.onended=()=>g.disconnect()}
+ haak?.({A,m,n,S,s,l,v})}
+// een ander voertuig (brommer) zet hier zijn eigen motor in de plaats van die van de auto
+let haak=null;export const motorHaak=f=>haak=f;
 // klappen vooraf uitrekenen, een per keer zodat het beeld niet hapert
 const KL={},RL=[];async function maakKlappen(){for(let z=1;z<7;z++){const d=rammel(A.sampleRate,z),b=A.createBuffer(1,d.length,A.sampleRate);b.copyToChannel(d,0);RL.push(b)}for(const s of['muur','hout','paal','mens','kliko'])for(const k of s==='mens'||s==='kliko'?[.5]:[.12,.45,.95])for(let z=1;z<(s==='mens'||s==='kliko'?4:3);z++){await new Promise(r=>setTimeout(r,60));const d=maakKlap(A.sampleRate,k,s,z),b=A.createBuffer(1,d.length,A.sampleRate);b.copyToChannel(d,0);(KL[s+k]||=[]).push(b)}}
 export const klappenKlaar=()=>Object.values(KL).reduce((a,b)=>a+b.length,0);
