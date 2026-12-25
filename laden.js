@@ -1,0 +1,7 @@
+// Modellen en hemel zitten als tekst in gewone .json-bestanden (gemaakt door bouw.mjs), zodat ze overal geladen kunnen worden.
+import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{RGBELoader}from'three/addons/loaders/RGBELoader.js';
+const bytes=s=>{const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i);return o},get=async p=>{const u=new URL(p,import.meta.url).href,r=await fetch(u);if(!r.ok)throw Error('Ontbreekt: '+p);return[await r.json(),u]};
+export async function loadModel(name){const[{gltf,bin},u]=await get(`./assets/modellen/${name}.json`),b=bytes(bin),t=new TextEncoder().encode(JSON.stringify(gltf)),p=n=>(n+3)&~3,a=p(t.length),c=p(b.length),o=new Uint8Array(28+a+c),v=new DataView(o.buffer);
+  v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,o.length,true);v.setUint32(12,a,true);v.setUint32(16,0x4e4f534a,true);o.fill(32,20,20+a);o.set(t,20);v.setUint32(20+a,c,true);v.setUint32(24+a,0x4e4942,true);o.set(b,28+a);
+  return new GLTFLoader().parseAsync(o.buffer,new URL('./',u).href)}
+export async function loadSky(){const[{hdr}]=await get('./assets/hemel.json'),d=new RGBELoader().parse(bytes(hdr).buffer),t=new T.DataTexture(d.data,d.width,d.height,T.RGBAFormat,d.type);t.colorSpace=T.LinearSRGBColorSpace;t.minFilter=t.magFilter=T.LinearFilter;t.generateMipmaps=false;t.flipY=true;t.needsUpdate=true;return t}

@@ -1,0 +1,82 @@
+// Rijgedrag: vier losse banden. Elke band heeft gewicht (verschuift bij gas, rem en bocht), een eigen draaisnelheid en slip in de lengte en dwars.
+// De grip bouwt op tot een piek en zakt daarna weg; driften, onderstuur en tollen volgen daaruit, er is geen aparte driftstand.
+// phi = rijrichting, yaw = neus van de auto (links positief), slip = verschil daartussen, w = draaisnelheid, om = snelheid van de bandomtrek per wiel (lv, rv, la, ra) in m/s.
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),G=9.81;
+export const SURF={asphalt:{grip:14.5,drag:0,top:53,rough:.12},brick:{grip:12.5,drag:.2,top:51,rough:.4},yard:{grip:11.6,drag:.3,top:48,rough:.35},dirt:{grip:10.2,drag:.5,top:46,rough:.6},grass:{grip:6.6,drag:3.6,top:30,rough:1}};
+// natte versie: veel minder grip, vooral op klinkers en gras
+export const NAT=Object.fromEntries(Object.entries(SURF).map(([k,s])=>[k,{...s,grip:s.grip*{asphalt:.56,brick:.48,yard:.54,dirt:.58,grass:.6}[k],drag:s.drag*(k==='grass'||k==='dirt'?1.35:1)}]));
+// plassen op vaste plekken langs de route: even geen contact met de weg
+// per ondergrond: slip waarbij de band het meest houdt (lengte, dwars) en wat er ver daarvoorbij van de grip over is
+const BAND={asphalt:[.12,.125,.84],brick:[.13,.135,.84],yard:[.14,.15,.86],dirt:[.24,.23,.93],grass:[.26,.25,.9]};
+const M=1230,IZ=1850,VA=1.25,AA=1.35,SB=.76,LW=VA+AA,HZ=.46,RW=.32,IW=1.25/(RW*RW),MU=.86,PMAX=290000;
+export const maxStuur=(v,g,b)=>Math.min(.56,LW*g/Math.max(v*v,1)+b*(.62+.45*cl(1-(v-12)/20,0,1)));
+export const plas=i=>{const k=Math.floor(i/7),h=Math.abs(Math.sin(k*91.7+3.1)*4375.85)%1;return h>.86&&i%7>1&&i%7<5};
+const GEARS=[0,11,19,28,37,46,60];
+export function newCar(track,i=4,v=0){const p=track.P[i];return{x:p.x,z:p.z,y:track.ground(p.x,p.z,i),vy:0,phi:p.h,yaw:p.h,v,slip:0,st:0,stV:0,i,drift:0,bug:0,bugT:0,hbWas:false,ground:true,gear:1,shift:0,rpm:.2,hit:0,land:0,surf:'asphalt',lat:0,air:0,t:0,roll:0,pitch:0,rollV:0,pitchV:0,gx:0,gz:0,acc:0,latA:0,dmg:0,nat:0,om:[v,v,v,v],gp:0,dl:0,ax:0,ay:0,slipV:0,glij:0,aqua:0,boost:0,spin:0,gw:0,rem:0,gasV:0,psst:0,klap:null,schuur:0,w:0}}
+// k: {steer,gas,brake,hand}; hit(x,z,r) levert een obstakel of null
+export function step(c,k,dt,track,hit){
+  const spd=Math.abs(c.v),q=track.nearest(c.x,c.z,c.i);if(q){c.i=q.i;c.lat=q.lat;c.surf=Math.abs(q.lat)<q.W+.35?q.p.kind:q.p.yd>.5&&Math.abs(q.lat)<20?'yard':q.p.nb>.5&&Math.abs(q.lat)>7.6&&Math.abs(q.lat)<10.6?'asphalt':'grass'}else c.surf='grass';if(c.surf==='grass')c.surf=track.weg(c.x,c.z,.3)||'grass';
+  const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=+k.brake,hb=!!k.hand;
+  const w0=k.steer*c.st<-.02?15:13.5-cl((spd-10)/30,0,1)*4;c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1);
+  c.hit*=Math.exp(-dt*9);c.schuur*=Math.exp(-dt*12);const stuk=Math.max(0,c.dmg-.15)/.85;// 0 = rijdt als nieuw, 1 = wrak dat nog net rijdt
+  c.land*=Math.exp(-dt*8);let a=0,A=S.grip*(1-.1*stuk);
+  if(track.haak)A*=track.haak(c,dt);// andere banen: boostvlakken en grip op de verkanting
+  if(nat){const op=c.ground&&spd>17&&plas(c.i)&&Math.abs(c.lat)<3.2&&c.surf!=='grass'?cl((spd-17)/14,0,1):0;c.aqua+=(op-c.aqua)*Math.min(1,dt*(op>c.aqua?14:4));A*=1-.6*c.aqua}// aquaplaning
+  // turbo: draait op met toeren en gas (turbogat onderin), valt weg bij gas los en tijdens het schakelen
+  {const wil=gas*cl((c.rpm-.3)/.32,0,1)**1.3,op=wil>c.boost;c.boost=cl(c.boost+(wil-c.boost)*(1-Math.exp(-dt*(op?.5+2.9*c.rpm*c.rpm:5.5)))-(c.shift>0?dt*1.5:0),0,1);if(c.gasV-gas>.35&&c.boost>.3){c.psst=Math.max(c.psst,c.boost);c.gasV=gas}c.gasV+=(gas-c.gasV)*Math.min(1,dt*9)}
+  c.shift=Math.max(0,c.shift-dt);c.gp+=(gas-c.gp)*Math.min(1,dt*(gas>c.gp?7:14));c.rem+=(brake-c.rem)*Math.min(1,dt*11);
+  const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),d0=c.yaw-c.phi;let U=c.v*Math.cos(d0),R=c.v*Math.sin(d0),r=-c.w,gier=0;const om=c.om;
+  if(c.ground){
+    const wegkant=q&&Math.abs(q.lat)<q.W+.35,cr=q?Math.cos(c.yaw-q.p.h):1,kl=y=>wegkant&&Math.abs(q.lat+y*cr)>q.W+.4?'grass':c.surf,KS=[kl(-SB),kl(SB)],TS=nat?NAT:SURF,fA=A/S.grip,
+      mu=KS.map(n=>TS[n].grip*MU*fA/G),B=KS.map(n=>BAND[n]),achter=brake>.05&&!gas&&U<.6,pw=(1-.32*stuk)*(stuk>.45&&Math.sin(c.t*9.7)+Math.sin(c.t*23.3)>1.45?.25:1),top=S.top*(1-.3*stuk),
+      hel=[-(c.gx*sy+c.gz*cy)*G*.9,-(-c.gx*cy+c.gz*sy)*G*.9],n=4,h=dt/n,sper=hb?0:2600,Rb=achter?0:c.rem*15500,Hb=hb?11000:0;let AX=0,AY=0,draai=0;
+    for(let z=0;z<n;z++){
+      const sp=Math.hypot(U,R),g=mu[0]<mu[1]?mu[1]*G:mu[0]*G;
+      // naloop: de voorwielen willen vanzelf de rijrichting in, dat voel je in een echt stuur en het helpt je tegensturen
+      const v0=sp>3&&U>1?cl(Math.atan2(R+r*VA,U),-.75,.75):0,vl=Math.sign(v0)*Math.max(0,Math.abs(v0)-B[0][1]*.95)*cl((sp-3)/6,0,1),dw=cl((c.st*(c.st*vl>0?1-.6*Math.min(1,Math.abs(vl)*8):1)+stuk*.05*(c.kant||1))*maxStuur(sp,g,B[0][1])+vl*.8,-.62,.62);c.dl+=(dw-c.dl)*Math.min(1,h*26);
+      // motor: koppel per versnelling, begrensd door vermogen
+      const gem=(om[0]+om[1]+om[2]+om[3])/4,gt=GEARS[Math.max(1,c.gear)],rn=cl(Math.abs(gem)/gt,0,1.1),kr=(.62+.75*rn-.5*rn*rn)*(rn>1.02?0:1);
+      const door=Math.max(0,(om[2]+om[3])/2-Math.max(3,Math.abs(U)));let Fm=achter?-4200*brake*cl((7+U)/2,0,1):c.gp*pw*(.42+.58*c.boost)*Math.min(15500,PMAX/(gt*.8))*kr*(c.shift>0?.08:1)*cl(1.25-door/9,.35,1);if(U>top)Fm*=cl(1-(U-top)/5,0,1);
+      if(!gas&&!achter)Fm-=cl(gem,-1,1)*(420+90*(7-gt/10)*rn);// afremmen op de motor
+      const N0=M*G/4,lx=M*c.ax*HZ/LW/2,ly=M*c.ay*HZ/(2*SB),dr=.12*U*U;let FX=0,FY=0,TZ=0;const cd=Math.cos(c.dl),sd=Math.sin(c.dl),mid=((om[0]+om[1])-(om[2]+om[3]))/2;
+      for(let i=0;i<4;i++){const v=i<2,j=i&1,x=v?VA:-AA,y=j?SB:-SB,b=B[j],N=Math.max(0,N0*(v?1.05:.95)+(v?-lx:lx)+(j?-ly:ly)*(v?.48:.52)*1+dr*.25);
+        const wx=U-r*y,wy=R+r*x,L=v?wx*cd+wy*sd:wx,D=v?wy*cd-wx*sd:wy,nz=Math.max(Math.abs(L),Math.abs(om[i])*.9,2.6),sx=(om[i]-L)/nz/b[0],st=-D/Math.max(Math.hypot(L,D),2.6)/b[1],q=Math.hypot(sx,st)+1e-6;
+        const m=mu[j]*(1.05-.05*N/N0)*(v?.97:1.02),F=m*N*(b[2]+(1-b[2])*2*q/(1+q*q))*(q<1?2*q/(1+q*q)/(b[2]+(1-b[2])*2*q/(1+q*q)):1),fl=F*sx/q,fd=F*st/q;
+        const zij=om[i^1]-om[i],Td=Fm*(v?.2:.3)+(v?700:1500)*cl(zij,-3,3)/3+sper*cl(v?-mid:mid,-4,4)/4*.5,J=IW+h*2*m*N/(b[0]*nz);
+        let rf=Rb*(v?.31:.19)*(hb&&!v?0:cl(1.15+(sx*b[0]+.1)*3.2,.3,1))+(v?0:Hb/2);om[i]+=h*(Td-fl)/J;const af=rf*h/J;om[i]=Math.abs(om[i])<=af?0:om[i]-Math.sign(om[i])*af;
+        const fx=v?fl*cd-fd*sd:fl,fy=v?fl*sd+fd*cd:fd;FX+=fx;FY+=fy;TZ+=x*fy-y*fx}
+      let bx=FX/M,by=FY/M;const wr=(S.drag*Math.min(1,sp/8)+.18+sp*sp*.00055)*Math.min(1,sp/2),ux=sp>.01?U/sp:0,uy=sp>.01?R/sp:0;bx-=wr*ux;by-=wr*uy;AX=bx;AY=by;
+      {const u=U;U+=(bx+hel[0]+R*r)*h;R+=(by+hel[1]-u*r)*h}gier+=r*h;r+=(TZ/IZ-r*(.7+(hb?0:1.6)*Math.min(1,Math.abs(c.slip))))*h;
+      // het gewicht loopt met wat vertraging achter de versnelling aan: tikje rem of gas los en de achterkant wordt licht
+      c.ax+=(bx-c.ax)*Math.min(1,h*9);c.ay+=(by-c.ay)*Math.min(1,h*8)}
+    a=AX;c.latA=c.ay;c.gw=cl(c.ax/13,-1,1);
+    if(!gas&&!achter&&Math.hypot(U,R)<.3){U=R=r=0;om.fill(0)}
+    const w1=cl(Math.max(om[2]-U,om[3]-U,(om[0]+om[1])/2-U)/8-.06,0,1.25);c.spin+=(w1-c.spin)*Math.min(1,dt*12);
+  }else{r*=1-.2*dt;c.latA=0;c.ax*=1-dt*4;c.ay*=1-dt*4;for(let i=0;i<4;i++)om[i]=cl(om[i]+(c.gp*26-c.rem*60)*dt,0,62);c.spin+=(gas*.9-c.spin)*Math.min(1,dt*5)}
+  {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi)}else{c.v=0;c.phi=c.yaw;c.slip=0}
+   const g=Math.abs(c.slip);c.drift=c.v>6&&g>(c.drift?.12:.19)?-Math.sign(c.slip):0;c.bug=c.drift&&c.v>11&&g>(c.bug?.6:.85)?c.drift:0}
+  c.hbWas=hb;c.acc=a;
+  c.vy-=G*1.15*dt;c.x+=Math.sin(c.phi)*c.v*dt;c.z+=Math.cos(c.phi)*c.v*dt;c.y+=c.vy*dt;
+  const o=hit&&hit(c.x,c.z,.95);
+  if(o){let nx=c.x-o.x,nz=c.z-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=.95+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}
+    let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){X-=nx*vn*1.35;Z-=nz*vn*1.35;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);c.yaw+=cl(wrap(ph-c.phi),-.5,.5)*.35;c.w=c.w*.6+cl(wrap(ph-c.phi),-.6,.6)*1.6;c.phi=ph;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
+      if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}
+  const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
+  c.gx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e);c.gz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
+  const gv=cl((c.gx*fx+c.gz*fz)*c.v,-14,14),dy=c.y-g;
+  if(dy<=0||(c.ground&&dy<.07&&c.vy-gv<.9)){if(!c.ground&&c.air>.12)c.land=cl((gv-c.vy)/7,0,1);c.y=g;c.vy=gv;c.ground=true;c.air=0}else{c.ground=false;c.air+=dt}
+  // versnelling en toerental
+  const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*.96&&sp>GEARS[c.gear]*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*.62){c.gear--;c.shift=.09}}}
+  const want=cl(Math.abs(wl)/GEARS[Math.max(1,c.gear)]+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);
+  // carrosserie: overhellen en duiken als veren
+  const rT=cl(c.latA*.0052,-.08,.08),pT=cl(-c.ax*.0052,-.065,.065)+c.land*.07;
+  c.rollV+=((rT-c.roll)*90-c.rollV*11)*dt;c.roll+=c.rollV*dt;c.pitchV+=((pT-c.pitch)*85-c.pitchV*10)*dt;c.pitch+=c.pitchV*dt;c.t+=dt}
+export const PIL={d:6,t:0.55,z:1.14,ff:0.354,yw:0.091,cs:0.2,k:0.85,b:0.5,a:1.213};
+export function pilot(c,track,skill=1){const Q=PIL,v=Math.max(0,c.v),T=c.nat?NAT:SURF,g=T[c.surf].grip*MU,p=track.P[Math.min(track.N-1,c.i+1)],L=Q.d+v*Q.t,eh=-wrap(c.phi-p.h),ff=track.P[Math.min(track.N-1,c.i+1+Math.round(v*Q.ff/2))];let brake=0;
+  for(let j=1;j<70;j++){const q=track.P[Math.min(track.N-1,c.i+j)],gq=T[q.kind].grip*MU,vm=Math.sqrt(gq*Q.k*skill/Math.max(Math.abs(q.c),.002)),x=c.v-Math.sqrt(vm*vm+2*gq*Q.b*Math.max(0,j-2)*2);if(x>0)brake=Math.max(brake,cl(.25+x*.5,0,1))}
+  // route volgen: bocht vooruit lezen, afstand tot het midden en hoek wegwerken, en tegensturen als de achterkant komt
+  const lim=.9*g/Math.max(v*v,9),kr=cl(ff.c-2*Q.z*eh/L-cl(c.lat,-4,4)/(L*L),-lim,lim),st=cl((kr*LW*Q.a+kr*v*v/g*.1+(kr*v+(c.w||0))*Q.yw+c.slip*Q.cs*(Math.abs(c.slip)>.1?1:0))/maxStuur(v,g,BAND[c.surf][1]),-1,1);
+  return{gas:brake?0:1-Math.min(.9,Math.abs(st)*(c.nat?.6:.4)+Math.max(0,Math.abs(c.slip)-.08)*3+.5*Math.min(1,c.spin)),brake,hand:false,steer:st}}
+export function simulate(track,start,finish,skill,nat=0){const c=Object.assign(newCar(track,start),{nat}),rec=[];let f=0,ml=0;while(c.i<finish&&c.t<600){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}}
+const r=x=>Math.round(x*1000)/1000;
+export const snap=c=>[r(c.x),r(c.y),r(c.z),r(c.yaw),r(c.v),r(c.st),r(c.roll),r(c.pitch),r(c.gx),r(c.gz),r(c.rpm),c.gear,(c.drift?1:0)|(c.bug?2:0)|(c.ground?4:0),c.i,r(c.boost),r(c.spin),r(c.dl/.5)];

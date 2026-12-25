@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Strijklicht</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,500;75,700;112,800&display=swap">
+<style>
+:root{color-scheme:dark;--sun:#f3b04c;--ink:#fff6e6;--moss:#1c2a1c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--moss);color:var(--ink);font:500 17px/1.4 Archivo,Arial,sans-serif;font-stretch:75%;user-select:none;-webkit-user-select:none;touch-action:none}
+body>canvas{position:fixed;inset:0;width:100%;height:100%}
+#map{position:absolute;left:24px;top:104px;width:160px;height:160px}#sub2{position:absolute;left:24px;top:268px;width:160px;text-align:center}#note small{font-size:24px;color:var(--sun);min-width:70px}
+.hide{display:none!important}
+button,a.b{font:inherit;font-weight:700;color:inherit;border:0;background:#101a10b3;min-height:44px;padding:0 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,a.b:hover{background:#2c3d2a}:is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px}
+.vol{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 6px}.vol input{width:130px;height:44px;margin:0;accent-color:var(--sun);touch-action:pan-x}.vol output{min-width:44px}
+button.go{background:var(--sun);color:#1d1506;font-size:23px;padding:12px 36px}button.go:hover{background:#ffc974}
+#menu,#card{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,54px)}
+#menu{background:linear-gradient(0deg,#0b120bd9,#0b120b66 34%,#0b120b00 60%)}
+h1{font-size:clamp(46px,9.4vw,116px);font-weight:800;font-stretch:112%;line-height:1;letter-spacing:-.035em;margin:0 0 12px}
+#menu p{margin:0 0 20px;font-size:19px;max-width:52ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#keys{margin-top:16px;font-size:16px}kbd{font:inherit;font-weight:700;background:var(--ink);color:#1d1506;padding:0 7px;margin-right:4px}
+#cred{margin-top:10px;font-size:13px;opacity:.8}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 6px #000a;font-variant-numeric:tabular-nums}
+#time{position:absolute;left:24px;top:18px;font-size:44px;font-weight:700;line-height:1}#sub{position:absolute;left:26px;top:66px}
+#road{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;background:#123f8c;color:#fff;border-radius:5px;padding:9px 18px;font-size:22px;font-weight:600;line-height:1.1;box-shadow:inset 0 0 0 2px #123f8c,inset 0 0 0 3.5px #fff;text-shadow:none}#road.los{background:#26331acc;box-shadow:none}#road b{background:#f2c230;color:#111;border-radius:3px;padding:1px 6px;margin-left:10px;font-size:17px}.touch #road{bottom:108px;font-size:17px}
+#note{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font-size:30px;font-weight:700;background:#101a10b3;padding:8px 18px;transition:opacity .2s}
+#note svg{width:44px;height:44px;fill:none;stroke:var(--sun);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+#schade{position:absolute;right:24px;bottom:84px;font-size:20px;font-weight:600}.touch #schade{bottom:172px}#spd{position:absolute;right:24px;bottom:18px;text-align:right;font-size:58px;font-weight:700;line-height:1}#spd small{font-size:18px}#turbo{position:absolute;right:24px;bottom:12px;width:104px;height:5px;background:#fff3;overflow:hidden}#turbo i{display:block;height:100%;background:var(--sun);transform:scaleX(0);transform-origin:100% 0}.touch #turbo{bottom:100px}
+#say{position:absolute;top:24%;width:100%;padding:0 23%;text-align:center;font-size:clamp(28px,5vw,46px);font-weight:700;opacity:0;transition:opacity .2s;white-space:pre-line}
+#pause{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px;background:#0b120ba6}#pause h2{font-size:clamp(48px,9vw,88px);font-weight:800;font-stretch:112%;margin:0;line-height:1;letter-spacing:-.03em}#pause .row{justify-content:center}
+#touch #pz{position:fixed;right:14px;top:14px;width:auto;height:44px;padding:0 14px}
+#card{justify-content:flex-end;align-items:center;text-align:center;background:linear-gradient(0deg,#0b120be6,#0b120b80 24%,#0b120b00 46%)}#card h2{font-size:clamp(46px,8vw,84px);font-weight:800;font-stretch:112%;margin:0;line-height:1;letter-spacing:-.03em}#card p{font-size:21px;margin:12px 0 24px}
+#load{position:fixed;inset:0;background:var(--moss);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,54px)}#load div{height:6px;background:#fff2;max-width:520px}#load i{display:block;height:100%;width:0;background:var(--sun)}
+#touch{position:fixed;inset:auto 0 0;padding:14px;display:none;justify-content:space-between;align-items:flex-end}#touch div{display:flex;gap:8px}#touch button{width:68px;height:78px;justify-content:center;padding:0}.touch #touch.play{display:flex}.touch #spd{bottom:106px}.touch #keys{display:none}
+@media(max-width:640px){#note{top:92px;font-size:24px;white-space:nowrap}#map{top:164px;width:120px;height:120px}#sub2{top:288px;width:120px}#road,.touch #road{font-size:16px;padding:8px 12px;bottom:176px}.touch #schade{bottom:214px}}
+@media(max-height:480px){#menu h1{font-size:46px;margin:0 0 6px}#menu p{font-size:16px;margin-bottom:10px}#keys{display:none}#map{top:92px;width:112px;height:112px}#sub2{top:204px;width:112px}}
+#zwart{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}#sla{position:fixed;right:24px;bottom:24px}
+#kk{position:absolute;right:24px;top:18px;display:none;pointer-events:auto;text-shadow:none}#hud.vrij :is(#time,#note,#sub2){display:none}#hud.vrij #kk{display:inline-flex}#hud.vrij #sub{top:18px;font-size:24px;font-weight:700}#hud.vrij #map{top:62px}.touch #kk{right:104px;top:14px}
+#kaart{position:fixed;inset:0;background:var(--moss)}#kaart canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#kaart .row{position:absolute;pointer-events:none}#kaart .row>*{pointer-events:auto}#kaart .op{left:18px;right:18px;top:18px;justify-content:space-between}#kaart p{margin:0;background:#101a10d9;padding:10px 16px;max-width:52ch;pointer-events:none}#kaart .on{left:18px;right:18px;bottom:18px;justify-content:center}#kaart button{background:#101a10e6}#kaart button:hover{background:#2c3d2a}#kaart button.go{background:var(--sun);font-size:19px;padding:0 26px}#kaart button:disabled{opacity:.45;cursor:default}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="hud" class="hide"><div id="time">0.00</div><div id="sub"></div><div id="note"><svg viewBox="0 0 48 48"><path/></svg><span></span><small></small></div><canvas id="map" width="320" height="320"></canvas><div id="sub2"></div><div id="road"></div><div id="say"></div><button id="kk">Kaart (K)</button><div id="schade"></div><div id="spd"><span>0</span> <small>km/u</small></div><div id="turbo" aria-hidden="true"><i></i></div></div>
+<div id="touch"><button id="pz" aria-label="Pauze">Pauze</button><div><button data-k="left">Links</button><button data-k="right">Rechts</button></div><div><button data-k="hand">Handrem</button><button data-k="brake">Rem</button><button data-k="gas">Gas</button></div></div>
+<div id="menu" class="hide"><h1>Strijklicht</h1><p id="intro">Ruim vijf kilometer tijdrit rond Toldijk, van de Muizengatweg naar de Bakermarksedijk, met de lage zon in je ogen.</p>
+<div class="row"><button class="go" id="start">Rijden</button><button class="go" id="vrij">Vrij rijden</button><button id="baan"></button><button id="look"></button><button id="weer"></button><button id="line"></button><button id="gfx"></button><button id="snd">Geluid aan</button><label class="vol">Volume <input id="vol" type="range" min="0" max="100" step="5" value="70"><output id="volt">70%</output></label><a class="b" href="springtij.html">Speel Springtij</a></div>
+<div id="keys"><kbd>↑</kbd>gas &nbsp;<kbd>↓</kbd>rem &nbsp;<kbd>←</kbd><kbd>→</kbd>sturen &nbsp;<kbd>Spatie</kbd>handrem voor krappe bochten &nbsp;<kbd>G</kbd>routepijlen &nbsp;<kbd>C</kbd>camera &nbsp;<kbd>+</kbd><kbd>-</kbd>volume &nbsp;<kbd>R</kbd>terug op de weg &nbsp;<kbd>Backspace</kbd>opnieuw &nbsp;<kbd>Esc</kbd>pauze &nbsp;<kbd>K</kbd>kaart bij vrij rijden<br>Gas los of kort remmen en insturen maakt de achterkant los. Tegensturen en gas doseren vangt hem op.</div>
+<div id="cred">Kaart: © <a style="color:inherit" href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>. Luchtfoto: Beeldmateriaal Nederland via PDOK (CC BY 4.0). Hoogte en panden: AHN en BAG via PDOK. Fotoscans: Poly Haven (CC0).</div></div>
+<div id="card" class="hide"><h2></h2><p></p><div class="row"><button class="go" id="again">Nog een keer</button><button id="rep">Replay</button><button id="home">Menu</button></div></div>
+<div id="zwart"></div><button id="sla" class="hide">Overslaan</button>
+<div id="pause" class="hide"><h2>Pauze</h2><div class="row"><button class="go" id="verder">Verder rijden</button><button id="pk" class="hide">Kaart</button><button id="opnieuw">Opnieuw</button><button id="stop">Menu</button></div></div>
+<div id="kaart" class="hide"><canvas></canvas><div class="row op"><p></p><button data-a="dicht">Sluiten</button></div><div class="row on"><button data-a="uit" aria-label="Uitzoomen">−</button><button data-a="in" aria-label="Inzoomen">+</button><button data-a="start">Naar de start</button><button data-a="eind">Naar de finish</button><button data-a="om">Omdraaien</button><button class="go" data-a="zet">Zet de auto hier</button></div></div>
+<div id="load"><h1>Strijklicht</h1><p id="lt">De zon komt op</p><div><i></i></div></div>
+<script type="module" src="./main.js"></script>
+<script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Laden lukte niet. Controleer je internet en of je browser 3D (WebGL) ondersteunt.'},true)</script>
+</body></html>
