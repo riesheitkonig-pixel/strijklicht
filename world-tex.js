@@ -65,7 +65,7 @@ async function grondData(){
   return{col,nrm,L}}
 // direct bruikbaar; de inhoud komt later (klaar), voor het eerste gebruik
 export function groundArrays(T){const mk=srgb=>{const t=new T.DataArrayTexture(null,S,S,1);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;return t},col=mk(true),nrm=mk(false);
-  return{col,nrm,klaar:reken('grond').then(d=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){const q=LICHT?halveer(a,S,S,d.L):{data:a,width:S,height:S};t.image={...q,depth:d.L};t.needsUpdate=true;if(LICHT)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null}}})}}
+  return{col,nrm,klaar:reken('grond').then(d=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){const q=LICHT&&t===nrm?halveer(a,S,S,d.L):{data:a,width:S,height:S};t.image={...q,depth:d.L};t.needsUpdate=true;if(LICHT)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null}}})}}
 
 // Canvas met alpha -> textuur waarvan ook de doorzichtige pixels een passende kleur hebben (geen donkere randen).
 function alphaData(c){const W=c.width,H=c.height,[o,g]=canvas(W,H),a=c.getContext('2d').getImageData(0,0,W,H).data;

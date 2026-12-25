@@ -7,9 +7,9 @@ const scene=new T.Scene,cam=new T.PerspectiveCamera(68,1,.05,2600);
 const baan=gekozen(),{map,track}=await baan.laad();prog(.05,baan.klaar);
 const L=await makeLight({renderer:ren,scene,camera:cam,avond:baan.avond});prog(.12);
 // Beeld: drie standen. Automatisch zakt stap voor stap als het hapert; helpt dat nergens voor (scherm loopt zelf op 30 beelden), dan gaat hij terug.
-const DPR=Math.min(devicePixelRatio,1.5),TREDE=LICHT?[[0,1.25],[0,1],[0,.85],[0,.62],[0,.45]]:[[2,DPR],[1,Math.min(DPR,1)],[0,Math.min(DPR,.85)],[0,.62],[0,.45]],GFX=['auto',2,1,0],GN={auto:'automatisch',2:'mooi',1:'midden',0:'snel'};
+const DPR=Math.min(devicePixelRatio,1.5),TK=LICHT?'tredeT':'trede38',SCH=Math.min(devicePixelRatio,2),TREDE=LICHT?[[1,SCH],[1,Math.min(SCH,1.5)],[0,Math.min(SCH,1.75)],[0,Math.min(SCH,1.35)],[0,1],[0,.8],[0,.6]]:[[2,DPR],[1,Math.min(DPR,1)],[0,Math.min(DPR,.85)],[0,.62],[0,.45]],GFX=['auto',2,1,0],GN={auto:'automatisch',2:'mooi',1:'midden',0:'snel'};
 const gok=()=>{if(LICHT)return 1;const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|basic render/i.test(n))return 4;if(/intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(n))return 2;if(/radeon\(tm\) graphics|vega|geforce (mx|gt )|gtx (6|7|9)\d\d|gtx 10[0-5]|apple gpu/i.test(n)||matchMedia('(pointer:coarse)').matches)return 1;return 0};
-const eersteStand=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('strijklicht-v1'))||{}}catch{}return LICHT?0:[0,1,2].includes(s.gfx)?s.gfx:TREDE[s.trede38??gok()]?.[0]??2})();L.warm(eersteStand);L.alvast(new T.InstancedMesh(new T.PlaneGeometry,mensMat(T).mat,1));
+const eersteStand=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('strijklicht-v1'))||{}}catch{}return LICHT?TREDE[[0,1,2].includes(s.gfx)?(2-s.gfx)*2:s[TK]??gok()]?.[0]??0:[0,1,2].includes(s.gfx)?s.gfx:TREDE[s[TK]??gok()]?.[0]??2})();L.warm(eersteStand);L.alvast(new T.InstancedMesh(new T.PlaneGeometry,mensMat(T).mat,1));
 const world=await baan.wereld({THREE:T,renderer:ren,scene,track,map,alvast:L.alvast,stand:eersteStand,onProgress:(f,t)=>prog(.12+f*.75,t)});
 if(LICHT)vormenLos(scene.getObjectByName('omgeving')||new T.Group);const car=await buildCar({THREE:T});scene.add(car.group);prog(.92,'De Das wordt warmgedraaid');L.prepare(scene);
 const START=world.startIndex,FIN=world.finishIndex,SP=[.25,.5,.75].map(f=>Math.round(START+(FIN-START)*f)),paceD=simulate(track,START,FIN,.72);let pace=paceD,paceN=null;
@@ -142,10 +142,10 @@ function update(dt){tt+=dt;if(mode==='intro'&&intro.klaar)race();let s=cur;
  snd.update({v:s[4],rpm:s[10],gas:inBuf.gas,glij:glT,dmg:c.dmg,schuur:c.schuur,nat,aqua:c.aqua,boost:s[14]||0},c.surf,(live||mode==='intro'&&intro.motor)&&!document.hidden)}
 let lt=performance.now(),frSum=0,frN=0,trede=-1,begin=0,basis=0,vast=false,wacht=0;
 function zet(i){i=cl(i,0,TREDE.length-1);const o=trede<0?-1:TREDE[trede][0];trede=i;const[q,p]=TREDE[i];pr=p;if(q!==o){L.quality(q);world.quality(q);crowd.quality(q);regen.quality(q)}size();wacht=1.2;frSum=frN=0}
-function setGfx(k){store.gfx=GFX.includes(k)?k:'auto';basis=0;vast=store.gfx!=='auto';zet(vast?2-store.gfx:store.trede38??gok());$('#gfx').textContent='Beeld: '+GN[store.gfx]}
+function setGfx(k){store.gfx=GFX.includes(k)?k:'auto';basis=0;vast=store.gfx!=='auto';zet(vast?(2-store.gfx)*(LICHT?2:1):store[TK]??gok());$('#gfx').textContent='Beeld: '+GN[store.gfx]}
 $('#gfx').onclick=()=>{setGfx(GFX[(GFX.indexOf(store.gfx)+1)%4]);save()};
 function adapt(raw){if(vast||film>=0||document.hidden||raw>2||mode==='menu'&&tt<2)return;if((wacht-=raw)>0)return;frSum+=raw;frN++;if(frN<6||frSum<1.6)return;const a=frSum/frN;frSum=frN=0;
-  if(basis){if(a<.0215){basis=0;store.trede38=trede;save();return}if(trede===TREDE.length-1){vast=true;if(a>basis*.88)zet(begin);store.trede38=trede;save();return}zet(trede+1);return}
+  if(basis){if(a<.0215){basis=0;store[TK]=trede;save();return}if(trede===TREDE.length-1){vast=true;if(a>basis*.88)zet(begin);store[TK]=trede;save();return}zet(trede+1);return}
   if(a>.0215){if(trede===TREDE.length-1){vast=true;return}basis=a;begin=trede;zet(trede+1)}}
 let stilN=0,boostWas=0;function frame(n){const raw=(n-lt)/1000,dt=Math.min(.1,raw);lt=n;const pad=[...(navigator.getGamepads?.()||[])].find(Boolean)?.buttons[9]?.pressed;if(pad&&!padWas)pause(!paused);padWas=pad;
   if(paused){if(stilN++%20===0)L.render(dt,tt)}else{stilN=0;update(dt);L.render(dt,tt);adapt(raw)}requestAnimationFrame(frame)}
