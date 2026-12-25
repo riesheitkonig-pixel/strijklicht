@@ -1,5 +1,5 @@
 // Texturen voor de omgeving: grondlagen (texture-array), bladeren en gras met eigen alphakanaal, decals, gevels.
-import{tekenTwijgen}from'./twijgen.js';
+import{tekenTwijgen}from'./twijgen.js';import{LICHT,halveer}from'./licht.js';
 export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 export const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 export const canvas=(w,h=w)=>{const c=self.document?document.createElement('canvas'):new OffscreenCanvas(w,h);c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});return[c,g]};
@@ -65,7 +65,7 @@ async function grondData(){
   return{col,nrm,L}}
 // direct bruikbaar; de inhoud komt later (klaar), voor het eerste gebruik
 export function groundArrays(T){const mk=srgb=>{const t=new T.DataArrayTexture(null,S,S,1);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;return t},col=mk(true),nrm=mk(false);
-  return{col,nrm,klaar:reken('grond').then(d=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){t.image={data:a,width:S,height:S,depth:d.L};t.needsUpdate=true}})}}
+  return{col,nrm,klaar:reken('grond').then(d=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){const q=LICHT?halveer(a,S,S,d.L):{data:a,width:S,height:S};t.image={...q,depth:d.L};t.needsUpdate=true;if(LICHT)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null}}})}}
 
 // Canvas met alpha -> textuur waarvan ook de doorzichtige pixels een passende kleur hebben (geen donkere randen).
 function alphaData(c){const W=c.width,H=c.height,[o,g]=canvas(W,H),a=c.getContext('2d').getImageData(0,0,W,H).data;
@@ -83,7 +83,7 @@ const recolor=(c,f)=>{const[o,g]=canvas(c.width,c.height);g.drawImage(c,0,0);con
 function stamp(g,s,x,y,a,len,bx=.5,by=1,flip=1,al=1){const k=len/s.height;g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(a);g.scale(k*flip,k);g.drawImage(s,-s.width*bx,-s.height*by);g.restore()}
 
 export function floraAtlases(T){const uit={};for(const k of['trees','under','decals']){const t=uit[k]=new T.DataTexture(null,1,1);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4}
-  uit.klaar=reken('flora').then(d=>{for(const k in d){uit[k].image=d[k];uit[k].needsUpdate=true}});return uit}
+  uit.klaar=reken('flora').then(d=>{for(const k in d){uit[k].image=LICHT?halveer(d[k].data,d[k].width,d[k].height):d[k];uit[k].needsUpdate=true}});return uit}
 async function floraData(){
   const[firD,firN,pine,shr,grs,fD,fA]=await Promise.all(['twigs/fir_tree_01_twig_diff_1k.jpg','twigs/fir_tree_01_twig_nor_gl_1k.jpg','twigs/pine_tree_01_twig_diff_1k.jpg','shrub_04/textures/shrub_04_diff_1k.jpg','grass_medium_01/textures/grass_medium_01_diff_1k.jpg','fern_02/textures/fern_02_diff_1k.jpg','fern_02/textures/fern_02_arm_1k.jpg'].map(img));
   // spar: alpha uit de normal map (vlakke achtergrondkleur)

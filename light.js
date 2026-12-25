@@ -1,6 +1,6 @@
 // Zon, hemellicht, nevel en schaduwen in drie zones. De lucht zelf staat in lucht.js, de nabewerking in nabewerking.js.
 import * as T from 'three';import{CSM}from'three/addons/csm/CSM.js';import{SUN,Nevel,maakLucht}from'./lucht.js';import{maakNabewerking}from'./nabewerking.js';
-export{SUN};
+import{LICHT}from'./licht.js';export{SUN};
 // Schaduw opzoeken: zelfde 4 x 4 zachte rand als PCFSoft van three, maar met een vaste mipmap. Daardoor hoeft de videokaart alleen de schaduwzone
 // uit te rekenen waar een punt in ligt (three rekent ze altijd alle drie uit) en zijn de shaders veel sneller klaar.
 // Kaarten kleiner dan 1000 punten (stand snel) krijgen 2 x 2 in plaats van 4 x 4: een kwart van het werk, en van stand wisselen vraagt geen nieuwe shaders.
@@ -14,7 +14,7 @@ if(a>0&&b>a&&c>0)T.ShaderChunk[k]=s.slice(0,c)+'float tik(sampler2D m,vec2 p,flo
 const NV={droog:[new T.Color(.50,.545,.60),.0030],nat:[new T.Color(-.39,-.43,-.46),.0108],avond:[new T.Color(-.17,-.115,-.105),.0026],avondNat:[new T.Color(-.075,-.085,-.1),.007]};
 export async function makeLight({renderer,scene,camera,avond=false}){
   renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),klein=/swiftshader|llvmpipe|basic render|intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'');
+  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),klein=LICHT||/swiftshader|llvmpipe|basic render|intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'');
   scene.fog=new Nevel(...NV.droog);
   const{sky,U}=maakLucht({renderer,scene,avond,klein});
   // omgevingslicht komt uit dezelfde lucht, met grasland onder de horizon

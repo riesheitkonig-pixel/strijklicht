@@ -1,6 +1,6 @@
 // Het echte landschap rond de route: gewaspercelen (BRP), bomen en struiken (AHN, BGT) en de naar gewas gekleurde luchtfoto.
 // Gemaakt door gereedschap/land-haal.mjs, land-bomen.mjs en land-bouw.mjs; geldt voor de hele kaart en dus voor beide echte routes.
-import{img,rng,mix,cl}from'./world-tex.js';
+import{img,rng,mix,cl}from'./world-tex.js';import{LICHT,MAX}from'./licht.js';
 // soorten in de bodemkaart
 export const GRAS=1,JONG=2,RUIG=3,STOPPEL=4,MAISSTOPPEL=5,MAIS=6,BLAD=7,KAAL=8,GEZAAID=9,BOOMGAARD=10,GAZON=11,BOS=12,SLOOT=13;
 const bytes=s=>{const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i);return o};
@@ -12,7 +12,7 @@ export async function laadLand(T,map){const url=f=>new URL('./assets/'+f,import.
   const masker=(L,rgb)=>{const o=document.createElement('canvas');o.width=w;o.height=h;const q=o.getContext('2d'),im=q.createImageData(w,h),d=im.data;const zoek=new Uint32Array(256),v=(255<<24|rgb[2]<<16|rgb[1]<<8|rgb[0])>>>0,u=new Uint32Array(d.buffer);for(const l of L)zoek[l]=v;for(let k=0;k<n;k++)u[k]=zoek[D[k]];q.putImageData(im,0,0);return o},teken=(k,m)=>k.drawImage(m,x0,z0,w*s,h*s);
   const B=bytes(J.bomen),V=new DataView(B.buffer),bomen=[];for(let o=0;o<B.length;o+=7)bomen.push([J.x0+V.getUint16(o,true)/10,J.z0+V.getUint16(o+2,true)/10,B[o+4]/5,B[o+5]/10,B[o+6]]);
   const Q=bytes(J.laag),W=new DataView(Q.buffer),laag=[];for(let o=0;o<Q.length;o+=6)laag.push([J.x0+W.getUint16(o,true)/10,J.z0+W.getUint16(o+2,true)/10,Q[o+4]/50,Q[o+5]]);
-  const t=new T.Texture(png);t.flipY=false;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
+  let bk=png;if(LICHT){bk=document.createElement('canvas');bk.width=w>>1;bk.height=h>>1;if(bk.height>MAX){bk.width=w*MAX/h|0;bk.height=MAX}const q=bk.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(png,0,0,bk.width,bk.height);png.close()}const t=new T.Texture(bk);t.flipY=false;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
   map.aerial={file:J.lucht.file,x0:J.lucht.x0,x1:J.lucht.x1,z0:J.lucht.z0,z1:J.lucht.z1};
   return{lucht,bomen,laag,soort,toeval,hoek,masker,teken,akker:(x,z)=>{const k=soort(x,z);return k>=STOPPEL&&k<=GEZAAID},weide:(f,i)=>{const k=soort(...f(i));return!(k>=STOPPEL&&k<=GEZAAID)},stro:(x,z)=>soort(x,z)===STOPPEL&&toeval(x,z)<.4,U:{tBodem:{value:t},uBodem:{value:new T.Vector4(x0,z0,1/(w*s),1/(h*s))}},D,HK,TV,w,h,s,x0,z0}}
 // Bos of open per wegpunt en kant, uit de gemeten kronen: alleen F waar op 5 en op 11 m naast de weg echt een gesloten bos staat.

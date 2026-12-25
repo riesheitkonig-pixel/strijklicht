@@ -1,17 +1,17 @@
 import * as T from 'three';import{newCar,step,pilot,snap}from'./physics.js';import{simulate}from'./tempo.js';import{makeSchade}from'./schade.js';import{makeLight}from'./light.js';import*as snd from'./sound.js';import{buildCar}from'./car.js';import{makeRoute}from'./route.js';import{makeCrowd}from'./crowd.js';import{makeKliko}from'./kliko.js';import{makeVrij}from'./vrij.js';import{mensMat}from'./mensen.js';import{makeIntro,haag}from'./intro.js';import{makeRegen}from'./regen.js';
-import{gekozen,wissel}from'./banen.js';
+import{gekozen,wissel}from'./banen.js';import{LICHT,MAX,ruimOp,vormenLos}from'./licht.js';
 const $=s=>document.querySelector(s),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const prog=(f,t)=>{$('#load i').style.width=f*100+'%';if(t)$('#lt').textContent=t};
-const ren=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});document.body.prepend(ren.domElement);
+const ren=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});if(LICHT)ren.capabilities.maxTextureSize=MAX;document.body.prepend(ren.domElement);
 const scene=new T.Scene,cam=new T.PerspectiveCamera(68,1,.05,2600);
 const baan=gekozen(),{map,track}=await baan.laad();prog(.05,baan.klaar);
 const L=await makeLight({renderer:ren,scene,camera:cam,avond:baan.avond});prog(.12);
 // Beeld: drie standen. Automatisch zakt stap voor stap als het hapert; helpt dat nergens voor (scherm loopt zelf op 30 beelden), dan gaat hij terug.
-const DPR=Math.min(devicePixelRatio,1.5),TREDE=[[2,DPR],[1,Math.min(DPR,1)],[0,Math.min(DPR,.85)],[0,.62],[0,.45]],GFX=['auto',2,1,0],GN={auto:'automatisch',2:'mooi',1:'midden',0:'snel'};
-const gok=()=>{const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|basic render/i.test(n))return 4;if(/intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(n))return 2;if(/radeon\(tm\) graphics|vega|geforce (mx|gt )|gtx (6|7|9)\d\d|gtx 10[0-5]|apple gpu/i.test(n)||matchMedia('(pointer:coarse)').matches)return 1;return 0};
-const eersteStand=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('strijklicht-v1'))||{}}catch{}return[0,1,2].includes(s.gfx)?s.gfx:TREDE[s.trede38??gok()]?.[0]??2})();L.warm(eersteStand);L.alvast(new T.InstancedMesh(new T.PlaneGeometry,mensMat(T).mat,1));
+const DPR=Math.min(devicePixelRatio,1.5),TREDE=LICHT?[[0,1.25],[0,1],[0,.85],[0,.62],[0,.45]]:[[2,DPR],[1,Math.min(DPR,1)],[0,Math.min(DPR,.85)],[0,.62],[0,.45]],GFX=['auto',2,1,0],GN={auto:'automatisch',2:'mooi',1:'midden',0:'snel'};
+const gok=()=>{if(LICHT)return 1;const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|basic render/i.test(n))return 4;if(/intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(n))return 2;if(/radeon\(tm\) graphics|vega|geforce (mx|gt )|gtx (6|7|9)\d\d|gtx 10[0-5]|apple gpu/i.test(n)||matchMedia('(pointer:coarse)').matches)return 1;return 0};
+const eersteStand=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('strijklicht-v1'))||{}}catch{}return LICHT?0:[0,1,2].includes(s.gfx)?s.gfx:TREDE[s.trede38??gok()]?.[0]??2})();L.warm(eersteStand);L.alvast(new T.InstancedMesh(new T.PlaneGeometry,mensMat(T).mat,1));
 const world=await baan.wereld({THREE:T,renderer:ren,scene,track,map,alvast:L.alvast,stand:eersteStand,onProgress:(f,t)=>prog(.12+f*.75,t)});
-const car=await buildCar({THREE:T});scene.add(car.group);prog(.92,'De Das wordt warmgedraaid');L.prepare(scene);
+if(LICHT)vormenLos(scene.getObjectByName('omgeving')||new T.Group);const car=await buildCar({THREE:T});scene.add(car.group);prog(.92,'De Das wordt warmgedraaid');L.prepare(scene);
 const START=world.startIndex,FIN=world.finishIndex,SP=[.25,.5,.75].map(f=>Math.round(START+(FIN-START)*f)),paceD=simulate(track,START,FIN,.72);let pace=paceD,paceN=null;
 /* ---- opslag ---- */
 const KEY='strijklicht-v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch{}if(store.fys!==2){for(const k of Object.keys(store))if(/^(time|splits)/.test(k))delete store[k];store.fys=2}// ander rijgedrag: oude tijden tellen niet meer
@@ -150,11 +150,11 @@ function adapt(raw){if(vast||film>=0||document.hidden||raw>2||mode==='menu'&&tt<
 let stilN=0,boostWas=0;function frame(n){const raw=(n-lt)/1000,dt=Math.min(.1,raw);lt=n;const pad=[...(navigator.getGamepads?.()||[])].find(Boolean)?.buttons[9]?.pressed;if(pad&&!padWas)pause(!paused);padWas=pad;
   if(paused){if(stilN++%20===0)L.render(dt,tt)}else{stilN=0;update(dt);L.render(dt,tt);adapt(raw)}requestAnimationFrame(frame)}
 self.__g={VR,KD,neer,kaart,vrijUit,terugWeg,get vrij(){return vrij},intro,introAan,get film(){return film},set film(v){film=v},get eind(){return eind},setWeer,regen,schade,T,crowd,kliko,snd,track,world,car,L,ren,scene,cam,NOTES,pace,START,FIN,update,race,replay,get c(){return c},get mode(){return mode},get pr(){return pr},get trede(){return trede},get paused(){return paused},pause,setGfx,zet,adapt,store,set view(v){view=v;snapCam=true},draw(){L.render(.016,tt)}};
-setGfx(store.gfx);menu();setWeer(nat);update(.016);await L.klaar();L.proef();
+setGfx(store.gfx);menu();setWeer(nat);update(.016);await L.klaar();if(!LICHT)L.proef();
 // verste schaduwzone: de eigen auto alleen als hij ver van de camera staat; in stand snel ook geen auto's, vee en struiken
 L.nietVer(car.group,()=>car.group.position.distanceToSquared(cam.position)<400);scene.traverse(m=>{if(m.isInstancedMesh&&m.castShadow&&!Array.isArray(m.material)&&/wagen|koe|leaf/.test(m.material.customProgramCacheKey?.()||''))L.nietVer(m,()=>L.stand===0)});
 // Een paar beelden langs de route achter het laadscherm, zodat het eerste stuk niet hapert.
 {const k=cam.position.clone(),q=cam.quaternion.clone();for(const f of[0,.25,.5,.75]){const p=track.P[Math.round(START+(FIN-START)*f)];cam.position.set(p.x,p.y+1.6,p.z);cam.rotation.set(0,Math.PI+p.h,0);world.update(tt,cam.position);L.render(.016,tt);prog(.94+f*.07);await new Promise(r=>setTimeout(r))}cam.position.copy(k);cam.quaternion.copy(q);snapCam=true;update(.016);L.render(.016,tt)}
 // lagere standen op de achtergrond klaarzetten: automatisch terugschakelen midden in een rit mag niet haperen
 if(store.gfx==='auto'||!store.gfx){const q=TREDE[trede][0];if(q>0){world.warm?.();for(let k=q-1;k>=0;k--)L.warm(k)}}
-$('#load').remove();lt=performance.now();requestAnimationFrame(frame);
+if(LICHT)ruimOp(ren,scene,car.group);$('#load').remove();lt=performance.now();requestAnimationFrame(frame);

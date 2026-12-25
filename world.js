@@ -3,7 +3,7 @@ import{loadModel}from'./laden.js';
 import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
 import{cl,mix,sm,rng,canvas,img,reken,groundArrays,floraAtlases,noiseTexture}from'./world-tex.js';
 import{under,thin}from'./world-flora.js';import{maakBomen,kiesSoorten,boomMaat,schorsMaten,verMateriaal,tekenVer}from'./bomen.js';
-import{leafMaterial,groundMaterial,patch}from'./world-mat.js';
+import{LICHT}from'./licht.js';import{leafMaterial,groundMaterial,patch}from'./world-mat.js';
 import{maakGras}from'./gras.js';import{koeienVooraf}from'./koeien.js';import{buildBuildings,buildEvent,buildPosts}from'./world-build.js';import{buildErf,ERF,HAAG}from'./erf.js';import{laadPanden,buildPanden}from'./panden.js';import{pandTexturen,delenVan}from'./panden-tex.js';import{laadErven,erfMasker,ruimErf,buildErfgrond}from'./erven.js';import{buildFinishErf,opGebouw,TERREIN,TUIN,BEUK,GASTEN}from'./finish-erf.js';import{buildLangs}from'./langsweg.js';import{maakVogels}from'./details.js';import{laadBerm}from'./berm.js';import{laadDorp,buildDorp,inBlok}from'./dorp.js';import{maakGrond}from'./grond.js';import{laadLand,landLangs,landShader,maakMais}from'./land.js';
 
 // Beplanting langs de route, afgeleid van de kaart: per wegpunt en kant F bos, L laan, O open, M mais.
@@ -258,7 +258,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
   const vloer=[];root.traverse(o=>{const m=o.material;if(m?.isMeshStandardMaterial&&m.transparent&&!m.depthWrite&&m.map&&m.polygonOffset&&!vloer.some(v=>v.m===m))vloer.push({m,r:m.roughness,c:m.color.clone(),n:m.normalScale.clone()})});
   const nat=v=>{G.uNat.value=v;for(const o of vloer){o.m.roughness=v?.24:o.r;o.m.color.copy(o.c).multiplyScalar(v?.5:1);o.m.normalScale.copy(o.n).multiplyScalar(v?.5:1)}};
   let LV=1;function quality(q){LV=[.55,.8,1][q];gras.quality(q);NEAR=[9,22,30][q];MID=[46,84,104][q];VER=[560,760,960][q];SHV=[46,84,180][q];uNiv[0].uNiv.value.y=uNiv[1].uNiv.value.x=NEAR;uNiv[1].uNiv.value.y=MID;dyn.forEach((s,l)=>s.forEach((I,v)=>{const b=BM[v];I.geometry=q?l?b.lo:b.hi:l&&v!==10?b.sch:b.lo}));uCut.value=MID;const d=[.38,.68,1][q];for(const c of chunks){const u=c[0].userData;if(u.dun)c[0].count=Math.ceil(u.vol*d)}
-    arr.col.anisotropy=arr.nrm.anisotropy=[2,4,8][q];arr.col.needsUpdate=arr.nrm.needsUpdate=true;for(const m of gm){if(!q===!!m.defines?.SNEL)continue;m.defines={...m.defines};if(q)delete m.defines.SNEL;else m.defines.SNEL=1;m.needsUpdate=true}last.set(1e9,0,1e9)}
+    arr.col.anisotropy=arr.nrm.anisotropy=[2,4,8][q];if(!LICHT)arr.col.needsUpdate=arr.nrm.needsUpdate=true;for(const m of gm){if(!q===!!m.defines?.SNEL)continue;m.defines={...m.defines};if(q)delete m.defines.SNEL;else m.defines.SNEL=1;m.needsUpdate=true}last.set(1e9,0,1e9)}
   alvast(root);await step(.95,'Shaders voorbereiden');
   // de grondshaders voor de stand snel alvast maken (op de achtergrond), zodat automatisch terugschakelen tijdens een rit niet hapert
   const warm=()=>{if(gm[0].defines?.SNEL)return;const o=new T.Group;for(const m of gm){const q=root.children.find(k=>k.material===m);if(q){m.defines={...m.defines,SNEL:1};m.needsUpdate=true;const k=new T.Mesh(q.geometry,m);o.add(k)}}alvast(o);for(const m of gm){m.defines={...m.defines};delete m.defines.SNEL;m.needsUpdate=true}};

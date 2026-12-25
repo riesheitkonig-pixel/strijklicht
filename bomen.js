@@ -1,6 +1,6 @@
 // Bomen langs de weg: eik, berk, populier, els, knotwilg, grove den en spar. De takken groeien echt naar het licht toe
 // (ruimtekolonisatie), en alle detailniveaus komen uit hetzelfde skelet, zodat een boom niet verspringt als je dichterbij komt.
-import{rng,mix,sm,cl,canvas}from'./world-tex.js';import{Geo,V,add,sub,dot,cross,norm,lerp,rdir,perp}from'./world-flora.js';import{patch,WIND,LEAF,ALPHA,cover}from'./world-mat.js';
+import{LICHT}from'./licht.js';import{rng,mix,sm,cl,canvas}from'./world-tex.js';import{Geo,V,add,sub,dot,cross,norm,lerp,rdir,perp}from'./world-flora.js';import{patch,WIND,LEAF,ALPHA,cover}from'./world-mat.js';
 const len=a=>Math.hypot(...a);
 import{VAK,hoek}from'./twijgen.js';export{VAK};
 const UV=i=>{const[x,y]=hoek(i);return[(x+5)/2048,(y+5)/2048,(x+507)/2048,(y+507)/2048]};
@@ -121,7 +121,7 @@ export function verMateriaal(T,U,map,B){const n=B.length,m=new T.MeshStandardMat
       .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(.55,1.,vShade);reflectedLight.indirectSpecular*=.2;')})}
 // de aanzichten tekenen: kolom per soort, onder van voren en boven van opzij
-export function tekenVer(T,renderer,B,schors,blad){const n=B.length,W=224,H=512,rt=new T.WebGLRenderTarget(W*n,H*2,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:4});rt.texture.anisotropy=4;
+export function tekenVer(T,renderer,B,schors,blad){const n=B.length,W=LICHT?112:224,H=LICHT?256:512,rt=new T.WebGLRenderTarget(W*n,H*2,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:LICHT?0:4});rt.texture.anisotropy=4;
   const old={rt:renderer.getRenderTarget(),c:renderer.getClearColor(new T.Color),a:renderer.getClearAlpha(),ac:renderer.autoClear,sm:renderer.shadowMap.autoUpdate},sc=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,0,.1,90);
   const ms=schors.map(m=>{const{map,grijs,licht}=m.userData.basis,b=new T.MeshBasicMaterial({map,vertexColors:true});return patch(b,'verS'+grijs+licht,s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,1.,.94)*pow(l*6.,1.25)/6.,${grijs.toFixed(2)})*${(licht*.85).toFixed(2)};}`)})}),mb=new T.MeshBasicMaterial({map:blad,vertexColors:true,side:T.DoubleSide,alphaTest:.35}),mesh=new T.Mesh(B[0].hi,[ms[0],mb]);mesh.frustumCulled=false;sc.add(mesh);renderer.autoClear=true;renderer.shadowMap.autoUpdate=false;rt.scissorTest=true;cam.position.set(0,0,45);
   B.forEach((b,i)=>{mesh.geometry=b.hi;mesh.material=[ms[b.schors],mb];cam.left=-b.R;cam.right=b.R;cam.top=b.H;cam.bottom=0;cam.updateProjectionMatrix();for(const k of[0,1]){mesh.rotation.y=k?-Math.PI/2:0;rt.viewport.set(i*W,k*H,W,H);rt.scissor.set(i*W,k*H,W,H);renderer.setClearColor(new T.Color().setRGB(...b.rand),0);renderer.setRenderTarget(rt);renderer.render(sc,cam)}});
