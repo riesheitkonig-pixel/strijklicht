@@ -4,7 +4,7 @@ import * as T from 'three';
 export const SUN=new T.Vector3(.88,.19,.47).normalize();
 const Z=`vec3(${SUN.toArray().map(v=>v.toFixed(6)).join()})`;
 // kleur van de nevel in kijkrichting v: koel van de zon af, warm en helder naar de zon toe. fogColor.r<0 = geen zon (regen of avond)
-export const NEVEL=`vec3 nevelKl(vec3 v,vec3 b){if(b.r<0.)return -b;float c=dot(v,${Z}),h=.5+.5*c;vec3 k=mix(b,vec3(.95,.70,.44),h*h*h*.85);return k+vec3(1.,.66,.36)*(pow(max(c,0.),8.)*.28+pow(max(c,0.),60.)*.5);}
+export const NEVEL=`vec3 nevelKl(vec3 v,vec3 b){if(b.r<0.)return -b;float c=dot(v,${Z}),h=.5+.5*c;vec3 k=mix(b,vec3(.95,.70,.44),h*h*h*.7);return k+vec3(1.,.66,.36)*(pow(max(c,0.),8.)*.15+pow(max(c,0.),60.)*.3);}
 `;
 // near = dichtheid, far = hoogte van de grond: zo passen beide in de gewone mist-uniforms van three
 export class Nevel{constructor(kleur,dichtheid){this.isFog=true;this.name='';this.color=new T.Color().copy(kleur);this.density=dichtheid;this.grond=0}get near(){return this.density}get far(){return this.grond}clone(){const n=new Nevel(this.color,this.density);n.grond=this.grond;return n}}
@@ -18,7 +18,7 @@ Object.assign(T.ShaderChunk,{
  float laag=exp(-a)*(abs(b)<.001?1.:(1.-exp(-b))/b);vec2 nw=cameraPosition.xz+vNevel.xz;
  laag*=.55+.3*sin(nw.x*.011+nw.y*.006)+.25*sin(nw.y*.017-nw.x*.007+2.);
  float tau=nd*fogNear*(.42+.95*laag*smoothstep(12.,120.,nd));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,nevelKl(nv,fogColor),1.-exp(-tau));}
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,nevelKl(nv,fogColor),1.-exp(-tau*(fogColor.r<0.?vec3(1.):vec3(.80,1.,1.24))));}
 #endif`});
 
 const RUIS=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -61,12 +61,13 @@ export function maakLucht({renderer,scene,avond=false,klein=false}){
    fragmentShader:`varying vec3 d;uniform sampler2D kaart;uniform vec3 nevel;uniform float nat,tijd,avond,env;const vec3 s=${Z};${NEVEL}
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=0.,w=.5;for(int i=0;i<6;i++){a+=w*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;w*=.5;}return a;}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.),k=max(dot(v,s),0.);vec3 c;
-    if(nat>.5){vec2 u=v.xz/(y+.18);float w=fb(u*.8+vec2(tijd*.013,tijd*.005)),z=fb(u*2.1-vec2(tijd*.02,0.)),w2=fb(u*.8+vec2(tijd*.013+.09,tijd*.005+.05));c=mix(-nevel,mix(vec3(.40,.44,.48),vec3(.13,.155,.19),smoothstep(.3,.72,w*.75+z*.25))+(w-w2)*vec3(.5,.52,.55),smoothstep(0.,.3,y));}
+    if(nat>.5){vec2 u=v.xz/(y+.18);float w=fb(u*.8+vec2(tijd*.013,tijd*.005)),z=fb(u*2.1-vec2(tijd*.02,0.)),w2=fb(u*.8+vec2(tijd*.013+.09,tijd*.005+.05));c=mix(-nevel,mix(vec3(.66,.67,.665),vec3(.34,.35,.355),smoothstep(.3,.72,w*.75+z*.25))+(w-w2)*vec3(.5,.51,.52),smoothstep(0.,.3,y));}
     else if(avond>.5){vec2 u=v.xz/(y+.18);float az=.5+.5*dot(normalize(v.xz+1e-4),normalize(s.xz));c=mix(vec3(.34,.22,.2),vec3(1.15,.46,.15),pow(az,3.));c=mix(c,mix(vec3(.12,.13,.22),vec3(.42,.2,.22),az*az),smoothstep(.02,.24,y));c=mix(c,vec3(.018,.034,.085),smoothstep(.12,.72,y));
      float w1=smoothstep(.44,.78,fb(u*vec2(.9,1.5)+7.))*smoothstep(.02,.16,y);c=mix(c,mix(vec3(.05,.05,.085),vec3(1.5,.5,.2),pow(az,4.)*(1.-smoothstep(.1,.6,y))),w1*.75);c+=vec3(1.,.5,.2)*(pow(k,10.)*.5+pow(k,90.)*1.3);c+=vec3(26.,14.,6.)*smoothstep(.99985,.99992,k);
      vec2 g=v.xz/(1.+v.y)*170.,gi=floor(g);float st=h(gi);c+=vec3(.8,.85,1.)*step(.985,st)*smoothstep(.35,.05,length(fract(g)-.5))*smoothstep(.3,.7,y)*(1.-w1)*fract(st*71.);}
     else{c=texture2D(kaart,vec2(atan(v.z,v.x)/6.2831853+.5,sqrt(asin(min(y,1.))/1.5707963))).rgb;c=mix(c,nevelKl(normalize(vec3(v.x,y,v.z)),nevel),exp(-y*15.)*.92);
-     if(env<.5)c+=vec3(1.,.72,.42)*(pow(k,300.)*1.2+pow(k,2500.)*6.)+vec3(95.,70.,44.)*smoothstep(.99990,.99996,k);else c=min(c,vec3(2.2));}
+     if(env<.5)c+=vec3(1.,.72,.42)*(pow(k,300.)*.7+pow(k,2500.)*5.)+vec3(95.,70.,44.)*smoothstep(.99990,.99996,k);else c=min(c,vec3(2.2));}
+    if(env<.5&&avond<.5&&nat<.5){float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(l),c,.86)*.86,smoothstep(.0,.22,y));}// rustiger lucht, de horizon blijft gelijk aan de nevel
     // omgevingslicht: onder de horizon ligt gras
     if(env>.5&&v.y<0.)c=mix(c,nat>.5?vec3(.075,.085,.06):vec3(.105,.115,.055),smoothstep(0.,-.06,v.y));
     gl_FragColor=vec4(c,1.);}`}));sky.frustumCulled=false;sky.renderOrder=900;scene.add(sky);

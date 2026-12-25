@@ -23,14 +23,22 @@ export function landLangs(P,L){const kant=s=>P.map(p=>{const f=d=>L.soort(p.x-Ma
 const PARS='uniform sampler2D tBodem;uniform vec4 uBodem;\nfloat rij(float v,float p,float b){float f=abs(fract(v/p)-.5)*p,w=fwidth(v)*.7+.004;return mix(1.-smoothstep(b-w,b+w,f),2.*b/p,smoothstep(.25,.6,w/p));}\n';
 const LAND=`
  {vec2 bq=(w+(n3.rg-.5)*1.5-uBodem.xy)*uBodem.zw,aq=(w-uAir.xy)/uAir.zw;if(bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.){vec3 bd=texture2D(tBodem,bq).rgb;float ty=floor(bd.r*255./16.+.02);
-  if(ty>.5&&ty<11.5||ty>12.5){float hk=bd.g*3.14159,na=1.-smoothstep(22.,90.,dist),na2=1.-smoothstep(60.,240.,dist);vec2 f=vec2(cos(hk),sin(hk));float u=dot(w,f),v=dot(w,vec2(-f.y,f.x))+(n1.r-.5)*1.2;mat2 M=mat2(f.x,-f.y,f.y,f.x);const vec3 LW=vec3(.3,.59,.11);
-   vec3 A=texture2D(tAir,aq).rgb;A*=min(1.,.21/max(dot(A,LW),.01))*.66*(.84+.32*n2.b);if(ty>12.5)A=mix(A,vec3(.05,.066,.022),.5);
+  if(ty>.5&&ty<11.5||ty>12.5){float hk=bd.g*3.14159,na=1.-smoothstep(22.,90.,dist),na2=1.-smoothstep(90.,520.,dist);vec2 f=vec2(cos(hk),sin(hk));float u=dot(w,f),v=dot(w,vec2(-f.y,f.x))+(n1.r-.5)*1.2;mat2 M=mat2(f.x,-f.y,f.y,f.x);const vec3 LW=vec3(.3,.59,.11);
+   vec3 A=texture2D(tAir,aq).rgb;A*=min(1.,.21/max(dot(A,LW),.01))*.66*(.84+.32*n2.b);float tv=bd.b;
+#ifndef SNEL
+   A*=mix(.8,1.2,n1.g)*mix(.93,1.08,texture2D(tNoise,w/233.).r);// grote vlekken: natter, droger, meer mest
+#endif
+   if(ty>12.5)A=mix(A,vec3(.05,.066,.022),.5);
    bool gras=ty<3.5||ty>9.5;if(gras)A=mix(A,dot(A,LW)*vec3(.86,1.08,.72),.3);float lg=gras?6.:ty<4.5?5.:0.;lay(lg,w,gras?1.7:ty<4.5?3.:2.3,M,1.,vec3(1.));vec3 tx=gC.rgb;float Lm=dot(textureLod(tCol,vec3(.5,.5,lg),10.).rgb,LW),dt=dot(tx,LW)/max(Lm,.02);
    vec3 c=A*mix(1.,dt,.25+.65*na);
-   if(gras){c=mix(c,c*tx/max(dot(tx,LW),.01)*1.05*vec3(.86,1.06,.8),.3*na);float baan=smoothstep(-.25,.25,sin(v*6.2832/6.4)),st=ty>2.5?0.:ty>1.5?.1:.06;c*=1.+st*(baan-.5)*2.*na2;
+   if(gras){c=mix(c,c*tx/max(dot(tx,LW),.01)*1.05*vec3(.86,1.06,.8),.3*na);float bw=mix(5.6,8.8,tv),scherp=.25+fwidth(v)/bw*12.,baan=smoothstep(-scherp,scherp,sin(v*6.2832/bw)),st=ty>2.5?0.:ty>1.5?.17:.05+.1*step(.45,tv);c*=1.+st*(baan-.5)*2.*na2*mix(vec3(.9,.95,1.05),vec3(1.1,1.,.8),baan);
+#ifndef SNEL
+    c*=mix(vec3(1.),grasSoort(n1,n2),ty>2.5?.9:.62);c*=.92+.2*vlaag(w,uTijd,n1.g)*(.4+.6*na2);// plekken en windvlagen
+#endif
+    
     float sp=max(rij(v+.9,12.8,.2),rij(v-.9,12.8,.2))*step(ty,2.5)*(.35+.65*n1.b);c=mix(c,vec3(.075,.07,.034),sp*.3*na2);
     float pol=smoothstep(.55,.8,n2.g*.6+n3.b*.4)*(ty>2.5?.55:.3);c*=1.-pol*.3*na;if(ty>2.5&&(ty<10.5||ty>11.5))c=mix(c,c*vec3(1.35,1.12,.8),smoothstep(.4,.7,n1.g*.6+n2.r*.4)*.6);gN.xz*=.8;}
-   else if(ty<4.5){c=mix(c,A*vec3(1.25,1.18,1.05)*dt,.5*na);float b=rij(v,.16,.035)*na;c*=1.+.22*b;c*=1.-.1*rij(v,6.,.35)*na2;}
+   else if(ty<4.5){c=mix(c,A*vec3(1.25,1.18,1.05)*dt,.5*na);float b=rij(v,.16,.035)*na;c*=1.+.22*b;c*=1.-.24*rij(v,6.,.3)*na2;c=mix(c,c*vec3(1.4,1.28,1.05),smoothstep(.35,.6,n3.r*.5+n2.g*.5)*rij(v+1.5,6.,.75)*.7*na2);c*=mix(.86,1.12,n2.r);}
    else{// bouwland: aarde met rijen
     vec3 aarde=vec3(.078,.055,.036)*mix(.75,1.2,dt*.5)*(.85+.3*n2.r);
     if(ty<5.5){float r=rij(v,.75,.09)*smoothstep(.3,.55,n3.g*.6+n3.r*.4);c=mix(aarde,vec3(.21,.17,.09)*dt,max(r*na,.34*(1.-na)+.16*n2.g));}

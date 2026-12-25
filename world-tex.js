@@ -25,7 +25,7 @@ function strokes(g,n,r,fn){for(let i=0;i<n;i++){const x=r()*S,y=r()*S;g.beginPat
 
 // De zware teken- en rekenklussen staan los van three.js en lopen in rekendraden naast het bouwen van de wereld (tex-werker.js).
 // Mag of kan dat ergens niet, dan gebeurt precies hetzelfde gewoon hier.
-export const KLUS={grond:grondData,flora:floraData};
+export const KLUS={grond:grondData,flora:floraData,slijt:slijtData};
 export function reken(klus){let w;const hier=async()=>klus==='koeien'?(await import('./koeien.js')).koeData():KLUS[klus]();return new Promise((goed,fout)=>{const zelf=()=>{w?.terminate();w=null;hier().then(goed,fout)};
   try{w=new Worker(new URL('./tex-werker.js',import.meta.url),{type:'module'});w.onmessage=e=>{const d=e.data;if(d.fout){console.warn('rekendraad:',d.fout);zelf()}else{w.terminate();goed(d.uit)}};w.onerror=e=>{e.preventDefault?.();zelf()};w.postMessage(klus)}catch{zelf()}})}
 async function grondData(){
@@ -50,7 +50,7 @@ async function grondData(){
       if(k<2){bx=(cx-k+n)%n;lx=(fx+k)/2;ly=fy}else{const q=k-2;by=(cy+q-1+n)%n;lx=fx;ly=(fy+1-q)/2;bx=(cx+500)}// ligt of staat
       const ex=Math.min(lx,1-lx)*(k<2?2:1)*u,ey=Math.min(ly,1-ly)*(k<2?1:2)*u,e=Math.min(ex,ey)+(n1[y*S+x]-.5)*3,t=sm(1.6,5.5,e),q=tint[(bx*31+by*137)%997],i=y*S+x,s=(.78+.42*n1[i])*(1+(r()-.5)*.16);
       h[i]=t*(.72+.28*n1[i]);const j=i*4,z=1-t;d[j]=q[0]*s*t+58*z;d[j+1]=q[1]*s*t+54*z;d[j+2]=q[2]*s*t+42*z;d[j+3]=255}
-    const o=4*S*S*4;for(let i=0;i<S*S*4;i+=4){col[o+i]=d[i];col[o+i+1]=d[i+1];col[o+i+2]=d[i+2];col[o+i+3]=255*h[i>>2]}packN(nrm,o,h,3.2,v=>232-36*v,v=>140+115*v)}
+    const o=4*S*S*4;for(let i=0;i<S*S*4;i+=4){col[o+i]=d[i];col[o+i+1]=d[i+1];col[o+i+2]=d[i+2];col[o+i+3]=255*h[i>>2]}packN(nrm,o,h,4.6,v=>236-52*v,v=>105+150*v)}
   {// 5 stoppelveld, 3 m
     const r=rng(21);g.fillStyle='#6b5438';g.fillRect(0,0,S,S);
     for(let i=0;i<9000;i++){const v=70+r()*55;g.fillStyle=`rgba(${v*1.15},${v*.9},${v*.62},.5)`;g.fillRect(r()*S,r()*S,2+r()*9,2+r()*7)}
@@ -63,9 +63,33 @@ async function grondData(){
     strokes(g,30000,r,(x,y)=>{const a=r()*6.28,l=12+r()*42,b=(r()-.5)*24,v=.55+r()*.75,q=r();const c=q<.62?[82,108,48]:q<.92?[106,126,62]:[150,144,92];return[x+Math.cos(a)*l,y+Math.sin(a)*l,x+Math.cos(a)*l*.5+b,y+Math.sin(a)*l*.5+b,`rgb(${c[0]*v},${c[1]*v},${c[2]*v})`,1.2+r()*2.2]});
     store(6,2.6,()=>232,v=>105+150*cl(v*2),i=>.78+.44*n1[i])}
   return{col,nrm,L}}
+// Slijtage van een weg, 6 m breed en 24 m lang, naadloos: R scheuren, G gedichte naden en reparatievakken (glad bitumen), B grote lichte en donkere slijtvlekken, A brokkels voor de rand en, tot 1,45 m uit het midden, de diepte van gaatjes in de rijsporen.
+// Dit is slijtage zoals op elke plattelandsweg; waar de weg echt lichter of donkerder is, komt uit de luchtfoto (berm.js).
+function slijtData(){const W=1024,H=2048,BR=6,LG=24,r=rng(1906),uit=new Uint8Array(W*H*4),vel=()=>{const[c,g]=canvas(W,H);g.fillStyle='#000';g.fillRect(0,0,W,H);g.scale(W/BR,H/LG);g.lineCap=g.lineJoin='round';return g},rond=(g,f)=>{for(const a of[-BR,0,BR])for(const b of[-LG,0,LG]){g.save();g.translate(a,b);f();g.restore()}};
+  const barst=(x,y,a,len,w,wig=.55,terug=.25)=>{const p=[[x,y]],a0=a;for(let d=0;d<len;d+=.06){x+=Math.cos(a)*.06;y+=Math.sin(a)*.06;p.push([x,y]);a+=(r()-.5)*wig-Math.sin(a-a0)*terug}return{p,w}},trek=(g,b,kl)=>{const K=b.p.map(()=>kl());rond(g,()=>{for(let i=1;i<b.p.length;i++){g.strokeStyle=K[i];g.lineWidth=b.w[0]+(b.w[1]-b.w[0])*Math.sin(i*.37+b.p[0][0]*9)**2;g.beginPath();g.moveTo(...b.p[i-1]);g.lineTo(...b.p[i]);g.stroke()}})};
+  const s=vel(),v=vel(),wit=al=>()=>`rgba(255,255,255,${al*(.6+r()*.4)})`;
+  // dwarsscheuren over een deel van de breedte, met zijtakjes
+  for(const[y,x,l]of[[2.1,.5,2.6],[5.7,2.4,3.1],[9.2,.7,4.6],[13.6,3.1,2.2],[17.4,.4,2.4],[20.9,1.2,3.9]]){const b=barst(x,y,0,l,[.007,.02]);trek(s,b,wit(.95));for(let k=0;k<3;k++){const q=b.p[r()*b.p.length|0];trek(s,barst(q[0],q[1],(r()<.5?1:-1)*(1+r()*.5),.3+r()*.7,[.004,.011]),wit(.8))}}
+  // langsscheuren bij de rand en in de naad
+  for(const[x,y,l]of[[.95,1,6.5],[5.05,8.5,8],[2.75,14,5],[5.2,19.5,4],[.85,15,5.5]])trek(s,barst(x,y,1.5708,l,[.006,.018],.4,.2),wit(.9));
+  // craquele: groepjes korte barsten langs de rijsporen
+  for(const[cx,cy,R]of[[1.15,3.4,.7],[4.85,11.2,.85],[4.7,16.6,.55],[1.35,21.6,.6]])for(let k=0;k<46;k++){const a=r()*6.28,d=Math.sqrt(r())*R;trek(s,barst(cx+Math.cos(a)*d*.55,cy+Math.sin(a)*d*1.5,r()*6.28,.14+r()*.22,[.004,.009],.9,0),wit(.85))}
+  // twee reparatievakken en een paar gedichte scheuren
+  for(const[x,y,w,h]of[[3.35,6.4,1.15,2.3],[.95,18.2,.95,1.25]])rond(v,()=>{v.fillStyle='rgba(255,255,255,.62)';v.beginPath();for(const[a,b,c,d]of[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]])for(let k=0;k<8;k++)v.lineTo(a+(c-a)*k/8+Math.sin(k*5+a*7)*.012,b+(d-b)*k/8+Math.cos(k*3+b*5)*.02);v.closePath();v.fill();v.strokeStyle='#fff';v.lineWidth=.035;v.stroke()});
+  for(const[x,y,a,l]of[[3.05,.5,1.5708,5.4],[.6,11.6,.08,3.3],[3.05,19,1.5708,4.6]])trek(v,barst(x,y,a,l,[.03,.055],.3,.3),()=>'rgba(255,255,255,.95)');
+  // brokkels: hoekige happen van 4 tot 25 cm
+  const h=vel();for(let k=0;k<2600;k++){const x=r()*BR,y=r()*LG,q=.02+r()**3*.16,c=r()*255|0;h.fillStyle=`rgba(${c},${c},${c},.75)`;const p=[];for(let i=0;i<6;i++){const a=i*1.047+r()*.7,d=q*(.6+r()*.6);p.push([x+Math.cos(a)*d,y+Math.sin(a)*d*1.3])}const f=()=>{h.beginPath();for(const q of p)h.lineTo(...q);h.fill()};x<.3||x>BR-.3||y<.3||y>LG-.3?rond(h,f):f()}
+  // gaatjes en verzakkingen op een rij in de sporen: rafelig, met een ondiepe rand eromheen. Alleen beeld: de hoogte van de weg verandert niet.
+  h.fillStyle='#000';h.fillRect(BR/2-1.45,-1,2.9,LG+2);h.filter='blur(3px)';for(const[x0,y0,n,st]of[[3.82,.9,9,.62],[2.2,8.1,6,.8],[3.78,12.4,5,1.15],[2.16,17.2,8,.7]])for(let k=0;k<n;k++){const x=x0+(r()-.5)*.24,y=y0+k*st+(r()-.5)*.3,q=.07+r()*r()*.2;for(const[f,al]of[[1.7,.3],[1.15,.4],[.75,.9]]){h.fillStyle=`rgba(255,255,255,${al})`;h.beginPath();for(let i=0;i<11;i++){const a=i/11*6.283,d=q*f*(.7+.5*Math.sin(i*2.3+k*1.7+x*9)**2);h.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d*1.7)}h.fill()}}h.filter='none';
+  const lees=g=>g.getImageData(0,0,W,H).data,A=lees(s),B=lees(v),C=lees(h),f1=fbm(W,4,5,301),f2=fbm(W,20,3,317);
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=i*4,q=(y>>1)*W+x,q2=(y&1023)*W+x;uit[j]=A[j];uit[j+1]=B[j];uit[j+2]=255*sm(.3,.7,f1[q]*.66+f2[q]*.34);uit[j+3]=C[j]*.7+255*.3*f2[q2]}
+  return{data:uit,width:W,height:H}}
+export const SLIJT={value:null};
+export function slijtTextuur(T){const t=new T.DataTexture(new Uint8Array([0,0,128,110]),1,1);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;SLIJT.value=t;
+  const klaar=LICHT?null:reken('slijt').then(d=>{t.dispose();t.image=d;t.needsUpdate=true});return{t,klaar}}
 // direct bruikbaar; de inhoud komt later (klaar), voor het eerste gebruik
-export function groundArrays(T){const mk=srgb=>{const t=new T.DataArrayTexture(null,S,S,1);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;return t},col=mk(true),nrm=mk(false);
-  return{col,nrm,klaar:reken('grond').then(d=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){const q=LICHT&&t===nrm?halveer(a,S,S,d.L):{data:a,width:S,height:S};t.image={...q,depth:d.L};t.needsUpdate=true;if(LICHT)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null}}})}}
+export function groundArrays(T){const mk=srgb=>{const t=new T.DataArrayTexture(null,S,S,1);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;return t},col=mk(true),nrm=mk(false),slijt=slijtTextuur(T);
+  return{col,nrm,slijt:slijt.t,klaar:Promise.all([reken('grond'),slijt.klaar]).then(([d])=>{for(const[t,a]of[[col,d.col],[nrm,d.nrm]]){const q=LICHT&&t===nrm?halveer(a,S,S,d.L):{data:a,width:S,height:S};t.image={...q,depth:d.L};t.needsUpdate=true;if(LICHT)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null}}})}}
 
 // Canvas met alpha -> textuur waarvan ook de doorzichtige pixels een passende kleur hebben (geen donkere randen).
 function alphaData(c){const W=c.width,H=c.height,[o,g]=canvas(W,H),a=c.getContext('2d').getImageData(0,0,W,H).data;
@@ -101,19 +125,20 @@ async function floraData(){
   const[c,g]=canvas(2048);
   const cell=(i,fn)=>{g.save();g.translate((i&1)*1024,(i>>1)*1024);g.beginPath();g.rect(2,2,1020,1020);g.clip();fn();g.restore()};
   const twig=(x,y,u,v,w,col='#4a3b2c')=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+u)/2+(v-y)*.08,(y+v)/2-(u-x)*.08,u,v);g.stroke()};
-  tekenTwijgen(g,{pines,fir});// de twijgen van de bomen: bomen.js
+  tekenTwijgen(g,{pines,fir,leaf});// de twijgen van de bomen: bomen.js
   const leafy=(seed,pal,n,big)=>()=>{const r=rng(seed),tw=[];for(let k=0;k<11;k++){const f=.06+k/11*.8,y=1000-f*800,s=k&1?1:-1,a=s*(1.15-.5*f)+(r()-.5)*.2,L=mix(470,260,f);tw.push([512+(r()-.5)*20,y,512+Math.sin(a)*L,y-Math.cos(a)*L*.85,a])}tw.push([512,560,512,110,0]);
     twig(512,1022,512,150,10);for(const t of tw)twig(t[0],t[1],t[2],t[3],5);
     for(let k=0;k<n;k++){const t=tw[r()*12|0],f=.12+r()*.95,x=mix(t[0],t[2],f)+(r()-.5)*46,y=mix(t[1],t[3],f)+(r()-.5)*46,P=leaf[pal[r()*pal.length|0]];stamp(g,P[r()*8|0],x,y,t[4]+(r()<.5?-1:1)*(.35+r()*.9),big*(.7+r()*.5),.5,1,r()<.5?1:-1,1);}
   };
-  cell(3,leafy(7,['groen','groen','olijf','donker','donker','groen'],560,74));
   // ondergroei-atlas 2048x1024
   const[u,h]=canvas(2048,1024);const r=rng(11);
   const gk=(d,j)=>sm(16,46,Math.max(d[j],d[j+1],d[j+2])),tuft=[[205,765,304,131],[600,775,205,100],[30,890,160,106],[245,910,265,92],[590,882,210,133]].map(b=>recolor(cut(grs,b,gk),(r,g,b)=>[r*1.06+3,g*1.4+6,b*1.1])),seed=[[500,316,96,296],[964,232,52,336],[692,288,28,284]].map(b=>recolor(cut(grs,b,gk),(r,g,b)=>[r*.98+4,g*1.12+8,b*.86]));
-  for(let k=0;k<17;k++){const t=tuft[r()*5|0],e=(r()+r())-1,s=(1.7+r()*1.75)*(1-.6*Math.abs(e));h.save();h.translate(512+e*330,508+r()*4);h.rotate((r()-.5)*.25);h.scale(r()<.5?s:-s,s*1.15);h.drawImage(t,-t.width/2,-t.height);h.restore()}
-  h.save();h.beginPath();h.rect(0,514,1024,510);h.clip();for(let k=0;k<30;k++){const t=seed[r()*3|0];stamp(h,t,512+((r()+r())-1)*400,1010,(r()-.5)*.42,330+r()*150,.5,1,r()<.5?1:-1)}
-  for(let k=0;k<150;k++){const e=r()+r()-1,x=512+e*440,a=(r()-.5)*.9,l=(170+r()*280)*(1-.5*Math.abs(e)),v=.7+r()*.6,q=r()<.16;h.strokeStyle=q?`rgb(${166*v},${152*v},${96*v})`:`rgb(${86*v},${116*v},${48*v})`;h.lineWidth=2.2+r()*2.4;h.beginPath();h.moveTo(x,1020);h.quadraticCurveTo(x+a*l*.25,1020-l*.7,x+a*l,1020-l);h.stroke()}
-  for(let k=0;k<13;k++){const t=tuft[r()*5|0],e=r()+r()-1,s=(1.2+r()*1.1)*(1-.5*Math.abs(e));h.save();h.translate(512+e*370,1022);h.scale(r()<.5?s:-s,s*1.3);h.drawImage(t,-t.width/2,-t.height);h.restore()}h.restore();
+  for(let k=0;k<17;k++){const t=tuft[r()*5|0],e=(r()+r())-1,s=(1.7+r()*1.75)*(1-.6*Math.abs(e));h.save();h.translate(512+e*230,508+r()*4);h.rotate((r()-.5)*.25);h.scale(r()<.5?s:-s,s*1.15);h.drawImage(t,-t.width/2,-t.height);h.restore()}
+  h.save();h.beginPath();h.rect(0,514,1024,510);h.clip();for(let k=0;k<30;k++){const t=seed[r()*3|0];stamp(h,t,512+((r()+r())-1)*260,1010,(r()-.5)*.42,330+r()*150,.5,1,r()<.5?1:-1)}
+  for(let k=0;k<330;k++){const e=r()+r()-1,x=512+e*270,a=(r()-.5)*1.1+e*.75,l=(110+r()**1.6*340)*(1-.5*Math.abs(e)),v=.62+r()*.62,q=r();h.strokeStyle=q<.24?`rgb(${172*v},${150*v},${102*v})`:q<.55?`rgb(${104*v},${116*v},${58*v})`:`rgb(${80*v},${104*v},${50*v})`;h.lineWidth=1.8+r()*2.6;h.beginPath();h.moveTo(x,1020);h.quadraticCurveTo(x+a*l*.25,1020-l*.7,x+a*l,1020-l);h.stroke()}
+  for(let k=0;k<13;k++){const t=tuft[r()*5|0],e=r()+r()-1,s=(1.2+r()*1.1)*(1-.5*Math.abs(e));h.save();h.translate(512+e*210,1022);h.scale(r()<.5?s:-s,s*1.3);h.drawImage(t,-t.width/2,-t.height);h.restore()}h.restore();
+  // voet donker, toppen wat dorder
+  h.save();h.globalCompositeOperation='source-atop';for(const[y0,y1]of[[1024,514],[512,200]]){const q=h.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'rgba(44,44,22,.45)');q.addColorStop(.35,'rgba(48,52,24,.16)');q.addColorStop(.62,'rgba(150,140,84,0)');q.addColorStop(1,'rgba(176,156,104,.34)');h.fillStyle=q;h.fillRect(0,y1,1024,y0-y1)}h.restore();
   const ak=(d,j)=>sm(242,212,d[j+1]);// varenblad: alpha uit de arm-kaart
   const fr=[[88,108,150,860],[330,20,150,760]].map(b=>recolor(cut(fD,b,ak,fA),(r,g,b)=>[r*1.45+14,g*1.35,b*.9]));
   h.drawImage(fr[0],1032,6,240,1012);h.drawImage(recolor(fr[1],(r,g,b)=>[g*1.35,g*.98,b*.7]),1288,6,240,1012);

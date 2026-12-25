@@ -1,6 +1,6 @@
 // Geparkeerde auto's: vier eigen ontwerpen (hatchback, stationwagen, hoge gezinsauto, bestelbus). Een vloeiende huid uit dwarsdoorsneden, met een getekende plaat voor ruiten, naden, lampen en velgen.
 // Assen: neus +z, links +x, omhoog +y; oorsprong op de grond.
-import{canvas,rng,cl,mix}from'./world-tex.js';
+import{canvas,rng,cl,mix}from'./world-tex.js';import{vuil}from'./vuil.js';
 const PI=Math.PI,st=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 const tabel=P=>{P=[...P].sort((a,b)=>a[0]-b[0]);const n=P.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]));for(let i=0;i<n;i++)m.push(!i?d[0]:i===n-1?d[n-2]:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
   return x=>{if(x<=P[0][0])return P[0][1];if(x>=P[n-1][0])return P[n-1][1];let i=0;while(x>P[i+1][0])i++;const h=P[i+1][0]-P[i][0],t=(x-P[i][0])/h,a=t*t,b=a*t;return(2*b-3*a+1)*P[i][1]+(b-2*a+t)*h*m[i]+(3*a-2*b)*P[i+1][1]+(b-a)*h*m[i+1]}};
@@ -112,5 +112,5 @@ export function maakWagens(T){return Object.values(TYPES).map(o=>{const M=model(
   const w=o.wz.map(z=>z.toFixed(3)),R=(o.R+.045).toFixed(3);mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aEigen;varying vec3 vEigen,vPlek;').replace('#include <begin_vertex>','#include <begin_vertex>\n vEigen=aEigen;vPlek=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEigen,vPlek;').replace('#include <map_fragment>',`#include <map_fragment>
  if(vMapUv.x<.688&&vMapUv.y>.5&&min(distance(vPlek.zy,vec2(${w[0]},${o.R})),distance(vPlek.zy,vec2(${w[1]},${o.R})))<${R})discard;
- {vec3 lk=min(diffuseColor.rgb,vec3(texture2D(roughnessMap,vMapUv).r*.93));diffuseColor.rgb+=lk*(vEigen-1.);}`)};mat.customProgramCacheKey=()=>'wagen'+w+R;
+ {vec3 lk=min(diffuseColor.rgb,vec3(texture2D(roughnessMap,vMapUv).r*.93));diffuseColor.rgb+=lk*(vEigen-1.);}`)};mat.customProgramCacheKey=()=>'wagen'+w+R;vuil(T,mat,.24,[.2,.165,.12]);
   return{fijn:geometrie(T,M,P,true),grof:geometrie(T,M,P,false),mat}})}

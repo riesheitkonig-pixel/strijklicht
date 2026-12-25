@@ -1,5 +1,5 @@
 // Het terrein aan de Bakermarksedijk, nagebouwd naar de luchtfoto: hal, boerderij, schuur met zonnepanelen, zwembad, vijver, hagen en erf.
-import{B}from'./world-build.js';import{rng,mix,cl,canvas,img,buildingTextures}from'./world-tex.js';
+import{vuil}from'./vuil.js';import{B}from'./world-build.js';import{rng,mix,cl,canvas,img,buildingTextures}from'./world-tex.js';
 // q: plek op de luchtfoto (1400 px = 130 m) naar meters in het spel
 const q=(a,b)=>[1263+(a-700)*.09286,-889+(b-700)*.09286],Q=L=>L.map(p=>q(...p)),M=.09286;
 const BETON=Q([[478,744],[505,736],[640,768],[765,812],[850,806],[890,768],[928,694],[1000,650],[985,720],[940,810],[880,882],[845,884],[780,872],[700,842],[628,818],[596,826],[560,868],[522,936],[482,1008],[455,1062],[440,1105],[438,1150],[395,1112],[340,1165],[330,1205],[290,1262],[240,1250],[262,1166]]);
@@ -109,6 +109,6 @@ export async function buildFinishErf(T,H,solid,echt=false){const r=rng(808),out=
   for(const L of[[[1160,150],[1105,255],[1072,330],[1052,420],[1040,520],[1030,610]],[[690,235],[815,252],[895,240]],[[640,190],[725,170],[820,190]]]){const W=Q(L);let v=null;for(let i=1;i<W.length;i++){const[a,b]=[W[i-1],W[i]],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=i>1?1:0;k<=n;k++){const x=mix(a[0],b[0],k/n),z=mix(a[1],b[1],k/n),y=H(x,z);vol.cyl([x,y-.3,z],[x,y+1.1,z],.05,.045,7,[.33,.26,.18]);solid(x,z,.1);if(v)for(const u of[.5,.95])vol.cyl([v[0],v[1]+u,v[2]],[x,y+u,z],.006,.006,3,[.4,.4,.38]);v=[x,y,z]}}}
 
   const S=(b,m,s=1)=>{if(!b.p.length)return;const k=new T.Mesh(b.geo(T),m);k.castShadow=!!s;k.receiveShadow=true;out.push(k)};
-  S(beton,std({map:tb}));S(golf,std({map:tex(pc),roughness:.7}));S(vol,std({roughness:.6}));S(glas,std({roughness:.07,metalness:.15,envMapIntensity:1.6}),0);S(muur,std({map:bt.brick,normalMap:bt.brickN}));S(dak,std({map:bt.roof,normalMap:bt.roofN,roughness:.8}));S(hout,std({map:bt.plank}));S(det,std({map:bt.detail,roughness:.22,envMapIntensity:1.1}),0);S(zeil,std({roughness:.34,envMapIntensity:1.1}),0);
+  S(beton,vuil(T,std({map:tb}),.6));S(golf,vuil(T,std({map:tex(pc),roughness:.7}),.7));S(vol,vuil(T,std({roughness:.6}),.7));S(glas,std({roughness:.07,metalness:.15,envMapIntensity:1.6}),0);S(muur,vuil(T,std({map:bt.brick,normalMap:bt.brickN}),.6));S(dak,std({map:bt.roof,normalMap:bt.roofN,roughness:.8}));S(hout,vuil(T,std({map:bt.plank}),.6));S(det,std({map:bt.detail,roughness:.22,envMapIntensity:1.1}),0);S(zeil,std({roughness:.34,envMapIntensity:1.1}),0);
   {const g=new T.DodecahedronGeometry(1,0),m=new T.InstancedMesh(g,new T.MeshStandardMaterial({roughness:.92,flatShading:true}),kei.length),X=new T.Matrix4,k=new T.Quaternion,e=new T.Euler,c=new T.Color;kei.forEach(([x,y,z,s,v],i)=>{m.setMatrixAt(i,X.compose(new T.Vector3(x,y,z),k.setFromEuler(e.set(r()*6,r()*6,r()*6)),new T.Vector3(s*1.2,s*.7,s)));m.setColorAt(i,c.setRGB(...v.map(t=>t*.55)))});m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();out.push(m)}
   return out}

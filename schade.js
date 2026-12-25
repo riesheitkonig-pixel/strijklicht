@@ -2,7 +2,7 @@
 import * as T from 'three';
 const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function makeSchade(car){
-  const M=[];car.group.traverse(m=>{if(!m.isMesh||!m.name.startsWith('vast:'))return;const k=m.name.slice(5);if(['flock','carbon','cloth','cage','panel','imetal','dust','shiny'].includes(k))return;const p=m.geometry.attributes.position,n=m.geometry.attributes.normal;if(k==='paint'){m.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(p.count*3).fill(1),3));m.material.vertexColors=true;m.material.needsUpdate=true}
+  const M=[];car.group.traverse(m=>{if(!m.isMesh||!m.name.startsWith('vast:'))return;const k=m.name.slice(5);if(['flock','carbon','cloth','cage','panel','imetal','dust','shiny','plaat','spiegel'].includes(k))return;const p=m.geometry.attributes.position,n=m.geometry.attributes.normal;if(k==='paint'){m.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(p.count*3).fill(1),3));m.material.vertexColors=true;m.material.needsUpdate=true}
     M.push({k,m,p,n,p0:p.array.slice(),n0:n.array.slice(),c:k==='paint'?m.geometry.attributes.color:null})});
   // barsten op een doorzichtig vlak net binnen de voorruit
   const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const g=cv.getContext('2d'),tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;

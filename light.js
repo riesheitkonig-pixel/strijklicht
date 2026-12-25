@@ -11,7 +11,7 @@ if(a>0&&b>a&&c>0)T.ShaderChunk[k]=s.slice(0,c)+'float tik(sampler2D m,vec2 p,flo
  else{shadow=0.;for(int j=0;j<4;j++){vec2 q=o+vec2(0.,float(j)-1.)*ts;shadow+=dot(vec4(tik(shadowMap,q-vec2(ts.x,0.),z),tik(shadowMap,q,z),tik(shadowMap,q+vec2(ts.x,0.),z),tik(shadowMap,q+vec2(2.*ts.x,0.),z)),vec4(1.-f.x,1.,1.,f.x))*(j==0?1.-f.y:j==3?f.y:1.);}shadow*=1./9.;}
 `+s.slice(b);else console.warn('schaduw: onbekende versie van three, eigen opzoeken overgeslagen')}
 // nevelkleur van de zon af; negatief = zonder zongloed (regen, avond)
-const NV={droog:[new T.Color(.50,.545,.60),.0030],nat:[new T.Color(-.39,-.43,-.46),.0108],avond:[new T.Color(-.17,-.115,-.105),.0026],avondNat:[new T.Color(-.075,-.085,-.1),.007]};
+const NV={droog:[new T.Color(.43,.525,.65),.0027],nat:[new T.Color(-.57,-.585,-.585),.0088],avond:[new T.Color(-.17,-.115,-.105),.0026],avondNat:[new T.Color(-.075,-.085,-.1),.007]};
 export async function makeLight({renderer,scene,camera,avond=false}){
   renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),klein=LICHT||/swiftshader|llvmpipe|basic render|intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'');
@@ -39,9 +39,9 @@ export async function makeLight({renderer,scene,camera,avond=false}){
   // droog: lage zon en heldere lucht. Regen: dicht wolkendek, grijze nevel, bijna geen zon
   function weer(w){nat=w;U.nat.value=w?1:0;const[k,d]=NV[avond?(w?'avondNat':'avond'):w?'nat':'droog'];scene.fog.color.copy(k);scene.fog.density=d;U.nevel.value.set(k.r,k.g,k.b);
     scene.environment=w?(natEnv||=avond?avondEnv(1):licht(1)):droogEnv;scene.environmentIntensity=avond?(w?.7:.62):w?1:.95;
-    hemi.intensity=avond?(w?.5:.6):w?.35:.12;hemi.color.set(avond?0x8fa0bd:w?0xc3d0da:0xb4c6da);hemi.groundColor.set(avond?0x5a4630:w?0x43443c:0x6a6238);
-    csm.lights.forEach(l=>{l.intensity=avond?(w?1.9:3.1):w?.2:4.9;l.color.set(avond?(w?0xf3ead8:0xffe4bd):w?0xcfdbe6:0xffd6a0)});if(tegen)tegen.intensity=w?.5:.85;
-    na.set(avond?{laag:.8,hoog:1.2,doel:.16}:w?{laag:.8,hoog:1.5,doel:.19}:{laag:.55,hoog:1.5,doel:.23});na.reset()}
+    hemi.intensity=avond?(w?.5:.6):w?.45:.55;/* blauw hemellicht van boven, warm teruggekaatst licht van het land */hemi.color.set(avond?0x8fa0bd:w?0xd0d2d0:0xb4c6da);hemi.groundColor.set(avond?0x5a4630:w?0x43443c:0x7a6c40);
+    csm.lights.forEach(l=>{l.intensity=avond?(w?1.9:3.1):w?.2:5.8;l.color.set(avond?(w?0xf3ead8:0xffe4bd):w?0xdedfdc:0xffd6a0)});if(tegen)tegen.intensity=w?.5:.85;
+    na.set(avond?{laag:.8,hoog:1.2,doel:.16}:w?{laag:.6,hoog:1.5,doel:.215}:{laag:.55,hoog:1.5,doel:.21});na.reset()}
   // lichtmasten: schaduwlicht van opzij boven, tegenlicht uit de andere hoek; de lage zon blijft alleen als gloed in de lucht
   let tegen=null;if(avond){csm.lightDirection.set(-.42,-.78,-.46).normalize();tegen=new T.DirectionalLight(0xcfdcff,1);tegen.position.set(-.7,.6,-.55);scene.add(tegen)}weer(false);
   return{weer,csm,prepare,quality,nietVer,na,sky,NV,get dicht(){return scene.fog.density},basisDicht:w=>NV[avond?(w?'avondNat':'avond'):w?'nat':'droog'][1],grond(y){scene.fog.grond=y},reset(){na.reset();on=-1},get stand(){return stand},

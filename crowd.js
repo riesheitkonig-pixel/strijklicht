@@ -25,7 +25,7 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
   // over de auto: plek (m voor/achter het midden) en hoogte van motorkap, ruit en dak, gemeten op het model
   const DAK=[[2.3,.75],[1.8,.84],[.95,.97],[.3,1.31],[0,1.43],[-1.5,1.44],[-1.9,1.1],[-2.5,.8]],dak=b=>{for(let i=1;i<DAK.length;i++)if(b>=DAK[i][0]){const[p,q]=[DAK[i-1],DAK[i]],t=cl((b-q[0])/(p[0]-q[0]),0,1);return q[1]+(p[1]-q[1])*t}return .8};
   // auto = {x,z,phi,yaw,v}; geeft terug hoeveel mensen er dit beeld geraakt zijn
-  let rolt=null;function update(dt,tt,auto,cam,live,feest=false){let raak=0;const n=[0,0,0];cam0=cam;rolt=null;if(roeper){const e=cam.matrixWorld.elements,dx=roeper.x-e[12],dz=roeper.z-e[14],d=Math.hypot(dx,dz);snd.plek(d,cl((dx*e[0]+dz*e[2])/(d+1),-.85,.85))}near=0;rust-=dt;roepT-=dt;const fx=Math.sin(auto.phi),fz=Math.cos(auto.phi),nx=Math.sin(auto.yaw),nz=Math.cos(auto.yaw),v=Math.abs(auto.v),dir=Math.sign(auto.v)||1,ex=cam.matrixWorld.elements;
+  let rolt=null;function update(dt,tt,auto,cam,live,feest=false){let raak=0;const n=[0,0,0],pe=cam.projectionMatrix.elements,kx=1/pe[0],ky=1/pe[5],zie=(x,y,z,R)=>{const e=cam.matrixWorld.elements,a=x-e[12],b=y-e[13],c=z-e[14],w=-(a*e[8]+b*e[9]+c*e[10])+R;return w>0&&Math.abs(a*e[0]+b*e[1]+c*e[2])<w*kx+R&&Math.abs(a*e[4]+b*e[5]+c*e[6])<w*ky+R};cam0=cam;rolt=null;if(roeper){const e=cam.matrixWorld.elements,dx=roeper.x-e[12],dz=roeper.z-e[14],d=Math.hypot(dx,dz);snd.plek(d,cl((dx*e[0]+dz*e[2])/(d+1),-.85,.85))}near=0;rust-=dt;roepT-=dt;const fx=Math.sin(auto.phi),fz=Math.cos(auto.phi),nx=Math.sin(auto.yaw),nz=Math.cos(auto.yaw),v=Math.abs(auto.v),dir=Math.sign(auto.v)||1,ex=cam.matrixWorld.elements;
     for(const o of all){const dx=o.x-auto.x,dz=o.z-auto.z,d=Math.hypot(dx,dz);if(d>260&&o.st==='kijk')continue;
       if((live||feest)&&d<70)near+=1/(1+d*.06);const al=(dx*fx+dz*fz)*dir,la=-dx*fz+dz*fx,bl=dx*nx+dz*nz,bs=-dx*nz+dz*nx;
       if(live&&Math.abs(bl)<2.35&&Math.abs(bs)<1.12&&o.h<1.1&&o.st!=='vlieg'&&o.st!=='lig'&&o.st!=='rol'){
@@ -47,7 +47,7 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
       else if(o.st==='terug'){if(o.t>0){const ax=o.hx-o.x,az=o.hz-o.z,l=Math.hypot(ax,az);if(l<.25){o.st='kijk';o.x=o.hx;o.z=o.hz}else{o.a+=wrap(Math.atan2(ax,az)-o.a)*Math.min(1,dt*8);const s=Math.min(l,3*dt);o.x+=ax/l*s;o.z+=az/l*s;run=.7;bob=Math.abs(Math.sin(tt*9+o.ph))*.05}}else flap=.35;o.g=G0()}
       if((o.st==='kijk'||o.st==='terug'&&o.t<0)&&d<90)o.a+=wrap(Math.atan2(-dx,-dz)-o.a)*Math.min(1,dt*5);
       const wil=o.st==='kijk'&&(live&&d<(o.lui>.3?55:14)||feest&&d<45)?1:0;o.juich+=(wil-o.juich)*Math.min(1,dt*5);if(o.juich>.05&&o.lui>.5)bob+=Math.abs(Math.sin(tt*6.5+o.ph))*.13*o.juich;
-      if(d>ver||(o.x-cam.position.x)*-ex[8]+(o.z-cam.position.z)*-ex[10]<-12)continue;
+      if(d>ver||!zie(o.x,o.g+o.h+1,o.z,1.6)&&!zie(o.x+3.6,o.g+.6,o.z-3.2,5.4))continue;// buiten beeld, en de schaduw (lage zon uit het zuidwesten) ook
       // houding: elk gewricht loopt soepel naar de gewenste stand
       const st=o.st,wacht=st==='kijk'||st==='terug'&&o.t<0;houding(o,tt,{run,flap,juich:o.juich,boos:st==='boos',lig:st==='lig',op:st==='op'?Math.max(.001,cl(o.t/.5,0,1)):0,kijk:wacht&&d<90?cl(wrap(Math.atan2(-dx,-dz)-o.a),-1,1):0},o.wil);
       const vers=Math.abs(tt-o.gezien)>.5,kz=vers?1:Math.min(1,dt*(flap||run?22:11));o.gezien=tt;for(let i=0;i<HOU;i++)o.hou[i]+=(o.wil[i]-o.hou[i])*kz;const zw=st==='vlieg'||st==='rol'||st==='lig'||st==='op'||o.h>.02?0:zak(o.hou);o.zakt+=(zw-o.zakt)*(vers?1:Math.min(1,dt*25));
