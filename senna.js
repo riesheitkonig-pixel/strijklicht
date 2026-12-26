@@ -1,0 +1,63 @@
+// Baby Senna: bijrijder in een kinderwagen die met gordels op de rechterstoel staat. Eigen tekenfilmachtig ontwerp, geen bestaand kind.
+// Reageert op het rijden: hoofd zwaait mee, gieren van het lachen bij driften en springen, huilen na een klap, slapen bij stilstand.
+import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
+import{LICHT}from'./licht.js';
+export function maakSenna(T){
+  const X=-.36,F=LICHT?.6:1,seg=n=>Math.max(6,Math.round(n*F)),G=new T.Group;G.name='senna';G.position.set(X,0,0);
+  const mat=(c,r=.8,m=0,x={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...x}),V=(...a)=>new T.Vector3(...a);
+  const huid=mat('#e2a88c',.55),stof=mat('#2f4a63',.95),voering=mat('#e8dcc4',.97),chroom=mat('#c9cccd',.2,1),zwart=mat('#1c1c1b',.75),oker=mat('#c98a1e',.85),wit=mat('#f0ebdd',.9),haar=mat('#7b5232',.85),oog=mat('#17120f',.08),glans=mat('#ffffff',.2),mond=mat('#6a1f22',.6),tong=mat('#d06a6c',.5),blos=mat('#dd8d78',.7),roze=mat('#d9788a',.8),speen=mat('#e9b23c',.35),traan=mat('#dff2ff',.05,0,{transparent:true,opacity:.75}),stofD=mat('#2f4a63',.95,0,{side:T.DoubleSide});
+  const bak=(p,L)=>{const per=new Map;for(const[m,g]of L){const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(!['position','normal','uv'].includes(k))q.deleteAttribute(k);per.has(m)||per.set(m,[]);per.get(m).push(q)}for(const[m,g]of per){const o=new T.Mesh(mergeGeometries(g),m);o.castShadow=o.receiveShadow=true;p.add(o)}return p};
+  const bol=(r,p,s=[1,1,1],w=22)=>new T.SphereGeometry(r,seg(w),seg(w*.7)).scale(...s).translate(...p),buis=(P,r,n=24,k=8)=>new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>V(...p))),seg(n),r,seg(k)),staaf=(a,b,r)=>buis([a,a.map((v,i)=>(v+b[i])/2),b],r,2);
+  /* ---- kuip: ovaal, van boven wijder, met gewatteerde rand ---- */
+  const CZ=-.14,LX=.185,LZ=.30,Y0=.60,Y1=.80,ring=(u,k,y)=>[Math.sign(Math.cos(u))*Math.abs(Math.cos(u))**.75*LX*k,y,CZ+Math.sign(Math.sin(u))*Math.abs(Math.sin(u))**.8*LZ*k];
+  const schaal=(k0,k1,y0,y1,bodem)=>{const n=seg(48),h=6,p=[],ix=[],uv=[];for(let j=0;j<=h;j++)for(let i=0;i<=n;i++){const t=j/h,k=k0+(k1-k0)*Math.sin(t*1.5708);p.push(...ring(i/n*6.2832,k,y0+(y1-y0)*t));uv.push(i/n,t);if(j<h&&i<n){const a=j*(n+1)+i;ix.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}}if(bodem){const c=p.length/3;p.push(0,y0,CZ);uv.push(.5,0);for(let i=0;i<n;i++)ix.push(c,i,i+1)}const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
+  const rand=(k,y,r,n=60)=>new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:32},(_,i)=>V(...ring(i/32*6.2832,k,y))),true),seg(n),r,seg(9),true),wagen=new T.Group;G.add(wagen);
+  const L=[[stofD,schaal(.74,1,Y0,Y1,true)],[voering,rand(1,Y1,.013)],[oker,rand(.985,Y1-.022,.0045)],[chroom,rand(.90,Y0+.055,.004)]];
+  // kap: half opgeklapt achter haar hoofd, met baleinen
+  const KH=.31,as=[0,Y1+.005,CZ-.13],kp=(a,u)=>{const r=.182,h=KH;return[Math.cos(u)*r*(1-.05*Math.sin(u)),as[1]+Math.sin(u)*h*Math.sin(a),as[2]-Math.sin(u)*h*.72*Math.cos(a)]};
+  {const n=seg(30),h=9,p=[],ix=[],uv=[];for(let j=0;j<=h;j++)for(let i=0;i<=n;i++){const a=.05+1.42*j/h,u=i/n*Math.PI,q=kp(a,u),b=1-.035*Math.abs(Math.sin(j/h*9.42))*Math.sin(u);p.push(q[0]*b,as[1]+(q[1]-as[1])*b,as[2]+(q[2]-as[2])*b);uv.push(i/n,j/h);if(j<h&&i<n){const c=j*(n+1)+i;ix.push(c,c+1,c+n+1,c+1,c+n+2,c+n+1)}}const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();L.push([stofD,g]);
+   for(const a of[.52,1,1.47])L.push([a>1.4?voering:zwart,buis(Array.from({length:13},(_,i)=>kp(a,i/12*Math.PI)),a>1.4?.0095:.0045,30)])}
+  // onderstel, wielen, duwstang en de gordels waarmee hij vaststaat
+  for(const s of[1,-1]){L.push([chroom,buis([[s*.15,.63,CZ-.22],[s*.172,.545,CZ-.05],[s*.172,.545,CZ+.07],[s*.15,.63,CZ+.24]],.007)]);L.push([chroom,buis([[s*.165,.66,CZ+.23],[s*.16,.78,CZ+.33],[s*.13,.865,CZ+.375]],.0065)]);
+   for(const z of[-.19,.21]){const c=[s*.19,.545,CZ+z],w=new T.TorusGeometry(.066,.0095,seg(9),seg(28)).rotateY(1.5708).translate(...c);L.push([zwart,w],[chroom,new T.TorusGeometry(.055,.0035,6,seg(24)).rotateY(1.5708).translate(...c)],[chroom,bol(.013,c,[1,1,1],10)]);for(let i=0;i<8;i++){const a=i/8*6.2832;L.push([chroom,staaf(c,[c[0],c[1]+Math.cos(a)*.056,c[2]+Math.sin(a)*.056],.0013)])}}
+   L.push([oker,new T.BoxGeometry(.004,.30,.034).rotateX(.12).translate(s*.203,.66,CZ-.02)])}
+  L.push([zwart,buis([[-.13,.865,CZ+.375],[0,.872,CZ+.382],[.13,.865,CZ+.375]],.0105)],[oker,buis([[-.203,.80,CZ+.0],[-.12,.832,CZ+.01],[0,.84,CZ+.012],[.12,.832,CZ+.01],[.203,.80,CZ+.0]],.0085,24,6)],[chroom,new T.BoxGeometry(.05,.012,.036).translate(0,.848,CZ+.012)]);
+  // dekentje en kussen
+  L.push([wit,bol(.15,[0,.85,CZ-.215],[1,.85,.35])],[voering,bol(.17,[0,.765,CZ+.12],[.98,.32,.98])],[oker,bol(.174,[0,.763,CZ+.05],[.985,.30,.16])]);bak(wagen,L);
+  // naam op de kuip, aan de kant van de bestuurder en op haar slabbetje
+  const naam=(w,h,bg,fg,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.beginPath();g.roundRect(4,4,w-8,h-8,h*.3);g.fill();g.setLineDash([9,7]);g.lineWidth=4;g.strokeStyle='#c98a1e';g.beginPath();g.roundRect(14,14,w-28,h-28,h*.24);g.stroke()}g.fillStyle=fg;g.font=`italic 800 ${f}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('Senna',w/2,h/2+4);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return new T.MeshStandardMaterial({map:t,roughness:.95,transparent:true,alphaTest:.4})};
+  const bord=naam(384,144,'#e8dcc4','#2f4a63',92);for(const s of[1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.215,.081),bord);m.position.set(s*.1905,.718,CZ+.085);m.rotation.set(0,s*1.5708,0);m.rotateX(-.13);m.receiveShadow=true;wagen.add(m)}
+  /* ---- lijfje ---- */
+  const lijf=new T.Group;lijf.position.set(0,.80,CZ-.10);lijf.rotation.y=.42;G.add(lijf);bak(lijf,[[oker,bol(.092,[0,.045,0],[1,1.12,.82])],[wit,bol(.062,[0,.098,.022],[1.05,.45,1])],[huid,bol(.034,[0,.13,0],[1,1,1],12)]]);
+  {const m=new T.Mesh(new T.PlaneGeometry(.12,.052),naam(320,140,'','#2f4a63',84)),s=new T.Mesh(new T.CircleGeometry(.056,24).scale(1.05,.8,1),wit);s.position.set(0,.056,.0775);s.rotation.x=-.12;m.position.set(0,.054,.0795);m.rotation.x=-.12;m.scale.setScalar(.8);lijf.add(s,m)}
+  /* ---- hoofd ---- */
+  const kop=new T.Group;kop.position.set(0,.135,.004);lijf.add(kop);const H=[0,.098,.006];
+  bak(kop,[[huid,bol(.098,H,[1,.98,.98],34)],[huid,bol(.036,[.044,.066,.062],[1,.92,.8],16)],[huid,bol(.036,[-.044,.066,.062],[1,.92,.8],16)],[huid,bol(.024,[0,.028,.072],[1.2,.75,.8],14)],[blos,bol(.02,[.055,.070,.0775],[1,.8,.42],12)],[blos,bol(.02,[-.055,.070,.0775],[1,.8,.42],12)],[huid,bol(.0125,[0,.086,.1045],[1.1,.85,.85],12)],
+   [haar,new T.SphereGeometry(.1,seg(30),seg(12),0,6.2832,0,.95).rotateX(-.42).translate(0,.1,.004)],...[[-.012,0,.5],[-.004,.004,.2],[.004,.003,-.15],[.013,0,-.5]].map(([x,y,k])=>[haar,buis([[x,.193,.03],[x*1.1,.206+y,.040],[x*1.3-k*.008,.204+y,.056],[x*1.4-k*.016,.192+y,.064]],.0036,10,6)]),
+   // gehoorkappen
+   [roze,buis(Array.from({length:11},(_,i)=>{const a=-.12+i/10*3.38;return[Math.cos(a)*.108,.1+Math.sin(a)*.108,-.004]}),.0065,30)],...[1,-1].flatMap(s=>[[roze,bol(.036,[s*.106,.092,-.004],[.55,1.12,1],20)],[zwart,bol(.034,[s*.095,.092,-.004],[.4,1.15,1.05],18)]])]);
+  const ogen=new T.Group,dicht=new T.Group,lach=new T.Group,huil=new T.Group,sp=new T.Group,wenk=new T.Group;kop.add(ogen,dicht,lach,huil,sp,wenk);
+  bak(ogen,[1,-1].flatMap(s=>[[glans,bol(.0175,[s*.037,.106,.0885],[1,1.08,.55],18)],[oog,bol(.0132,[s*.0355,.106,.0935],[1,1.08,.6],18)],[glans,bol(.0036,[s*.0355+.004,.1115,.1012],[1,1,.6],8)]]));
+  const boog=(s,y,k,r=.0022)=>buis(Array.from({length:7},(_,i)=>{const u=i/6*2-1;return[s*.037+u*.0155,y+k*(1-u*u),.0985-u*s*.006-Math.abs(u)*.002]}),r,10,6);
+  bak(dicht,[[zwart,boog(1,.105,-.006)],[zwart,boog(-1,.105,-.006)]]);bak(wenk,[[haar,boog(1,.132,.005,.0025)],[haar,boog(-1,.132,.005,.0025)]]);
+  bak(lach,[[mond,bol(.024,[0,.052,.0885],[1.15,.72,.45],18)],[tong,bol(.013,[0,.043,.096],[1.2,.55,.5],12)],[glans,bol(.0055,[.0045,.0635,.099],[.8,.9,.5],8)]]);
+  bak(huil,[[mond,bol(.026,[0,.048,.0865],[1.05,1.05,.5],18)],[tong,bol(.014,[0,.035,.0965],[1.1,.6,.5],12)]]);const tr=[1,-1].map(s=>{const m=new T.Mesh(bol(.0065,[0,0,0],[.8,1.25,.6],10),traan);huil.add(m);return[m,s]});
+  bak(sp,[[speen,bol(.0215,[0,.052,.1035],[1.2,.85,.24],18)],[speen,new T.TorusGeometry(.0115,.0028,8,18).translate(0,.046,.114)],[wit,bol(.007,[0,.052,.109],[1,1,.7],10)]]);
+  /* ---- armpjes, links met rammelaar ---- */
+  const arm=s=>{const g=new T.Group;g.position.set(s*.082,.092,.012);const L=[[oker,buis([[0,0,0],[s*.018,-.018,.035],[s*.012,-.012,.075]],.0235,12,10)],[wit,new T.TorusGeometry(.0205,.005,8,16).translate(s*.012,-.012,.078)],[huid,bol(.0215,[s*.011,-.008,.095],[1,.95,1.05],16)],...[-1,0,1].map(k=>[huid,bol(.0082,[s*.011+k*.0105,-.002,.1135],[.85,.9,1.2],10)])];
+   if(s>0)L.push([wit,staaf([s*.011,-.035,.108],[s*.011,.05,.108],.0045)],[roze,bol(.021,[s*.011,.068,.108],[1,1,1],16)],[speen,new T.TorusGeometry(.0215,.004,8,20).rotateX(1.5708).translate(s*.011,.068,.108)]);bak(g,L);lijf.add(g);return g},aR=arm(1),aL=arm(-1);
+  const voet=s=>{const g=new T.Group;g.position.set(s*.055,.815,CZ+.185);bak(g,[[roze,bol(.021,[0,0,0],[.95,1.1,1],14)],[roze,bol(.019,[0,.016,-.012],[1,.8,1.5],14)],[wit,new T.TorusGeometry(.0195,.006,8,16).rotateX(1.5708).translate(0,-.018,0)]]);G.add(g);return g},vt=[voet(1),voet(-1)];
+  /* ---- gedrag ---- */
+  let ph=0,ro=0,phV=0,roV=0,pret=0,nood=0,stil=0,knip=2,t=0,arm0=0,traanT=0,volgend=0,wip=0,wipV=0,yO=null,slaap=0;const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+  function update(dt,c,rijdt,klank){if(!G.visible)return;dt=Math.min(dt,.05);t+=dt;const v=Math.abs(c.v||0),ay=rijdt?cl(c.ay||0,-14,14):0,ax=rijdt?cl(c.ax||0,-14,14):0,n=Math.max(1,Math.ceil(dt*120)),h=dt/n;
+    for(let i=0;i<n;i++){const wp=cl(-ax*.026,-.34,.34)+slaap*.32,wr=cl(ay*.03,-.42,.42)+slaap*.26;phV+=((wp-ph)*70-phV*7)*h;ph+=phV*h;roV+=((wr-ro)*60-roV*6)*h;ro+=roV*h;wipV+=(-wip*320-wipV*12)*h;wip+=wipV*h}
+    if(rijdt){if(c.land>.3)wipV+=c.land*.35;wipV+=(Math.random()-.5)*v*(c.surf==='asphalt'?.0006:.002)}wip=cl(wip,-.02,.03);
+    const drift=rijdt&&c.ground!==false&&v>7?cl((Math.abs(c.slip||0)-.09)*3,0,1):0,lucht=rijdt&&c.ground===false&&v>8?1:0;pret=cl(pret+(Math.max(drift,lucht)>.15?dt*2.6:-dt*.55),0,1.4);nood=Math.max(0,nood-dt);stil=v>1.5||!rijdt?0:stil+dt;const wilS=stil>9&&!nood?1:0;slaap+=(wilS-slaap)*(1-Math.exp(-dt*(wilS?.9:7)));
+    const blij=pret>.35&&!nood,huilt=nood>0,knijp=(knip-=dt)<0;if(knip<-.12)knip=1.6+Math.random()*3.4;huil.visible=huilt;lach.visible=blij;sp.visible=!huilt&&!blij;ogen.visible=!(knijp||huilt||slaap>.5||blij&&Math.sin(t*3)>.55);dicht.visible=!ogen.visible;wenk.position.y=blij?.006:huilt?-.003:0;wenk.rotation.z=0;
+    const lw=blij?Math.sin(t*31)*.0035:huilt?Math.sin(t*24)*.003:0;kop.rotation.set(ph+(huilt?-.22:0),(huilt?Math.sin(t*3)*.3:Math.sin(t*.7)*.22+Math.sin(t*.31)*.18)*(1-slaap),ro);kop.position.y=.135+lw;lijf.position.y=.80+wip*.6;lijf.rotation.z=ro*.3;lijf.rotation.x=ph*.25;sp.position.z=Math.sin(t*9)*.0014*(1-slaap);
+    arm0+=((blij?1:huilt?.75:0)-arm0)*(1-Math.exp(-dt*8));const w=blij?13:huilt?17:2.1;aR.rotation.set(-.25-arm0*(.75+Math.sin(t*w)*.4)-.12*Math.sin(t*2.1)*(1-slaap)+slaap*.5,-.25,0);aL.rotation.set(-.15-arm0*(.75+Math.cos(t*w*.93)*.4)+slaap*.4,.25,0);vt.forEach((f,i)=>{f.rotation.x=Math.sin(t*(blij||huilt?15:1.7)+i*2.4)*(.12+arm0*.4)*(1-slaap);f.position.y=.815+Math.max(0,Math.sin(t*(blij||huilt?15:1.7)+i*3.1))*(.004+arm0*.02)*(1-slaap)});
+    if(huilt)for(const[m,s]of tr){const u=(t*1.1+(s>0?0:.5))%1;m.position.set(s*(.045+u*.012),.092-u*.055,.092-u*.010);m.scale.setScalar(.6+u*.6)}
+    if(rijdt&&klank&&t>volgend){if(huilt){volgend=t+klank('huil')}else if(blij){volgend=t+klank('lach')}else if(slaap<.3&&Math.random()<dt*.05)volgend=t+klank('brabbel')}}
+  function klap(k){if(k>.12){nood=Math.min(6,1.6+k*5);pret=0;slaap=0;wipV+=k*.5;volgend=t+.25}}
+  function rustig(){nood=pret=stil=slaap=0;volgend=t+1}
+  kop.traverse(o=>{o.castShadow=false});for(const o of kop.children)if(o.isMesh&&o.material===huid)o.castShadow=true;G.traverse(o=>{if(o.isMesh)o.name='senna'});return{group:G,update,klap,rustig,get staat(){return nood?'huilt':pret>.35?'lacht':slaap>.5?'slaapt':'rustig'},zet:(p,n,s)=>{pret=p;nood=n;slaap=s;stil=s?99:0}}}

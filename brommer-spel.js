@@ -28,7 +28,7 @@ export async function maakBrommer({ puff, streep }) {
   const get = x => x.toFixed(1).replace('.', ',');
   function truc(c, dt, store, save) {
     el ||= document.querySelector('#truc'); if (!el) return; let t = null; if (c.tw > .7) t = `Wheelie ${get(c.tw)} s, ${Math.round(c.tm)} m`; else if (c.ts > .4) t = `Stoppie ${get(c.ts)} s`; else if (c.tl > .9) t = `Slide ${get(c.tl)} s, ${Math.round(c.tlm)} m`; if (t) trT = .5;
-    for (const [n, s, m] of c.trucs.splice(0)) { t = { wheelie: 'Wheelie', sprong: 'Sprong', slide: 'Slide', stoppie: 'Stoppie' }[n] + ` ${get(s)} s` + (m ? `, ${Math.round(m)} m` : ''); if (n === 'wheelie') { const b = store.wheelieB; if (!b || s > b.t) { if (b) t += ', je beste'; store.wheelieB = { t: Math.round(s * 100) / 100, m: Math.round(m) }; save(); } else t += ` (beste ${get(b.t)} s)`; } trT = 2.4; }
+    for (const [n, s, m] of c.trucs?.splice(0) || []) { t = { wheelie: 'Wheelie', sprong: 'Sprong', slide: 'Slide', stoppie: 'Stoppie' }[n] + ` ${get(s)} s` + (m ? `, ${Math.round(m)} m` : ''); if (n === 'wheelie') { const b = store.wheelieB; if (!b || s > b.t) { if (b) t += ', je beste'; store.wheelieB = { t: Math.round(s * 100) / 100, m: Math.round(m) }; save(); } else t += ` (beste ${get(b.t)} s)`; } trT = 2.4; }
     if (c.tehard) { c.tehard = 0; t = 'Te hard voor een wheelie, probeer het onder de 70'; trT = 1.8; }
     if (t !== null && t !== tekst) el.textContent = tekst = t; trT -= dt; el.style.opacity = trT > 0 ? 1 : 0;
   }
