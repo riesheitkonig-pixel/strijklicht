@@ -1,9 +1,9 @@
 // Koeien uit een gesloten huid: het lijf is een som van vloeiend versmolten vormen, waar een net omheen wordt getrokken (surface nets). Drie houdingen: staan, grazen, liggen.
 // Assen: neus +z, omhoog +y. Kleurkanalen per punt: r = kale huid (snuit, uier), g = hoef, b = schaduw in plooien.
 const H=Math.hypot,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
-const bol=(c,r)=>(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],d=(z-c[2])/r[2],k=H(a,b,d),q=H(a/r[0],b/r[1],d/r[2]);return q<1e-9?-Math.min(...r):k*(k-1)/q};
-const bot=(a,b,r0,r1,sx=1)=>{const d=[(b[0]-a[0])/sx,b[1]-a[1],b[2]-a[2]],l=d[0]**2+d[1]**2+d[2]**2;return(x,y,z)=>{const p=(x-a[0])/sx,q=y-a[1],s=z-a[2],t=cl((p*d[0]+q*d[1]+s*d[2])/l);return(H(p-d[0]*t,q-d[1]*t,s-d[2]*t)-mix(r0,r1,t))*Math.min(1,sx)}};
-const smelt=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
+export const bol=(c,r)=>(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],d=(z-c[2])/r[2],k=H(a,b,d),q=H(a/r[0],b/r[1],d/r[2]);return q<1e-9?-Math.min(...r):k*(k-1)/q};
+export const bot=(a,b,r0,r1,sx=1)=>{const d=[(b[0]-a[0])/sx,b[1]-a[1],b[2]-a[2]],l=d[0]**2+d[1]**2+d[2]**2;return(x,y,z)=>{const p=(x-a[0])/sx,q=y-a[1],s=z-a[2],t=cl((p*d[0]+q*d[1]+s*d[2])/l);return(H(p-d[0]*t,q-d[1]*t,s-d[2]*t)-mix(r0,r1,t))*Math.min(1,sx)}};
+export const smelt=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 function lijf(pose){const lig=pose==='lig',graas=pose==='graas',o=lig?-.56:0,D=[],v=(f,k=.09)=>D.push([f,k]);
   v(bol([0,1.0+o,.02],[.335,.375,.78]));v(bol([0,.93+o,-.2],[.35,.33,.5]),.12);v(bol([0,1.12+o,-.68],[.265,.25,.27]),.12);v(bol([0,1.03+o,.55],[.255,.36,.29]),.14);
   v(bot([0,1.35+o,.52],[0,1.355+o,-.72],.055,.05),.1);v(bol([.18,1.29+o,-.52],[.07,.05,.13]),.17);v(bol([.12,1.27+o,-.9],[.05,.05,.06]),.08);v(bol([0,.74+o,.68],[.11,.17,.17]),.13);
@@ -17,7 +17,7 @@ function lijf(pose){const lig=pose==='lig',graas=pose==='graas',o=lig?-.56:0,D=[
     v(bol([0,.68,-.42],[.17,.13,.21]),.07)}
   else{v(bot([.24,.3,.6],[.3,.09,.35],.11,.06),.08);v(bot([.3,.08,.35],[.27,.06,.72],.055,.045),.05);v(bol([.27,.055,.76],[.05,.045,.07]),.03);v(bot([.27,.36,-.6],[.4,.13,-.3],.2,.09),.12);v(bot([.4,.1,-.3],[.42,.06,-.72],.065,.045),.05);v(bot([.42,.06,-.7],[.4,.05,-.52],.05,.05),.03)}
   return{f:(x,y,z)=>{const a=Math.abs(x);let d=9;for(const[g,k]of D)d=smelt(d,g(a,y,z),k);return d},K,o}}
-function net(L,c){const{f}=L,X=Math.ceil(.56/c)*2,Y=Math.ceil(1.66/c),Z=Math.ceil(2.9/c),x0=-X*c/2,y0=L.o?-.03:-.045,z0=-1.12,I=(i,j,k)=>i+(X+1)*(j+(Y+1)*k),V=new Float32Array((X+1)*(Y+1)*(Z+1));
+export function net(L,c){const{f}=L,X=Math.ceil(.56/c)*2,Y=Math.ceil((L.hoog||1.66)/c),Z=Math.ceil(2.9/c),x0=-X*c/2,y0=L.o?-.03:-.045,z0=-1.12,I=(i,j,k)=>i+(X+1)*(j+(Y+1)*k),V=new Float32Array((X+1)*(Y+1)*(Z+1));
   for(let k=0;k<=Z;k++)for(let j=0;j<=Y;j++)for(let i=0;i<=X/2;i++){const v=f(x0+i*c,y0+j*c,z0+k*c);V[I(i,j,k)]=V[I(X-i,j,k)]=v}
   const p=[],ix=[],at=new Int32Array(V.length).fill(-1),E=[[0,0,0,1,0,0],[0,1,0,1,1,0],[0,0,1,1,0,1],[0,1,1,1,1,1],[0,0,0,0,1,0],[1,0,0,1,1,0],[0,0,1,0,1,1],[1,0,1,1,1,1],[0,0,0,0,0,1],[1,0,0,1,0,1],[0,1,0,0,1,1],[1,1,0,1,1,1]];
   for(let k=0;k<Z;k++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++){let n=0,s=[0,0,0];for(const e of E){const a=V[I(i+e[0],j+e[1],k+e[2])],b=V[I(i+e[3],j+e[4],k+e[5])];if(a<0!==b<0){const t=a/(a-b);n++;for(let q=0;q<3;q++)s[q]+=mix(e[q],e[q+3],t)}}if(n){at[I(i,j,k)]=p.length/3;p.push(x0+(i+s[0]/n)*c,y0+(j+s[1]/n)*c,z0+(k+s[2]/n)*c)}}

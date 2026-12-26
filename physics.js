@@ -64,7 +64,7 @@ export function step(c,k,dt,track,hit){
   const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
   c.gx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e);c.gz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
   const gv=cl((c.gx*fx+c.gz*fz)*c.v,-14,14),dy=c.y-g;
-  if(dy<=0||(c.ground&&dy<.07&&c.vy-gv<.9)){if(!c.ground&&c.air>.12)c.land=cl((gv-c.vy)/7,0,1);c.y=g;c.vy=gv;c.ground=true;c.air=0}else{c.ground=false;c.air+=dt}
+  if(dy<=0||(c.ground&&dy<.07&&c.vy-gv<(track.schans?.(c.x,c.z)?.02:.9))){if(!c.ground&&c.air>.12)c.land=cl((gv-c.vy)/7,0,1);c.y=g;c.vy=gv;c.ground=true;c.air=0}else{c.ground=false;c.air+=dt}
   // versnelling en toerental
   const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*.96&&sp>GEARS[c.gear]*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*.62){c.gear--;c.shift=.09}}}
   const want=cl(Math.abs(wl)/GEARS[Math.max(1,c.gear)]+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);

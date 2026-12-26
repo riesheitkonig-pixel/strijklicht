@@ -14,9 +14,9 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
   for(let i=start+34;i<fin;i+=24+r()*26){const s=r()<.5?-1:1,m=2+r()*5|0;for(let k=0;k<m;k++)add(i+(r()-.5)*5,s*(P[Math.min(fin,Math.round(i))].W+1.5+r()*2.6))}
   for(const e of[start+16,fin-14])for(let k=0;k<26;k++)add(e+(r()-.5)*20,(r()<.5?-1:1)*(5+r()*3));
   // haag langs het looppad naar de auto
-  for(const[x,z]of extra){if(world.hit(x,z,.4)||all.some(o=>Math.hypot(o.hx-x,o.hz-z)<.5))continue;all.push({i:start,hx:x,hz:z,ha:r()*6.3,k:.9+r()*.16,ph:r()*6.3,lui:.35+r()*.65,toon:r(),re:.08+r()*.6,jas:JAS[r()*JAS.length|0],huid:HUID[r()*HUID.length|0],haar:HAAR[r()*HAAR.length|0],broek:BROEK[r()*BROEK.length|0]})}
+  for(const[x,z,o]of extra){if(world.hit(x,z,.4)||all.some(q=>Math.hypot(q.hx-x,q.hz-z)<.5))continue;all.push({i:start,hx:x,hz:z,ha:r()*6.3,k:.9+r()*.16,ph:r()*6.3,lui:.35+r()*.65,toon:r(),re:.08+r()*.6,jas:JAS[r()*JAS.length|0],huid:HUID[r()*HUID.length|0],haar:HAAR[r()*HAAR.length|0],broek:BROEK[r()*BROEK.length|0]});if(o)Object.assign(all.at(-1),o)}
   // figuren: volle, halve en grove versie (mensen.js); uiterlijk en houding per persoon
-  const N=all.length,MAX=[16,90,N],DICHT=[[4,16],[7,26],[10,36]],M=maakMensen(T,MAX);let maat=DICHT[2];group.add(...M);for(const o of all){o.uit=uiterlijk(o);o.hou=new Float32Array(HOU);o.wil=new Float32Array(HOU);o.gezien=-9;o.zakt=0}
+  const N=all.length,MAX=[16,90,N],DICHT=[[4,16],[7,26],[10,36]],M=maakMensen(T,MAX);let maat=DICHT[2];group.add(...M);for(const o of all){o.uit=uiterlijk(o);if(o.rood){o.uit[2]=o.rood;o.uit[6]=o.uit[6]&~(1<<3|1<<4|1<<5|4)|2;o.uit[9]=0;o.uit[10]=.15;o.uit[11]=.9}o.hou=new Float32Array(HOU);o.wil=new Float32Array(HOU);o.gezien=-9;o.zakt=0}
   const B=new T.Matrix4,Q=new T.Matrix4,E=new T.Euler,V=new T.Vector3;let cam0=null,hits=0,near=0,ver=230,rust=0,roepT=0,roepN=0,roeper=null;
   function reset(){hits=0;rust=roepT=0;for(const o of all)Object.assign(o,{x:o.hx,z:o.hz,g:track.ground(o.hx,o.hz,o.i),h:0,a:o.ha,st:'kijk',t:0,vx:0,vy:0,vz:0,rx:0,rz:0,sx:0,sz:0,zag:0,juich:0,riep:false,gezien:-9})}reset();
   // een gil tegelijk, en alleen van wie echt (bijna) geraakt wordt
