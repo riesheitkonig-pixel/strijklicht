@@ -108,7 +108,8 @@ function geometrie(T,M,P,fijn){const{o}=M,p=[],u=[],ix=[],vast=[],uv=(q)=>u.push
   for(let i=0;i<key.length;i++){if(i<huid)for(let k=0;k<3;k++)N[i*3+k]=S[key[i]*3+k];const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2]);if(l<1e-12){N[i*3+1]=1;continue}for(let k=0;k<3;k++)N[i*3+k]/=l}
   const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);return g}
 export const KLEUREN=[[.5,.52,.54],[.03,.032,.036],[.02,.05,.14],[.72,.72,.7],[.34,.02,.02],[.12,.14,.15],[.03,.1,.07],[.28,.24,.19]];
-export function maakWagens(T){return Object.values(TYPES).map(o=>{const M=model(o),P=plaat(T,M),mat=new T.MeshStandardMaterial({map:P.kleur,roughnessMap:P.stof,metalnessMap:P.stof,roughness:1,metalness:1,bumpMap:P.hoogte,bumpScale:.45,envMapIntensity:1.5,side:T.DoubleSide});
+let laatst=null;export const gedeeld=()=>laatst;// al gemaakte modellen nog eens gebruiken
+export function maakWagens(T){return laatst=Object.values(TYPES).map(o=>{const M=model(o),P=plaat(T,M),mat=new T.MeshStandardMaterial({map:P.kleur,roughnessMap:P.stof,metalnessMap:P.stof,roughness:1,metalness:1,bumpMap:P.hoogte,bumpScale:.45,envMapIntensity:1.5,side:T.DoubleSide});
   const w=o.wz.map(z=>z.toFixed(3)),R=(o.R+.045).toFixed(3);mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aEigen;varying vec3 vEigen,vPlek;').replace('#include <begin_vertex>','#include <begin_vertex>\n vEigen=aEigen;vPlek=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEigen,vPlek;').replace('#include <map_fragment>',`#include <map_fragment>
  if(vMapUv.x<.688&&vMapUv.y>.5&&min(distance(vPlek.zy,vec2(${w[0]},${o.R})),distance(vPlek.zy,vec2(${w[1]},${o.R})))<${R})discard;
