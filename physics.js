@@ -49,6 +49,9 @@ export function step(c,k,dt,track,hit){
       {const u=U;U+=(bx+hel[0]+R*r)*h;R+=(by+hel[1]-u*r)*h}gier+=r*h;r+=(TZ/IZ-r*(.7+(hb?0:1.6)*Math.min(1,Math.abs(c.slip))))*h;
       // het gewicht loopt met wat vertraging achter de versnelling aan: tikje rem of gas los en de achterkant wordt licht
       c.ax+=(bx-c.ax)*Math.min(1,h*9);c.ay+=(by-c.ay)*Math.min(1,h*8)}
+    // slide vangen: tegensturen trekt de neus duidelijk terug, stuur los doet dat rustig; insturen of handrem houdt de drift juist vast
+    if(!hb&&U>2){const sl=Math.atan2(R,U),g=Math.abs(sl),z=Math.sign(sl),tg=Math.max(0,k.steer*z),mee=Math.max(0,-k.steer*z),H=cl((g-.12)/.35,0,1)*(1-.95*mee)*cl((U-2)/6,0,1);
+      if(H>0){if(r*z<0)r*=Math.exp(-dt*H*(1.6+3.4*tg));const doel=z*Math.min(2.4,g*(1.5+2.3*tg));if((doel-r)*z>0)r+=(doel-r)*Math.min(1,dt*H*(2+6*tg));const q=dt*H*(.35+1*tg),v0=Math.hypot(U,R);R*=1-q;const v1=Math.hypot(U,R);U+=(v0-v1)*.6}}
     a=AX;c.latA=c.ay;c.gw=cl(c.ax/13,-1,1);
     if(!gas&&!achter&&Math.hypot(U,R)<.3){U=R=r=0;om.fill(0)}
     const w1=cl(Math.max(om[2]-U,om[3]-U,(om[0]+om[1])/2-U)/8-.06,0,1.25);c.spin+=(w1-c.spin)*Math.min(1,dt*12);
