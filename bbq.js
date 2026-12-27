@@ -59,5 +59,5 @@ export function maakBbq(){
   // boven op de gewone motor: het blazen van de gasbranders
   function motor({n,S,s,l,v}){const g=l*(s.gas||0)*(.4+.6*(s.boost||0));S(n.sis[1].gain,g*.05);S(n.air[1].gain,g*.34);S(n.wind[1].gain,l*Math.min(1,v/60)**2*.24)}
   const nieuw=c=>Object.assign(c,{strak:true,snel:1.36}),simulate=(c,track,eind,skill)=>{nieuw(c);const rec=[];let f=0,ml=0;while(c.i<eind&&c.t<900){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}};
-  return{id:'bbq',plek:[0,.12,.02],intro:'In de Braadslee door {baan}: een rijdende barbecue met negen worstjes op het rooster. ',nat:'Het is nat, dus hou de kolen droog.',droog:'Met twee gasflessen als raket haalt hij ruim 270.',stap:'In de Braadslee',extra,
+  return{id:'bbq',open:true,plek:[0,.12,.02],intro:'In de Braadslee door {baan}: een rijdende barbecue met negen worstjes op het rooster. ',nat:'Het is nat, dus hou de kolen droog.',droog:'Met twee gasflessen als raket haalt hij ruim 270.',stap:'In de Braadslee',extra,
     model:{group,body,eye,eyeBij:eye,bij:new T.Object3D,hideInCockpit:[man],rijder:[man,lijf,arm],update,setLook,looks:LAKKEN.map(({id,name})=>({id,name}))},step,pilot,snap,nieuw,simulate,motor,pace:{}}}
