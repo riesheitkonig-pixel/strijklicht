@@ -29,6 +29,8 @@ export function maakSteenoven(){
   // betonnen randen
   const rand=(a,b,s)=>{for(let i=Math.max(0,a);i<=Math.min(N-1,b);i++){const e=Math.min(i-a,b-i);(p=>{p.wal[s]=a<=0&&i<6||b>=N-1&&i>N-7?1:cl(e/6,.02,1)})(P[i])}};P.forEach(p=>p.wal=[0,0]);
   const bocht=[Math.round(grens[3]/2)-8,Math.round(grens[6]/2)+10];rand(0,72,0);rand(0,72,1);rand(bocht[0],bocht[1],0);rand(LIP-32,LA+34,0);rand(LIP-32,LA+34,1);const B2=[Math.round(grens[9]/2)-4,Math.round(grens[10]/2)+6];rand(B2[0],B2[1],1);
+  // boven het gat staat niets, dus daar bots je ook nergens tegen
+  P.forEach(p=>{if(p.gat)p.wal=[0,0]});
   P.forEach(p=>{p.B=[0,1].map(s=>p.wal[s]?p.W+1.3+3.4*(1-sm(0,1,p.wal[s])):0);p.E=p.W+1.6});
   const C=20,H=new Map,key=(a,b)=>a*100003+b;P.forEach((p,i)=>{const q=key(Math.floor(p.x/C),Math.floor(p.z/C));H.has(q)?H.get(q).push(i):H.set(q,[i])});
   const pack=(i,x,z)=>{const p=P[i],fx=Math.sin(p.h),fz=Math.cos(p.h),dx=x-p.x,dz=z-p.z;return{i,p,al:dx*fx+dz*fz,lat:-dx*fz+dz*fx,W:p.W}};
@@ -59,7 +61,7 @@ export function maakSteenoven(){
   P.forEach((p,i)=>{const a=at(i-4),b=at(i+4);p.kv=p.gat||i>LIP-5&&i<LA+5?0:(a.y+b.y-2*p.y)/64});
   function haak(c){wie=c.i;const p=P[c.i],v=Math.abs(c.v);
     // in de lucht boven de haven: houd de houding rustig, tot de auto echt te laag komt
-    if(c.i>LIP-8&&c.i<LA+2&&Math.cos(c.phi-p.h)>.5){const q=nearest(c.x,c.z,c.i),t=q&&Math.abs(q.lat)<p.E?kruin(tussen(q),q.lat,Q.v):1e9;vlucht=c.i<=LIP?v>17:vlucht&&c.y>t+.02;const s=q?q.i*2+q.al-LIPs:-9;if(vlucht&&c.ground&&s>-1.5&&s<2){c.ground=false;c.vy=OP*v;c.y+=.04}}else{vlucht=false;
+    if(c.i>LIP-8&&c.i<LA+2&&Math.cos(c.phi-p.h)>.5){const q=nearest(c.x,c.z,c.i),t=q&&Math.abs(q.lat)<p.E?kruin(tussen(q),q.lat,Q.v):1e9;vlucht=t<1e9&&(c.i<=LIP?v>17:vlucht&&c.y>t+.02);const s=q?q.i*2+q.al-LIPs:-9;if(vlucht&&c.ground&&s>-1.5&&s<2){c.ground=false;c.vy=OP*v;c.y+=.04}}else{vlucht=false;
       // de vering drukt de wielen op de weg: alleen de schans mag de auto laten vliegen
       if(!c.ground&&c.air<.05&&Math.abs(c.lat)<p.E){const g=hoogte(c.x,c.z,c.i,false);if(c.y-g<.2){c.y=g;c.vy=Math.min(c.vy,cl((c.gx*Math.sin(c.phi)+c.gz*Math.cos(c.phi))*c.v,-14,14));c.ground=true;c.air=0}}}
     const th=Math.abs(p.t),n=(1+v*v*(p.k*Math.sign(p.t||1)*th+p.kv)/9.81)/Math.sqrt(1+th*th);return druk=cl(n,.75,1.55)}

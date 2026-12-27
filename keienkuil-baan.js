@@ -22,7 +22,9 @@ export function maakKeienkuil(){
   P.forEach(p=>{p.c=p.k/(1+Math.abs(p.t)*2.6);p.wal=[0,0]});
   const gr=j=>Math.round(grens[j]/2),rand=(a,b,s)=>{for(let i=Math.max(0,a);i<=Math.min(N-1,b);i++){const e=Math.min(i-a,b-i);P[i].wal[s]=a<=0&&i<6||b>=N-1&&i>N-7?1:cl(e/6,.02,1)}};
   // betonnen randen: op de kade, aan de buitenkant van de bochten en langs de sprong
-  const BO=[[0,gr(1)+4,1],[0,gr(2)+8,0],[gr(3)-6,gr(4)+10,1],[gr(5)-6,gr(6)+8,0],[LIP-32,LA+34,0],[LIP-32,LA+34,1]];for(const b of BO)rand(...b);
+  const BO=[[0,gr(1)+4,1],[0,gr(2)+8,0],[gr(3)-6,gr(4)+10,1],[gr(5)-6,gr(6)+8,0],[LIP-32,LA+34,1]];for(const b of BO)rand(...b);// links van de sprong is open: daar mag je afsnijden
+  // boven het gat staat niets, dus daar bots je ook nergens tegen
+  P.forEach(p=>{if(p.gat)p.wal=[0,0]});
   P.forEach(p=>{p.B=[0,1].map(s=>p.wal[s]?p.W+1.3+3.4*(1-sm(0,1,p.wal[s])):0);p.E=p.W+1.6});
   const C=20,H=new Map,key=(a,b)=>a*100003+b;P.forEach((p,i)=>{const q=key(Math.floor(p.x/C),Math.floor(p.z/C));H.has(q)?H.get(q).push(i):H.set(q,[i])});
   const pack=(i,x,z)=>{const p=P[i],fx=Math.sin(p.h),fz=Math.cos(p.h),dx=x-p.x,dz=z-p.z;return{i,p,al:dx*fx+dz*fz,lat:-dx*fz+dz*fx,W:p.W}};
@@ -37,19 +39,22 @@ export function maakKeienkuil(){
   const terrein=(x,z)=>{const w=rest(x,z),g=trap(w),f=g/RAND;return .1+g+(.18+.5*f)*(Math.sin(x*.031+z*.019)+.7*Math.sin(z*.047-x*.029))+.1*Math.sin(x*.17+z*.13)*(1-f)+.35*sm(2,8,w)*(1-sm(44,52,w))*Math.sin(x*.21+Math.sin(z*.13)*2)};
   const Q={y:0,v:0,t:0,W:0,E:0,bt:0};function tussen(q){const j=cl(q.i+Math.sign(q.al),0,N-1),f=cl(Math.abs(q.al)/2,0,.5),a=q.p,b=P[j];for(const m in Q)Q[m]=a[m]+(b[m]-a[m])*f;return Q}
   const kruin=(p,lat,y)=>{const a=Math.abs(lat);return y-lat*p.t-(a<p.W?.035*(a/p.W)**2:.035+.03*(a-p.W))};
-  let vlucht=false,wie=0,druk=1;
+  let vlucht=false,wie=0,druk=1,cy=1e9;
   function hoogte(x,z,hint,zweef){const q=nearest(x,z,hint);if(!q)return terrein(x,z);const g=q.p.gat,p=tussen(q),a=Math.abs(q.lat),uit=Math.abs(q.al)>3;if(a<p.E&&!uit)return kruin(p,q.lat,zweef&&q.i>LIP-8&&q.i<LA+2?p.v:g?q.p.y+(p.y-q.p.y)*(q.i>LIP+1&&q.i<LA-1?1:0):q.i===LIP&&q.al>0||q.i===LA&&q.al<0?q.p.y:p.y);
     const r=terrein(x,z);if(g)return Math.min(r,q.p.y+(a-p.E)*.5);const y=kruin(p,Math.sign(q.lat)*p.E,p.y),e=hyp(Math.max(0,a-p.E),uit?Math.abs(q.al)-2:0),st=mix(.5,7,sm(.45,.55,p.bt));
     const v=y>r?y-e*st:y+e*.7,o=y>r?Math.max(r,v):Math.min(r,v),kn=Math.abs(v-r),w=1.1;return st<1&&kn<w?o+(y>r?1:-1)*(w-kn)**2/(4*w):o}
   const ground=(x,z,hint=-1)=>hoogte(x,z,hint,vlucht);
   P.forEach((p,i)=>{const a=at(i-4),b=at(i+4);p.kv=p.gat||i>LIP-5&&i<LA+5?0:(a.y+b.y-2*p.y)/64});
   // haak voor physics.js: hoe hard de auto in de baan gedrukt wordt bepaalt de grip; boven het gat blijft de houding rustig
-  function haak(c){wie=c.i;const p=P[c.i],v=Math.abs(c.v);
-    if(c.i>LIP-8&&c.i<LA+2&&Math.cos(c.phi-p.h)>.5){const q=nearest(c.x,c.z,c.i),t=q&&Math.abs(q.lat)<p.E?kruin(tussen(q),q.lat,Q.v):1e9;vlucht=c.i<=LIP?v>17:vlucht&&c.y>t+.02;const s=q?q.i*2+q.al-LIPs:-9;if(vlucht&&c.ground&&s>-1.5&&s<2){c.ground=false;c.vy=OP*v;c.y+=.04}}else{vlucht=false;
+  function haak(c){wie=c.i;cy=c.y;const p=P[c.i],v=Math.abs(c.v);
+    if(c.i>LIP-8&&c.i<LA+2&&Math.cos(c.phi-p.h)>.5){const q=nearest(c.x,c.z,c.i),t=q&&Math.abs(q.lat)<p.E?kruin(tussen(q),q.lat,Q.v):1e9;vlucht=t<1e9&&(c.i<=LIP?v>17:vlucht&&c.y>t+.02);const s=q?q.i*2+q.al-LIPs:-9;if(vlucht&&c.ground&&s>-1.5&&s<2){c.ground=false;c.vy=OP*v;c.y+=.04}}else{vlucht=false;
       if(!c.ground&&c.air<.05&&Math.abs(c.lat)<p.E){const g=hoogte(c.x,c.z,c.i,false);if(c.y-g<.2){c.y=g;c.vy=Math.min(c.vy,cl((c.gx*Math.sin(c.phi)+c.gz*Math.cos(c.phi))*c.v,-14,14));c.ground=true;c.air=0}}}
     const th=Math.abs(p.t),m=(1+v*v*(p.k*Math.sign(p.t||1)*th+p.kv)/9.81)/Math.sqrt(1+th*th);return druk=cl(m,.75,1.55)}
-  function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];if(!B)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
+  function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];
+    // naast de schans en de landing: tegen de zichtbare betonwand bots je, je schiet er niet tegenop
+    if(auto&&q.p.bt>.5&&!q.p.gat){const b=Math.abs(q.lat),E=q.p.E;if(b>E&&b-r<E&&kruin(q.p,Math.sign(q.lat)*E,q.p.y)-cy>.8){const e=E-1-b,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}}
+    if(!B)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
     const e=(a<B+.3?B+1:B-.4)-a,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}
   const NM=[[0,'Weegbrug'],[gr(1)-6,'Afdaling'],[gr(3)-4,'Kiezelbocht'],[gr(5)-4,'Zeefbocht'],[LIP-34,'Bandsprong'],[LA+6,'Grindhaven']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(i,e,s,g,txt)=>({i,e,s,g,t:'',txt}),noten=[nt(gr(1)-2,gr(2)-4,1,5,'Rechts omlaag'),nt(gr(3)-6,gr(4)-2,-1,5,'Lang links, hang erin'),nt(gr(5)-4,gr(6)-4,1,5,'Rechts, verkant'),nt(LIP-6,LA+12,0,6,'Sprong, stuur recht'),nt(gr(7)-2,gr(8)-4,-1,6,'Flauw links, finish')];
-  return{P,N,step:2,nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,wand:rest,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],bodem:BODEM,randen:BO,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}
+  return{P,N,step:2,poorten:[150,290,LA+36],nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,wand:rest,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],bodem:BODEM,randen:BO,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}
