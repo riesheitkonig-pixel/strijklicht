@@ -3,7 +3,7 @@
 export const BORDEN=[];
 const uniek=L=>[...new Set(L.filter(b=>b?.p))];
 // bouwers = B's waar het bord in getekend wordt; roep het resultaat aan met de plekken van de palen [[x,z],...] als het bord af is
-export function boek(bouwers){const L=uniek(bouwers).map(b=>[b,b.p.length/3,b.i.length]);return palen=>{const d=L.map(([b,v,i])=>({b,v0:v,v1:b.p.length/3,i0:i,i1:b.i.length})).filter(q=>q.v1>q.v0);if(d.length)BORDEN.push({palen,d})}}
+export function boek(bouwers,lijst=BORDEN,extra){const L=uniek(bouwers).map(b=>[b,b.p.length/3,b.i.length]);return palen=>{const d=L.map(([b,v,i])=>({b,v0:v,v1:b.p.length/3,i0:i,i1:b.i.length})).filter(q=>q.v1>q.v0);if(d.length)lijst.push({palen,d,...extra})}}
 export function maakOmver(T,{track,world}){
   const group=new T.Group,G=9.8,q=new T.Quaternion,a=new T.Vector3,r=new T.Vector3,vp=new T.Vector3,J=new T.Vector3,t=new T.Vector3,L=[],los=new Set;group.name='omver';
   for(const o of BORDEN){for(const[x,z]of o.palen)world.losmaken(x,z);L.push({...o,om:false,g:null})}

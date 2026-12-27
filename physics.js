@@ -53,7 +53,7 @@ export function step(c,k,dt,track,hit){
     if(!gas&&!achter&&Math.hypot(U,R)<.3){U=R=r=0;om.fill(0)}
     const w1=cl(Math.max(om[2]-U,om[3]-U,(om[0]+om[1])/2-U)/8-.06,0,1.25);c.spin+=(w1-c.spin)*Math.min(1,dt*12);
   }else{r*=1-.2*dt;c.latA=0;c.ax*=1-dt*4;c.ay*=1-dt*4;for(let i=0;i<4;i++)om[i]=cl(om[i]+(c.gp*26-c.rem*60)*dt,0,62);c.spin+=(gas*.9-c.spin)*Math.min(1,dt*5)}
-  {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi)}else{c.v=0;c.phi=c.yaw;c.slip=0}
+  {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi);{const los=/grass|dirt/.test(c.surf)||q&&Math.abs(q.lat)+SB>q.W+.4,h=Math.abs(c.slip),wil=c.ground&&los&&gas>.5&&c.v>14&&!hb?cl((h-.07)/.06,0,1)*cl((.42-h)/.12,0,1):0;c.slide=(c.slide||0)+(wil-(c.slide||0))*Math.min(1,dt*6);if(c.slide>.02&&c.v>0&&c.v<62)c.v+=4.2*c.slide*dt}}else{c.v=0;c.phi=c.yaw;c.slip=0}
    const g=Math.abs(c.slip);c.drift=c.v>6&&g>(c.drift?.12:.19)?-Math.sign(c.slip):0;c.bug=c.drift&&c.v>11&&g>(c.bug?.6:.85)?c.drift:0}
   c.hbWas=hb;c.acc=a;
   c.vy-=G*1.15*dt;c.x+=Math.sin(c.phi)*c.v*dt;c.z+=Math.cos(c.phi)*c.v*dt;c.y+=c.vy*dt;
