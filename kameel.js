@@ -15,7 +15,7 @@ export function maakKameel(){
   for(const z of[-.25,.25]){pijp('mat',[[-1.38,.82,z],[-.62,1.35,z*.9],[-.3,1.78,z*.8],[.3,1.78,z*.8],[.62,1.35,z*.9],[1.2,.86,z]],.018,'#8d7444',34);pijp('mat',[[-.56,.82,z],[-.5,1.3,z],[-.36,1.7,z*.9]],.018,'#8d7444',18)}
   doos('mat',-1.02,.8,-.17,1,.045,2.16,'#8a5a30');for(let k=0;k<6;k++)doos('mat',-1.02,.826,-1.05+k*.35,1,.008,.02,'#5f3c1e');for(const x of[-1.5,-.54])doos('mat',x,.84,-.17,.03,.06,2.16,'#6d4524');
   doos('mat',-1.1,.85,-.14,.36,.1,.34,'#6d4524');doos('mat',-1.1,.91,-.14,.42,.07,.5,DEKKEN[0].k);doos('mat',-1.1,1.18,-.535,.38,.58,.06,'#8a5a30',-.12);doos('mat',-.72,.955,-1.02,.46,.27,.4,'#a5723d');
-  doos('mat',.88,.8,-.05,.72,.045,1.5,'#8a5a30');for(const z of[-.42,.18]){doos('mat',.88,1,z,.62,.36,.54,'#c8a548',0,.05*z);for(const q of[-.13,.13])doos('mat',.88,1,z+q,.635,.375,.018,'#6b4a1f',0,.05*z)}buis('mat',[.88,.83,.58],[.88,1.27,.58],.15,'#3b6a86',.15,24);buis('mat',[.88,1.27,.58],[.88,1.31,.58],.06,'#1d2428');
+  doos('mat',.88,.8,-.05,.72,.045,1.5,'#8a5a30');for(const z of[-.56]){doos('mat',.88,1,z,.62,.36,.54,'#c8a548',0,.05*z);for(const q of[-.13,.13])doos('mat',.88,1,z+q,.635,.375,.018,'#6b4a1f',0,.05*z)}buis('mat',[.88,.83,.62],[.88,1.27,.62],.15,'#3b6a86',.15,24);buis('mat',[.88,1.27,.62],[.88,1.31,.62],.06,'#1d2428');
   B.klaar(body);
   // hals en kop scharnieren bij de schouder
   const H=bak(M,'hals-');H.slang('mat',[[0,0,-.12,.17,.24],[0,-.05,.18,.16,.22],[0,.05,.46,.125,.165],[0,.36,.62,.105,.13],[0,.68,.67,.1,.115],[0,.84,.7,.09,.1]],VEL,30,20);H.slang('mat',[[0,-.26,.1,.06,.1],[0,-.18,.42,.07,.11],[0,.14,.68,.05,.08],[0,.5,.76,.03,.05]],DON,18,12);const hals=H.klaar();hals.position.set(0,1.42,.84);body.add(hals);
@@ -49,5 +49,5 @@ export function maakKameel(){
   // geen motor: de klanken van de auto gaan uit, wind en ondergrond blijven
   function motor({n,S,l,v}){S(n.eg.gain,0);for(const k of[n.tur,n.tur2,n.zuig,n.piep,n.piep2,n.skid,n.sis])S(k[1].gain,0);S(n.road[1].gain,0);S(n.wind[1].gain,l*Math.min(1,v/50)**2*.3)}
   const nieuw=c=>Object.assign(c,{strak:true}),simulate=(c,track,eind,skill)=>{nieuw(c);const rec=[];let f=0,ml=0;while(c.i<eind&&c.t<900){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}};
-  return{id:'kameel',dier:true,hoog:1,plek:[-.72,.54,.1],intro:'Op kameel Kamiel door {baan}: vier poten, twee bulten en geen motor. ',nat:'Het is nat, dus zijn zolen glijden wat eerder weg.',droog:'Hij heeft vanmorgen al gedronken, dus gas erop.',stap:'Op de kameel',extra,motor,
+  return{id:'kameel',dier:true,hoog:1,arneMee:true,plek:[-.72,.54,.1],plekS:[1.24,.35,.2],intro:'Op kameel Kamiel door {baan}: vier poten, twee bulten en geen motor. ',nat:'Het is nat, dus zijn zolen glijden wat eerder weg.',droog:'Hij heeft vanmorgen al gedronken, dus gas erop.',stap:'Op de kameel',extra,motor,
     model:{group,body,eye,eyeBij,bij:new T.Object3D,hideInCockpit:[helm,lijf],rijder:[helm,lijf],update,setLook,looks:DEKKEN.map(({id,name})=>({id,name}))},step,pilot,snap,nieuw,simulate,pace:{}}}
