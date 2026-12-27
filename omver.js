@@ -3,10 +3,10 @@
 export const BORDEN=[];
 const uniek=L=>[...new Set(L.filter(b=>b?.p))];
 // bouwers = B's waar het bord in getekend wordt; roep het resultaat aan met de plekken van de palen [[x,z],...] als het bord af is
-export function boek(bouwers,lijst=BORDEN,extra){const L=uniek(bouwers).map(b=>[b,b.p.length/3,b.i.length]);return palen=>{const d=L.map(([b,v,i])=>({b,v0:v,v1:b.p.length/3,i0:i,i1:b.i.length})).filter(q=>q.v1>q.v0);if(d.length)lijst.push({palen,d,...extra})}}
+export function boek(bouwers,lijst=BORDEN,extra){const L=uniek(bouwers).map(b=>[b,b.p.length/3,b.i.length]);return(palen,meer)=>{const d=L.map(([b,v,i])=>({b,v0:v,v1:b.p.length/3,i0:i,i1:b.i.length})).filter(q=>q.v1>q.v0);if(d.length)lijst.push({palen,d,...extra,...meer})}}
 export function maakOmver(T,{track,world}){
   const group=new T.Group,G=9.8,q=new T.Quaternion,a=new T.Vector3,r=new T.Vector3,vp=new T.Vector3,J=new T.Vector3,t=new T.Vector3,L=[],los=new Set;group.name='omver';
-  for(const o of BORDEN){for(const[x,z]of o.palen)world.losmaken(x,z);L.push({...o,om:false,g:null})}
+  for(const o of BORDEN){for(const[x,z]of o.palen)world.losmaken(x,z,.5);L.push({...o,om:false,g:null})}
   const grond=(x,z)=>world.hoogte?Math.max(world.hoogte(x,z),track.nearest(x,z)?track.ground(x,z):-1e9):track.ground(x,z);
   // los exemplaar: hoekpunten rond het eigen midden
   function maak(o){const g=new T.Group,S=[];const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];const zie=(x,y,z)=>{const p=[x,y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}};
@@ -20,7 +20,8 @@ export function maakOmver(T,{track,world}){
     o.g=g;o.c=c;o.pt=pt;o.h=hi[1]-lo[1];o.I=Math.max(.12,(o.h**2+Math.max(hi[0]-lo[0],hi[2]-lo[2])**2)/12);o.v=new T.Vector3;o.w=new T.Vector3}
   // de vaste versie weg of terug
   const nul=new T.Matrix4().makeScale(0,0,0);
-  function vast(o,aan){if(o.inst){for(const[m,i,M]of o.inst){m.setMatrixAt(i,aan?M:nul);m.instanceMatrix.needsUpdate=true}return}
+  function draden(o,aan){const m=o.lijnM?.mesh;if(!m||!o.lijn)return;const p=m.geometry.attributes.position;m.userData.oud||=p.array.slice();for(const[a,b]of o.lijn)for(let i=a;i<b;i++)p.array[i*3+1]=aan?m.userData.oud[i*3+1]:-90;p.needsUpdate=true}
+  let laatst='';function vast(o,aan){draden(o,aan);if(o.inst){for(const[m,i,M]of o.inst){m.setMatrixAt(i,aan?M:nul);m.instanceMatrix.needsUpdate=true}return}
     for(const d of o.d){const p=d.b.mesh?.geometry.attributes.position;if(!p)continue;const n=(d.v1-d.v0)*3;d.oud||=p.array.slice(d.v0*3,d.v1*3);if(aan)p.array.set(d.oud,d.v0*3);else for(let i=d.v0;i<d.v1;i++){p.array[i*3]=d.oud[0];p.array[i*3+1]=-90;p.array[i*3+2]=d.oud[2]}p.addUpdateRange(d.v0*3,n);p.needsUpdate=true}}
   function reset(){for(const o of L)if(o.om){vast(o,true);o.om=false;o.g.visible=false}los.clear()}
   function stoot(o,p,j){o.v.add(j);o.w.addScaledVector(t.crossVectors(p,j),1/o.I)}// massa = 1
@@ -30,7 +31,7 @@ export function maakOmver(T,{track,world}){
       for(const[x,z]of o.palen){const dx=x-A.x,dz=z-A.z,f=dx*s+dz*c,b=-dx*c+dz*s;if(Math.abs(f)>(A.lang||2.1)+.08||Math.abs(b)>(A.breed||.88)+.08)continue;
         if(!o.g){maak(o);group.add(o.g)}vast(o,false);o.om=true;o.g.visible=true;o.g.position.set(...o.c);o.g.quaternion.identity();o.tel=0;o.v.set(0,0,0);o.w.set(0,0,0);
         // de bumper raakt de paal laag: de voet schiet naar voren, het bord klapt over de motorkap
-        const k=Math.min(sp,30)*Math.sign(A.v);r.set(0,Math.max(-o.c[1]+grond(x,z)+(A.hoog||.5),-o.h*.45),0);J.set(s*k*.55-c*b*sp*.12,1.2+sp*.13,c*k*.55+s*b*sp*.12);stoot(o,r,J);o.w.clampLength(0,11);o.w.y+=(Math.random()-.5)*sp*.25;los.add(o);raak=Math.max(raak,Math.min(1,.15+sp/30));break}}
+        const k=Math.min(sp,30)*Math.sign(A.v);r.set(0,Math.max(-o.c[1]+grond(x,z)+(A.hoog||.5),-o.h*.45),0);J.set(s*k*.55-c*b*sp*.12,1.2+sp*.13,c*k*.55+s*b*sp*.12);stoot(o,r,J);o.w.clampLength(0,11);o.w.y+=(Math.random()-.5)*sp*.25;los.add(o);laatst=o.soort||'bord';raak=Math.max(raak,Math.min(1,.15+sp/30));break}}
     for(const o of los){const p=o.g.position,n=Math.max(1,Math.ceil(dt/.009)),h=dt/n;o.tel+=dt;let rust=false;
       for(let k=0;k<n;k++){o.v.y-=G*h;p.addScaledVector(o.v,h);const w=o.w.length();if(w>.001)o.g.quaternion.premultiply(q.setFromAxisAngle(a.copy(o.w).divideScalar(w),w*h)).normalize();
         let diep=0,m=0;for(const l of o.pt){r.copy(l).applyQuaternion(o.g.quaternion);const d=grond(p.x+r.x,p.z+r.z)+.015-p.y-r.y;if(d<=0)continue;m++;diep=Math.max(diep,d);vp.crossVectors(o.w,r).add(o.v);
@@ -40,4 +41,4 @@ export function maakOmver(T,{track,world}){
     return raak}
   // bochtbordjes van de route: instanties [mesh, nummer, matrix]
   function erbij(D){for(const o of D)L.push({palen:o.palen,inst:o.inst,mat:o.mat,om:false,g:null})}
-  return{group,update,reset,erbij,L,los}}
+  return{group,update,reset,erbij,L,los,get laatst(){return laatst}}}

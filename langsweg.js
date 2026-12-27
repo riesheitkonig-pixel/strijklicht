@@ -8,7 +8,7 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
   // eigen assen: a vooruit, b rechts, u omhoog
   const F=(x,z,h)=>{const s=Math.sin(h),c=Math.cos(h),y=H(x,z),b=bak(x,z);return{x,y,z,h,m:b.v,g:b.g,s:b.s,k:b.k,p:(a,b,u=0)=>[x+s*a-c*b,y+u,z+c*a+s*b],A:k=>[s*k,0,c*k],Z:k=>[-c*k,0,s*k]}};
   const doos=(f,a,b,u,la,lb,lu,c,m=f.m)=>m.box(f.p(a,b,u+lu/2),f.Z(-lb/2),[0,lu/2,0],f.A(la/2),c),buis=(f,a,b,R,c,n=8,R2=R)=>f.m.cyl(f.p(...a),f.p(...b),R,R2,n,c);
-  const vlak=(f,L,c,m=f.m)=>m.poly(L.map(q=>f.p(...q)),L.map((_,i)=>[i&1,i>>1]),c),vast=(f,a,b,R)=>{const q=f.p(a,b);solid(q[0],q[2],R)};
+  const vlak=(f,L,c,m=f.m)=>m.poly(L.map(q=>f.p(...q)),L.map((_,i)=>[i&1,i>>1]),c),vast=(f,a,b,R)=>{if(R<=.1)return;const q=f.p(a,b);solid(q[0],q[2],R)};
   const wiel=(f,a,b,R=.32,w=.2,velg=[.45,.45,.44])=>{buis(f,[a,b-w/2,R],[a,b+w/2,R],R,[.04,.04,.043],16);for(const e of[-1,1]){f.m.ball(f.p(a,b+e*w/2,R),R*.95,R*.95,.02,[.045,.045,.05],14);f.m.ball(f.p(a,b+e*(w/2+.015),R),R*.55,R*.55,.03,velg,10)}};
   const off=(i,l)=>[P[i].x-Math.cos(P[i].h)*l,P[i].z+Math.sin(P[i].h)*l],op=(i,l,dh=0)=>F(...off(i,l),P[i].h+dh);
   const GAL=[.5,.52,.52],HOUT=[.36,.25,.15];
@@ -57,8 +57,8 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
 
   // ---- inritten: brievenbus, kliko's en een paaltje met reflector ----
   const kliko=(f,a,b,c)=>{f.m.poly([[-.25,-.24],[-.25,.24],[.25,.24],[.25,-.24]].map(q=>f.p(a+q[0]*1.15,b+q[1]*1.15,.98)),[[0,0],[1,0],[1,1],[0,1]],c);doos(f,a,b,.1,.46,.44,.88,[.075,.085,.08]);doos(f,a+.02,b,.96,.6,.52,.07,c);buis(f,[a-.27,b-.24,.12],[a-.27,b+.24,.12],.11,[.03,.03,.03],10);buis(f,[a-.33,b-.2,.95],[a-.33,b+.2,.95],.018,[.05,.05,.05])};
-  for(const[x,z,h]of map.inrit||[]){if(!clear(x,z,1.3))continue;const f=F(x,z,h+Math.PI),t=r();if(t<.62){const c=[[.08,.12,.09],[.05,.05,.055],[.3,.05,.04],[.34,.35,.35]][r()*4|0];doos(f,0,0,-.2,.09,.09,1.15,r()<.5?HOUT:[.1,.1,.1]);doos(f,.03,0,.92,.4,.3,.34,c);doos(f,.24,0,1.12,.012,.24,.035,[.02,.02,.02]);vast(f,0,0,.2)}if(t>(BM?.86:.4)){kliko(f,-.1,.95,[.1,.24,.12]);vast(f,-.1,.95,.35);if(r()<(BM?0:.6)){kliko(f,-.05,1.6,r()<.5?[.06,.16,.34]:[.62,.28,.03]);vast(f,-.05,1.6,.35)}}
-    if(r()<.5){const q=f.p(0,-1.1);if(clear(q[0],q[2],1.2)){doos(f,0,-1.1,-.2,.08,.08,.95,[.72,.72,.68]);doos(f,.045,-1.1,.55,.01,.06,.1,[.95,.08,.04]);solid(q[0],q[2],.08)}}}
+  for(const[x,z,h]of map.inrit||[]){if(!clear(x,z,1.3))continue;const f=F(x,z,h+Math.PI),t=r();if(t<.62){const bk=boek([f.m],undefined,{soort:'paal'}),c=[[.08,.12,.09],[.05,.05,.055],[.3,.05,.04],[.34,.35,.35]][r()*4|0];doos(f,0,0,-.2,.09,.09,1.15,r()<.5?HOUT:[.1,.1,.1]);doos(f,.03,0,.92,.4,.3,.34,c);doos(f,.24,0,1.12,.012,.24,.035,[.02,.02,.02]);bk([[f.x,f.z]])}if(t>(BM?.86:.4)){kliko(f,-.1,.95,[.1,.24,.12]);vast(f,-.1,.95,.35);if(r()<(BM?0:.6)){kliko(f,-.05,1.6,r()<.5?[.06,.16,.34]:[.62,.28,.03]);vast(f,-.05,1.6,.35)}}
+    if(r()<.5){const q=f.p(0,-1.1);if(clear(q[0],q[2],1.2)){doos(f,0,-1.1,-.2,.08,.08,.95,[.72,.72,.68]);doos(f,.045,-1.1,.55,.01,.06,.1,[.95,.08,.04])}}}
 
   // ---- landhek bij dammen naar het weiland ----
   if(map.dam&&!BM)for(const s of[0,1]){let a=-1,vorige=-99;for(let i=start+30;i<fin-20;i++){const d=map.dam[s][i]==='1';if(d&&a<0)a=i;if(!d&&a>=0){const m=(a+i)>>1,n=i-a;a=-1;if(n>7||m-vorige<25)continue;const e=s?1:-1,[x,z]=off(m,e*(P[m].nb>0?14.6:P[m].W+5.6));if(!clear(x,z,4))continue;const nabij=(L,R)=>(L||[]).some(q=>Math.hypot(q[0]-x,q[1]-z)<R);if(nabij(map.inrit,16)||nabij(map.plek,22)||map.buildings.some(b=>Math.hypot(b[0][0]-x,b[0][1]-z)<26)||map.roads.some(w=>w.g.some((q,k)=>{if(!k)return false;const b=w.g[k-1],l=(q[0]-b[0])**2+(q[1]-b[1])**2||1,t=cl(((x-b[0])*(q[0]-b[0])+(z-b[1])*(q[1]-b[1]))/l);return Math.hypot(b[0]+t*(q[0]-b[0])-x,b[1]+t*(q[1]-b[1])-z)<5&&w.t!=='cycleway'})))continue;vorige=m;

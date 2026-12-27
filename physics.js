@@ -57,10 +57,10 @@ export function step(c,k,dt,track,hit){
    const g=Math.abs(c.slip);c.drift=c.v>6&&g>(c.drift?.12:.19)?-Math.sign(c.slip):0;c.bug=c.drift&&c.v>11&&g>(c.bug?.6:.85)?c.drift:0}
   c.hbWas=hb;c.acc=a;
   c.vy-=G*1.15*dt;c.x+=Math.sin(c.phi)*c.v*dt;c.z+=Math.cos(c.phi)*c.v*dt;c.y+=c.vy*dt;
-  const o=hit&&hit(c.x,c.z,.95);
-  if(o){let nx=c.x-o.x,nz=c.z-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=.95+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}
+  for(const e of track.haak?[0]:[0,1.3,-1.3]){const hx=c.x+Math.sin(c.yaw)*e,hz=c.z+Math.cos(c.yaw)*e,RB=e?.88:.95,o=hit&&hit(hx,hz,RB);
+  if(o){let nx=hx-o.x,nz=hz-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=RB+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}
     let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){X-=nx*vn*1.35;Z-=nz*vn*1.35;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);c.yaw+=cl(wrap(ph-c.phi),-.5,.5)*.35;c.w=c.w*.6+cl(wrap(ph-c.phi),-.6,.6)*1.6;c.phi=ph;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
-      if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}
+      if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}}
   const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
   c.gx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e);c.gz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
   const gv=cl((c.gx*fx+c.gz*fz)*c.v,-14,14),dy=c.y-g;

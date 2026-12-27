@@ -1,4 +1,5 @@
 // Gebouwen uit de OSM-plattegronden, start- en finishboog, toeschouwers, balen, hekken en palen.
+import{BORDEN}from'./omver.js';
 import{rng,mix,cl,buildingTextures,bannerTexture}from'./world-tex.js';
 export class B{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
   poly(P,uv,c){const a=P[0],b=P[1],d=P[2],e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(n[0],n[1],n[2])||1,s=this.p.length/3,per=Array.isArray(c[0]);
@@ -81,9 +82,9 @@ function person(X,o,h,r,jas,huid){const s=.92+r()*.14,c=Math.cos(h),n=Math.sin(h
   const cap=r();X.ball(P(0,1.69,-.005),.092*s,.09*s,.1*s,cap<.4?jas.map(x=>x*.6):cap<.7?[.1,.065,.04]:[.3,.2,.1],9);
   const po=r();for(const e of[-1,1]){const S=P(e*.205,1.38,0);let E,Hn;if(po<.3){E=P(e*.33,1.5,.12);Hn=P(e*.24,1.78+r()*.1,.14)}else if(po<.6){E=P(e*.27,1.13,.1);Hn=P(e*.06,1.24,.27)}else{E=P(e*.27,1.12,-.03);Hn=P(e*.25,.87,.07)}X.cyl(S,E,.058,.047,6,jas);X.cyl(E,Hn,.047,.036,6,jas);X.ball(Hn,.042,.05,.042,huid,6)}}
 
-export function buildPosts(T,list,lamps,hm,H){const out=[],m=new T.Matrix4,q=new T.Quaternion,e=new T.Euler,s=new T.Vector3(1,1,1),r=rng(6);
-  const inst=(g,a,mat)=>{if(!a.length)return;const I=new T.InstancedMesh(g,mat,a.length);a.forEach(([x,z,h=0,t=0],i)=>{e.set((r()-.5)*t,h,(r()-.5)*t);q.setFromEuler(e);s.y=1+(r()-.5)*t;m.compose(new T.Vector3(x,H(x,z),z),q,s);I.setMatrixAt(i,m)});I.castShadow=I.receiveShadow=true;I.computeBoundingSphere();out.push(I)};
+export function buildPosts(T,list,lamps,hm,H,dr){const out=[],m=new T.Matrix4,q=new T.Quaternion,e=new T.Euler,s=new T.Vector3(1,1,1),r=rng(6);
+  const inst=(g,a,mat,breek)=>{if(!a.length)return;const I=new T.InstancedMesh(g,mat,a.length);a.forEach(([x,z,h=0,t=0],i)=>{e.set((r()-.5)*t,h,(r()-.5)*t);q.setFromEuler(e);s.y=1+(r()-.5)*t;m.compose(new T.Vector3(x,H(x,z),z),q,s);I.setMatrixAt(i,m);if(breek){const M=m.clone();BORDEN.push({palen:[[x,z]],inst:[[I,i,M]],mat:M,soort:'hek',lijn:a[i].lijn,lijnM:breek})}});I.castShadow=I.receiveShadow=true;I.computeBoundingSphere();out.push(I)};
   const mt=(o={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.75,...o});
-  const a=new B;a.cyl([0,-.4,0],[0,1.18,0],.062,.055,7,[.3,.25,.19]);a.cyl([0,1.18,0],[0,1.2,0],.055,.001,7,[.42,.36,.28]);inst(a.geo(T),list,mt());
+  const a=new B;a.cyl([0,-.4,0],[0,1.18,0],.062,.055,7,[.3,.25,.19]);a.cyl([0,1.18,0],[0,1.2,0],.055,.001,7,[.42,.36,.28]);inst(a.geo(T),list,mt(),dr);
   const b=new B;b.cyl([0,-.3,0],[0,.92,0],.055,.055,10,[.78,.77,.72]);b.cyl([0,.92,0],[0,.94,0],.055,.001,10,[.78,.77,.72]);b.cyl([0,.7,0],[0,.8,0],.057,.057,10,[.6,.05,.03]);b.box([0,1.02,0],[.12,0,0],[0,.09,0],[0,0,.008],[.03,.2,.1]);inst(b.geo(T),hm,mt({roughness:.5}));
   const c=new B;c.cyl([0,-.3,0],[0,1.1,0],.085,.075,8,[.24,.27,.25]);c.cyl([0,1.1,0],[0,5.6,0],.055,.04,8,[.24,.27,.25]);for(let k=0;k<6;k++){const f=t=>[0,5.6+Math.sin(t*1.57)*.42,(1-Math.cos(t*1.57))*1.05];c.cyl(f(k/6),f((k+1)/6),.035,.032,6,[.24,.27,.25])}c.box([0,5.98,1.25],[.13,0,0],[0,.06,0],[0,0,.32],[.3,.32,.3]);c.box([0,5.91,1.27],[.1,0,0],[0,.02,0],[0,0,.24],[.85,.83,.75]);inst(c.geo(T),lamps,mt({roughness:.5}));return out}
