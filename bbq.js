@@ -1,0 +1,54 @@
+// De Braadslee (eigen ontwerp): rijdende barbecue. De bestuurder stuurt met links en keert met rechts de worstjes. Zelfde aanroep als super.js.
+import*as T from'three';import{V,cl,bak,stoffen,bord,seg}from'./kit.js';import{step,pilot,snap}from'./physics.js';
+const PI=Math.PI,TAU=PI*2,DX=.36,ZW='#131416',ST='#b9bec2',HT='#8a5a30',GZ=.98,GY=.93;
+const LAKKEN=[{id:'rood',name:'ketchuprood',k:'#b3261a'},{id:'geel',name:'mosterdgeel',k:'#d9a108'},{id:'groen',name:'augurkgroen',k:'#3f6b23'},{id:'wit',name:'uienwit',k:'#ded8c6'}];
+export function maakBbq(){
+  const group=new T.Group,body=new T.Group,M=stoffen();group.name='bbq';group.add(body);M.kool=new T.MeshStandardMaterial({vertexColors:true,roughness:1,emissive:'#ff3a08',emissiveIntensity:.9});M.licht=new T.MeshStandardMaterial({color:'#fff',emissive:'#ffe9bd',emissiveIntensity:2});M.rem=new T.MeshStandardMaterial({color:'#5a0705',emissive:'#ff1a08',emissiveIntensity:1});
+  const B=bak(M,'bbq-'),{doos,buis,pijp,zet,bol}=B;
+  // frame en vloer
+  for(const s of[1,-1]){pijp('staal',[[s*.62,.34,1.55],[s*.66,.32,.6],[s*.66,.32,-.9],[s*.6,.5,-1.75]],.038,'#3a3d40',30);pijp('staal',[[s*.7,.36,-.62],[s*.7,.95,-.66],[s*.6,1.5,-.78]],.028,'#3a3d40',20)}pijp('staal',[[.6,1.5,-.78],[.3,1.58,-.8],[-.3,1.58,-.8],[-.6,1.5,-.78]],.028,'#3a3d40',20);
+  doos('mat',0,.33,-.1,1.3,.04,1.7,'#2a2c2e');for(const z of[-1.7,-.62,.6,1.5])doos('staal',0,.34,z,1.26,.06,.06,'#3a3d40');
+  // flanken en neus in de lak
+  for(const s of[1,-1]){doos('lak',s*.7,.52,-.05,.05,.34,1.45);doos('lak',s*.7,.71,-.05,.09,.05,1.5);for(const z of[1.25,-1.25])zet('lak',new T.CylinderGeometry(.44,.44,.3,seg(32),1,true,-PI/2,PI).rotateZ(PI/2).rotateX(0).applyMatrix4(new T.Matrix4().makeRotationX(-PI/2)).translate(s*.82,.36,z))}
+  doos('lak',0,.5,1.74,1.3,.3,.06);doos('staal',0,.36,1.8,1.5,.09,.08,ST);for(const s of[1,-1]){zet('staal',new T.CylinderGeometry(.115,.09,.1,24).rotateX(PI/2).translate(s*.48,.53,1.8),ST);zet('licht',new T.CircleGeometry(.095,24).translate(s*.48,.53,1.856))}for(let k=-3;k<=3;k++)doos('mat',k*.07,.52,1.775,.03,.17,.01,ZW);
+  // de ketel: liggend half vat vol gloeiende kolen, met rooster en opengeklapte kap
+  const vat=(r,a,b,k)=>zet('mat',new T.CylinderGeometry(r,r,1.24,seg(40),1,true,a,b).rotateZ(PI/2).translate(0,GY,GZ),k);{const P=[],n=20;const g=new T.CylinderGeometry(.4,.4,1.24,seg(48),1,true).rotateZ(PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,0);g.computeVertexNormals();zet('mat',g.translate(0,GY,GZ),ZW)}
+  for(const s of[1,-1])zet('mat',new T.CircleGeometry(.4,seg(32),PI,PI).rotateY(PI/2).translate(s*.62,GY,GZ),ZW);for(const z of[.4,-.4])doos('staal',0,GY,GZ+z,1.28,.03,.03,ST);for(const s of[1,-1]){doos('staal',s*.63,GY,GZ,.03,.03,.82,ST);buis('staal',[s*.5,GY-.33,GZ],[s*.5,.36,GZ],.03,'#3a3d40')}
+  {const g=new T.CylinderGeometry(.41,.41,1.24,seg(48),1,true).rotateZ(PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<0)p.setY(i,0);g.computeVertexNormals();zet('lak',g.rotateX(1.95).translate(0,GY-.02,GZ+.8));pijp('mat',[[-.3,GY+.13,GZ+1.23],[-.3,GY+.17,GZ+1.29],[.3,GY+.17,GZ+1.29],[.3,GY+.13,GZ+1.23]],.016,HT,20)}
+  {let z=7;const r=()=>(z=z*16807%2147483647)/2147483647;for(let k=0;k<90;k++){const g=new T.IcosahedronGeometry(.035+r()*.03,0);g.translate((r()-.5)*1.1,GY-.13+r()*.03,GZ+(r()-.5)*.6);zet('kool',g,r()<.45?'#ff7a2a':'#241a16')}}
+  for(let k=0;k<30;k++)buis('staal',[-.58+k*.04,GY+.005,GZ-.38],[-.58+k*.04,GY+.005,GZ+.38],.004,'#8d9296',.004,6);for(const z of[-.3,0,.3])buis('staal',[-.6,GY-.004,GZ+z],[.6,GY-.004,GZ+z],.006,'#8d9296',.006,6);
+  // werkblad met saus, broodjes en een schoorsteentje
+  doos('mat',-.02,.88,.42,1.3,.035,.2,HT);for(const[x,c]of[[-.5,'#c1200f'],[-.41,'#e0ab10']]){buis('mat',[x,.9,.42],[x,1.03,.42],.034,c,.03);buis('mat',[x,1.03,.42],[x,1.09,.42],.014,c,.005)}for(const x of[-.28,-.17])bol('mat',x,.93,.42,.045,.035,.075,'#c98d46');
+  pijp('staal',[[-.66,.7,1.25],[-.75,.75,1.2],[-.77,1.1,1.18],[-.77,1.45,1.16]],.04,'#55595c',20);
+  // achterbak: houtskool, koelbox en een gasfles die er voor de zekerheid bij ligt
+  doos('mat',0,.52,-1.4,1.2,.04,.78,HT);for(const s of[1,-1])doos('mat',s*.6,.64,-1.4,.03,.22,.78,HT);doos('mat',0,.64,-1.78,1.2,.22,.03,HT);bol('mat',.32,.74,-1.35,.22,.2,.28,'#23211e');bol('mat',.27,.84,-1.5,.18,.16,.2,'#2c2925');doos('mat',-.3,.7,-1.4,.42,.3,.3,'#2f6aa3');doos('mat',-.3,.87,-1.4,.44,.05,.32,'#ece9e0');for(const s of[1,-1])doos('rem',s*.5,.56,-1.81,.14,.07,.03);
+  // stoelen, dashboard en stuurkolom
+  for(const x of[DX,-DX]){doos('mat',x,.55,-.3,.42,.12,.44,'#4a2c1c');doos('mat',x,.86,-.54,.42,.56,.1,'#4a2c1c',-.16);doos('mat',x,.42,-.3,.3,.16,.3,ZW)}buis('staal',[DX,.68,.34],[DX,.92,.1],.018,'#55595c');
+  B.klaar(body);{const b=bord('BRAADSLEE',.9,.15,'#f7e7c4','#2a1a10');b.position.set(0,.655,-1.8);b.rotation.y=PI;body.add(b)}
+  // bestuurder met koksmuts en schort
+  const HU='#d9a27e',D=bak(M,'kop-'),E=bak(M,'lijf-');D.bol('mat',DX,1.36,-.36,.1,.125,.115,HU);D.bol('mat',DX,1.33,-.245,.018,.022,.025,'#cf9270');for(const s of[1,-1]){D.bol('mat',DX+s*.04,1.375,-.26,.013,.013,.01,'#1a1512');D.bol('mat',DX+s*.103,1.355,-.36,.016,.03,.022,HU)}D.bol('mat',DX,1.3,-.268,.05,.018,.025,'#5a3a22');D.buis('mat',[DX,1.44,-.37],[DX,1.53,-.385],.108,'#f2efe8',.112,24);for(let k=0;k<7;k++){const a=k/7*TAU;D.bol('mat',DX+Math.cos(a)*.075,1.575,-.39+Math.sin(a)*.075,.07,.065,.07,'#f2efe8')}D.bol('mat',DX,1.6,-.39,.09,.07,.09,'#f2efe8');
+  E.slang('mat',[[DX,.6,-.36,.165,.13],[DX,.8,-.37,.175,.135],[DX,1.02,-.38,.195,.12],[DX,1.14,-.375,.15,.09],[DX,1.2,-.37,.055,.055],[DX,1.28,-.365,.05,.05]],'#e9e5da');E.slang('mat',[[DX,.62,-.31,.13,.1],[DX,.82,-.325,.14,.112],[DX,1.02,-.345,.12,.092]],'#8f1d13');
+  for(const s of[1,-1]){E.pijp('mat',[[DX+s*.09,.65,-.3],[DX+s*.12,.72,.02],[DX+s*.11,.5,.2],[DX+s*.1,.4,.26]],.07,'#2b3850',22);E.bol('mat',DX+s*.1,.385,.31,.05,.045,.11,ZW)}
+  E.pijp('mat',[[DX+.19,1.1,-.37],[DX+.27,.9,-.2],[DX+.17,.95,.05]],.043,'#e9e5da',18);E.bol('mat',DX+.15,.965,.08,.04,.045,.045,HU);
+  const man=D.klaar(),lijf=E.klaar();body.add(man,lijf);
+  // rechterarm met tang: een los deel dat van worst naar worst gaat
+  const A=bak(M,'arm-');A.pijp('mat',[[0,0,0],[-.05,-.16,.18],[-.02,-.1,.42]],.043,'#e9e5da',18);A.bol('mat',-.02,-.09,.46,.04,.04,.05,HU);for(const s of[1,-1])A.pijp('staal',[[-.02,-.08,.44],[-.02+s*.035,-.09,.64],[-.02+s*.022,-.125,.86]],.007,ST,14);const arm=A.klaar();arm.position.set(DX-.19,1.1,-.35);body.add(arm);
+  const sb=bak(M,'stuur-');sb.pijp('mat',Array.from({length:32},(_,k)=>[Math.cos(k/32*TAU)*.165,Math.sin(k/32*TAU)*.165,0]),.014,ZW,64,true);for(const a of[0,2.1,4.2])sb.buis('staal',[0,0,0],[Math.cos(a)*.16,Math.sin(a)*.16,0],.011,ST);const as=new T.Group,stuur=sb.klaar();as.position.set(DX,.93,.09);as.rotation.x=.75;as.add(stuur);body.add(as);
+  // worstjes
+  const WG=new T.CapsuleGeometry(.026,.17,6,14).rotateX(PI/2),rauw=new T.Color('#d98a72'),gaar=new T.Color('#5b2611'),W=[];{const p=WG.attributes.position;for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)+.018*Math.sin((p.getZ(i)+.11)/.22*PI));WG.computeVertexNormals()}
+  for(let k=0;k<9;k++){const m=new T.Mesh(WG,new T.MeshPhysicalMaterial({color:rauw,roughness:.42,clearcoat:.5,clearcoatRoughness:.3}));m.castShadow=true;const w={m,x:-.48+k*.12,z:GZ-.12+(k%2)*.2,g:(k*.37)%1,r:0,y:0,vy:0,d:0};m.position.set(w.x,GY+.032,w.z);body.add(m);W.push(w)}
+  // wielen
+  const w1=bak(M,'wiel-');w1.lat('mat',[[.2,-.11],[.31,-.12],[.34,-.09],[.34,.09],[.31,.12],[.2,.11]],'#161617',g=>g.rotateZ(-PI/2),48);w1.lat('staal',[[0,.05],[.06,.09],[.08,.05],[.2,.06],[.21,.1]],'#d8d3c4',g=>g.rotateZ(-PI/2),36);w1.lat('mat',[[0,-.06],[.21,-.08]],ZW,g=>g.rotateZ(-PI/2),24);for(let k=0;k<5;k++)w1.bol('staal',.085,Math.cos(k/5*TAU)*.12,Math.sin(k/5*TAU)*.12,.014,.018,.018,'#6d7276');const wiel=w1.klaar(),wl=[0,1,2,3].map(i=>{const s=i&1?-1:1,st=new T.Group,sp=new T.Group,w=i?wiel.clone():wiel;if(s<0)w.rotation.y=PI;sp.add(w);st.add(sp);st.position.set(s*.82,.34,i<2?1.25:-1.25);group.add(st);return{st,sp,rol:0}});
+  const eye=new T.Object3D;eye.position.set(DX,1.38,-.27);body.add(eye);let t=0,doel=4,fase=0,klap=0;
+  function update(s,dt){for(let i=0;i<4;i++){const w=wl[i];w.rol=(w.rol+(s.wiel?s.wiel[i]:s.speed+(i>1?(s.spin||0)*12:0))*dt/.34)%TAU;w.sp.rotation.x=w.rol;if(i<2)w.st.rotation.y=-s.steer*.5;w.st.position.y=.34+cl(s.susp?.[i]||0,-.04,.04)}
+    body.rotation.z=-(s.roll||0)*.8;body.rotation.x=-(s.pitch||0)*.8;stuur.rotation.z=-s.steer*1.6;M.rem.emissiveIntensity=s.brake>.05?3.4:1;t+=dt;M.kool.emissiveIntensity=.75+.25*Math.sin(t*3.1)+.15*Math.sin(t*7.7)+Math.min(.5,Math.abs(s.speed)*.01);
+    // de tang: heen, optillen, keren, neerleggen
+    fase+=dt/1.7;if(fase>=1){fase-=1;doel=(doel+2+(t*7|0)%4)%W.length}const w=W[doel],op=cl(Math.sin(cl((fase-.25)/.55)*PI)),bx=w.x-arm.position.x+.02,bz=w.z-arm.position.z;arm.rotation.y+=(Math.atan2(bx,bz)*.9-arm.rotation.y)*Math.min(1,dt*7);arm.rotation.x+=(.06-op*.2-arm.rotation.x)*Math.min(1,dt*9);arm.scale.z+=(cl(Math.hypot(bx,bz)/1.02,.9,1.35)-arm.scale.z)*Math.min(1,dt*7);
+    for(const q of W){q.g=q.g>1.35?0:q.g+dt/75;if(q===w&&fase>.25&&fase<.8)q.r+=dt*PI/(.55*1.7);if(q.y>0||q.vy>0){q.vy-=9.8*dt;q.y+=q.vy*dt;q.r+=dt*9;if(q.y<0){q.y=0;q.vy=q.vy<-1.2?-q.vy*.35:0}}const h=q===w?op*.13:0;q.m.position.set(q.x+(s.roll||0)*.1,GY+.032+q.y+h,q.z);q.m.rotation.set(0,(q.x*3)%.4,q.r);q.m.material.color.copy(rauw).lerp(gaar,cl(q.g))}}
+  const setLook=id=>{const l=LAKKEN.find(l=>l.id===id)||LAKKEN[0];M.lak.color.set(l.k)};setLook('rood');update({speed:0,steer:0},.001);
+  const w=V(0,0,0);let rT=0;
+  // rook van het rooster, en bij een klap springen de worstjes op
+  function extra(s,dt,puff,c){if(c.hit>.25&&klap<.1){for(const q of W)q.vy=1.5+Math.random()*3*c.hit}klap=c.hit;rT+=dt*(9+Math.min(20,Math.abs(s[4])*.8));while(rT>1){rT--;w.set((Math.random()-.5)*1,GY+.1,GZ+(Math.random()-.5)*.5).applyMatrix4(group.matrixWorld);const v=s[4]*.55;puff(w.x,w.y,w.z,Math.sin(s[3])*v+(Math.random()-.5)*.4,.7+Math.random()*.6,Math.cos(s[3])*v+(Math.random()-.5)*.4,1.5,.22+Math.random()*.2,[.82,.82,.84,.1])}}
+  const nieuw=c=>Object.assign(c,{strak:true}),simulate=(c,track,eind,skill)=>{nieuw(c);const rec=[];let f=0,ml=0;while(c.i<eind&&c.t<900){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}};
+  return{id:'bbq',plek:[0,.12,.02],intro:'In de Braadslee door {baan}: een rijdende barbecue met negen worstjes op het rooster. ',nat:'Het is nat, dus hou de kolen droog.',droog:'De kok stuurt met links en keert met rechts.',stap:'In de Braadslee',extra,
+    model:{group,body,eye,eyeBij:eye,bij:new T.Object3D,hideInCockpit:[man],rijder:[man,lijf,arm],update,setLook,looks:LAKKEN.map(({id,name})=>({id,name}))},step,pilot,snap,nieuw,simulate,motor:null,pace:{}}}
