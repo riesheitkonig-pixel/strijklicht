@@ -7,13 +7,14 @@ export const GROND = { asphalt: [.98, .12, 0, .1], brick: [.88, .18, 0, .55], ya
 const NAT = { asphalt: .7, brick: .6, yard: .64, dirt: .72, grass: .68 };
 // echte hobbels in meters: [golflengte, hoogte] kort en lang
 const BULT = { asphalt: [1.9, .0012, 7, .004], brick: [.62, .0035, 3.1, .007], yard: [.9, .005, 3.4, .01], dirt: [1.25, .007, 4.6, .022], grass: [1.55, .010, 5.2, .034] };
-const V5 = [0, 6.4, 11, 16.5, 22, 27.6], KMAX = 1 / 2.5, R = .42;
+// zwaar opgevoerd: acht versnellingen, net zo hard als de rallyauto. TREK = trekkracht per versnelling
+const V5 = [0, 6.4, 11, 16.5, 22, 27.6, 36, 46, 55.4], TREK = [0, 5.15, 5.15, 4.2, 3.6, 3.9, 4.5, 4.9, 5.2], KMAX = 1 / 2.5, R = .42;
 // wielbasis, wielstraal, zwaartepunt voor het achterwiel en boven de grond, traagheid van het stampen, veer, demper
 const L = 1.2, WR = .29, B0 = .56, H0 = .78, HH = H0 - WR, IP = .23, KV = 125, DV = 9.5, N0R = G * (L - B0) / L, N0F = G * B0 / L, KANTEL = .86;
 export const nieuw = c => Object.assign(c, { lean: 0, leanV: 0, slipV: 0, los: 0, wh: 0, val: 0, kant: 1, naar: c.yaw, wegX: 0, wegZ: 0, dmg: 0, boost: 0, gasN: 0, remN: 0, slot: 0,
   cy: null, st2: 0, sq: 0, sig: 0, gew: 0, nr: N0R, nf: N0F, cr: 0, cf: 0, gR: null, gF: 0, hulp: 1, pop: 0, popW: 0, knop: false, kr: 0, glad: 0, schraap: 0, hbT: 0, omhoog: 0, hobbel: 0, trek: 0, trucs: [], tw: 0, tm: 0, ta: 0, tl: 0, tlm: 0, ts: 0, thoek: 0, gladM: 1 });
 const grip = c => GROND[c.surf][0] * (c.nat ? NAT[c.surf] : 1);
-const maxZij = (c, v, mu) => mu * G * .9 * (1 - .1 * cl((v - 14) / 14, 0, 1));
+const maxZij = (c, v, mu) => mu * G * .9 * (1 - .1 * cl((v - 14) / 14, 0, 1) - .1 * cl((v - 27) / 14, 0, 1));
 export function val(c, kant, nx = 0, nz = 0) {
   if (c.val > 0) return; c.val = .001; c.kant = kant || 1; c.viel = 1; c.naar = c.phi; klaar(c, 1);
   if (nx || nz) { c.wegX = nx * 1.1; c.wegZ = nz * 1.1; const tx = -nz, tz = nx, s = Math.sin(c.phi) * tx + Math.cos(c.phi) * tz < 0 ? -1 : 1; c.naar = Math.atan2(tx * s + nx * .35, tz * s + nz * .35); } else c.wegX = c.wegZ = 0;
@@ -33,7 +34,7 @@ export function step(c, k, dt, track, hit) {
   const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw), v0 = c.v, i = c.i, pg = (x, z) => track.ground(x, z, i);
   const kaalR = pg(c.x - sx * .6, c.z - sz * .6), kaalF = pg(c.x + sx * .6, c.z + sz * .6), gr1 = kaalR + hobbel(c.surf, c.x - sx * .6, c.z - sz * .6), gf1 = kaalF + hobbel(c.surf, c.x + sx * .6, c.z + sz * .6);
   if (c.cy === null || Math.abs(c.y - (kaalR + kaalF) / 2) > 40) { c.sig = c.st2 = Math.atan((kaalF - kaalR) / L); c.cy = Math.max((kaalR + kaalF) / 2, c.y - .3) + H0; c.sq = 0; c.vy = 0; c.gR = gr1; c.gF = gf1; c.nr = N0R; c.nf = N0F; }
-  const grR = cl((gr1 - c.gR) / dt, -14, 14), grF = cl((gf1 - c.gF) / dt, -14, 14), gr0 = gr1 - grR * dt, gf0 = gf1 - grF * dt; c.gR = gr1; c.gF = gf1;
+  const kl = Math.min(1, 27 / Math.max(1, Math.abs(c.v))) ** 1.5, grR = cl((gr1 - c.gR) / dt * kl, -14, 14), grF = cl((gf1 - c.gF) / dt * kl, -14, 14), gr0 = gr1 - grR * dt, gf0 = gf1 - grF * dt; c.gR = gr1; c.gF = gf1;
   const sigD = Math.atan((kaalF - kaalR) / L); c.sig += (sigD - c.sig) * (1 - Math.exp(-dt * (c.ground ? 30 : 4)));
   { const a = pg(c.x + sz * .6, c.z - sx * .6), b = pg(c.x - sz * .6, c.z + sx * .6), dl = (a - b) / 1.2, df = (kaalF - kaalR) / L; c.gx = df * sx + dl * sz; c.gz = df * sz - dl * sx; }
   let v = c.v, sp = Math.abs(v), a = 0; c.slot = 0; c.schraap = 0;
@@ -44,10 +45,10 @@ export function step(c, k, dt, track, hit) {
   const op1 = c.nf <= .02 && c.nr > .02, stick = cl(+k.gew || 0, -1, 1); c.omhoog = op1 && c.st2 - c.sig > .05 ? .4 : Math.max(0, c.omhoog - dt); const voorover = !!k.wheelie && rem > .3 && !gas && !c.omhoog, achter = !!k.wheelie && !voorover || stick < -.35;
   const gd = ligt ? 0 : voorover ? 1 : k.wheelie ? -1 : Math.abs(stick) > .15 ? stick : -.6 * rem * Math.min(1, sp / 4); c.gew += (gd - c.gew) * (1 - Math.exp(-dt * 11));
   if (achter && !c.knop && gas > .3 && c.gear > 3 && c.ground && !ligt) { if (sp < 16) { c.gear = 3; c.shift = .05; c.trek = 1; } else if (sp > 20.5) c.tehard = 1; }
-  if (achter && !c.knop && gas > .3 && sp < 20.5 && c.popW <= 0 && c.ground && !ligt && sp > .6 && !c.los) { c.pop = .34; c.popW = .9; c.sq += [0, .85, 1.0, 1.15, 1.75, 1.75][c.gear] * cl(c.nf / 4, 0, 1); } c.knop = achter;
+  if (achter && !c.knop && gas > .3 && sp < 20.5 && c.popW <= 0 && c.ground && !ligt && sp > .6 && !c.los) { c.pop = .34; c.popW = .9; c.sq += [0, .85, 1.0, 1.15, 1.75, 1.75][Math.min(5, c.gear)] * cl(c.nf / 4, 0, 1); } c.knop = achter;
   // motor: tweetakt. Onderin niks, bij 60% toeren komt hij met een klap op de uitlaat
   const gt = V5[c.gear], hang = c.gear < 3 && (achter || c.gear === 1) ? (c.gear === 1 ? .60 : .57) * gas : 0, rn = Math.max(sp * (1 + c.spin * .25) / gt, hang, c.pop ? .62 : 0), pijp = sm(.5, .64, rn), kr = (.36 + .86 * pijp) * (1 - sm(.985, 1.05, rn)); if (pijp > .5 && c.kr <= .5 && gas > .6 && c.shift <= 0) c.trek = 1; c.kr = pijp;
-  let Fm = gas * Math.min(5.15, 68 / gt) * kr * (c.shift > 0 ? .06 : 1) * (c.pop ? c.gear > 3 ? 1.5 : 1.28 : 1);
+  let Fm = gas * TREK[c.gear] * kr * (c.shift > 0 ? .06 : 1) * (c.pop ? c.gear > 3 ? 1.5 : 1.28 : 1);
   const achteruit = !ligt && rem > .05 && !gas && v < .35 && !k.wheelie && c.ground, donut = !ligt && c.ground && gas > .55 && (rem > .35 || hb) && sp < 4.5;
   // stand van de rijder verschuift het zwaartepunt
   const b = B0 + (c.gew < 0 ? .115 : .10) * c.gew, hh = HH + .02 + .02 * Math.abs(c.gew), hd = .5 * dt; let Fx = 0, landing = 0, air = 0;
@@ -64,19 +65,19 @@ export function step(c, k, dt, track, hit) {
     else {
       const rel = P - c.sig, cap = muNat * Nr * Math.sqrt(Math.max(.12, 1 - Math.min(1, (lz / (muNat * Math.max(2, Nr + Nf))) ** 2)));
       // hulp van de rijder: rond het balanspunt doseert hij zelf een beetje mee, maar niet eeuwig
-      const wiel = Nf <= .02 && Nr > .02 && rel > .04, neus = Nr <= .02 && Nf > .02 && rel < -.02; let F = Fm, hulpM = 0;
-      if (wiel) { F *= 1 - c.hulp * .95 * sm(.40, .70, rel); hulpM = achter ? cl((.68 - rel) * 9, -8, gas > .1 ? 1.1 : 0) * c.hulp - c.sq * (1.0 + 5 * c.hulp) : -(1.5 + 4 * rel) * c.hulp - c.sq * 1.2; }
+      const wiel = Nf <= .02 && Nr > .02 && rel > .04, neus = Nr <= .02 && Nf > .02 && rel < -.02; let F = Fm, hulpM = 0; if (sp > 23 && !achter) { const t = sm(23, 28, sp); F = Math.min(F, cap * (1 - .2 * t)) * (1 - .97 * t * sm(.03, .16, rel)); if (rel > .02) hulpM -= t * (rel * 9 + Math.max(0, c.sq) * 3); }/* op hoge snelheid houdt de wind het voorwiel laag, behalve als je zelf naar achteren hangt */
+      if (wiel) { F *= 1 - c.hulp * .95 * sm(.40, .70, rel); hulpM += achter ? cl((.68 - rel) * 9, -8, gas > .1 ? 1.1 : 0) * c.hulp - c.sq * (1.0 + 5 * c.hulp) : -(1.5 + 4 * rel) * c.hulp - c.sq * 1.2; }
       const over = cl((F - cap) / 2.4, 0, 1); c.spin += ((Nr > .02 ? over : gas) - c.spin) * Math.min(1, hd * (Nr > .02 ? 9 : 5)); F = Nr > .02 ? Math.min(F, cap * (1 - .12 * c.spin)) : 0;
       // remmen: voorrem doet het meeste werk, los van de grond doet hij niets
       let vr = rem * 6.6; if (neus || c.nr < 1.2) vr *= 1 - (voorover || stick > .3 ? c.hulp : 1) * .95 * sm(voorover || stick > .3 ? .32 : .07, voorover || stick > .3 ? .62 : .2, -rel); if (neus) hulpM = (voorover || stick > .3 ? cl((-.42 - rel) * 6, -.6, 5) * c.hulp : 0) - c.sq * 2;
       const Fv = Math.min(vr, muNat * Nf * .96), Fa = hb ? muNat * Nr * .34 : Math.min(rem * (wiel ? 2.9 : 2.3), muNat * Nr * .8); c.slot = hb && sp > 1 && Nr > .02 ? 1 : 0;
-      const wr = (sg[1] + sg[2] * sp) * Math.min(1.3, (Nr + Nf) / G) + (Nr > .02 && !gas ? .3 + .5 * Math.min(1, sp / gt) : 0) + Math.sin(Math.min(1.5, Math.abs(c.slip))) * muNat * Math.min(G, Nr + Nf) * .42, lucht = .0036 * sp * sp, w = Fv + Fa + wr; let r = 0;
+      const wr = (sg[1] + sg[2] * sp) * Math.min(1.3, (Nr + Nf) / G) + (Nr > .02 && !gas ? .3 + .5 * Math.min(1, sp / gt) : 0) + Math.sin(Math.min(1.5, Math.abs(c.slip))) * muNat * Math.min(G, Nr + Nf) * .42, lucht = sp < 22 ? .0036 * sp * sp : 1.74 + .05 * (sp - 22), w = Fv + Fa + wr; let r = 0;
       const hel = air < 2 && Nr + Nf > .02 ? -G * Math.sin(c.sig) * .9 : 0; if (donut) { F = 0; v += (((hb ? 1.6 : .7) * gas) - v) * 4 * hd; r = 0; a = 0; }
       else { if (sp > .06) r = -Math.sign(v) * w; else if (Math.abs(F + hel) < w) { v = 0; r = -(F + hel); } else r = -Math.sign(F + hel) * w; const nv = v + (F + r + hel - Math.sign(v) * lucht) * hd; v = v !== 0 && nv * v < 0 && !gas ? 0 : nv; a = F + r - Math.sign(v) * lucht; } sp = Math.abs(v);
       Fx = donut ? .4 : F - (sp > .06 ? Math.sign(v) * (Fv + Fa + wr * .5) : 0);
       // stampen: aandrijving en rem trekken aan het zwaartepunt, elk wiel duwt zijn eigen kant omhoog
       const B = b * cs - hh * sn, H = b * sn + hh * cs + WR, op = Nr + Nf < .02; let M = Fx * H - Nr * B + Nf * (L * cs - B);
-      if (op) M = IP * (gas * 2.4 - (rem || hb ? 4 : 0) - c.gew * 2.2 - (rel) * 2.2 - c.sq * .9); else M += hulpM * .5; c.sq += M / IP * hd * (op ? 1 : wiel || neus ? IP / (IP + .55) * 1.35 : 1);
+      if (op) M = IP * (gas * 1.0 - (rem || hb ? 4 : 0) - c.gew * 2.2 - (rel) * 2.2 - c.sq * .9); else M += hulpM * .5; c.sq += M / IP * hd * (op ? 1 : wiel || neus ? IP / (IP + .55) * 1.35 : 1);
     }
     c.vy += (c.nr + c.nf - G) * hd; if (ligt) { c.st2 += (c.sig - c.st2) * Math.min(1, hd * 8); c.sq = 0; } c.sq = cl(c.sq, -7, 7); c.cy += c.vy * hd; c.st2 += c.sq * hd;
   }
@@ -85,6 +86,8 @@ export function step(c, k, dt, track, hit) {
   if (c.nf <= .02 && c.nr > .02 && rel > .2 || c.nr <= .02 && c.nf > .02) { c.opT = Math.max(0, (c.opT || 0) + (gas < .55 && rel > 0 ? -3 : 1) * dt); c.hulp = 1 - .75 * sm(2.4, 4.6, c.opT); } else { c.opT = Math.max(0, (c.opT || 0) - dt * 4); c.hulp = Math.min(1, c.hulp + dt * 2); }
   if (!ligt && (rel > 1.2 || rel < -1.05)) { c.over = rel > 0 ? 1 : -1; val(c, c.lean < 0 ? -1 : 1); }
   const grond = c.nr + c.nf > .02;
+  // hoe hoog je komt hangt af van hoe ver je omhoog reed: een drempel is een hupje, een oplegger een sprong
+  if (grond) { const g = (grR + grF) / 2; c.rijs = g > .5 ? (c.rijs || 0) + g * dt : (c.rijs || 0) * Math.exp(-dt * 10); } if (!track.haak && (!grond || c.air > 0 || c.vy > 3)) { const top = 2 + 6.5 * (c.rijs || 0); if (c.vy > top) { c.vy = top; c.sq *= .6; } }
   if (grond && c.air > .1) { c.land = cl(landing / 6, 0, 1); if (c.air > .28) c.trucs.push(['sprong', c.air, c.av * c.air]); c.leanV += c.lean * landing * .4; if (!ligt && (Math.abs(rel) > .85 || Math.abs(c.lean) > 1 || Math.abs(c.slip) > 1.1)) val(c, c.lean < 0 ? -1 : 1); }
   c.ground = grond || c.air < .03 && !grond && c.vy < .6; if (grond) { c.air = 0; c.av = sp; } else c.air += dt;
   // ---- dwars: overhellen, sturen en glijden ----
@@ -118,7 +121,7 @@ export function step(c, k, dt, track, hit) {
       if (vn < -1.1) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), kr = cl((-vn - 1.1) / 17, 0, 1); c.klap = { k: kr, r: o.r, lx: -(nx * fz - nz * fx) * .35, lz: -(nx * fx + nz * fz) * .85 }; }
       if (hard) { val(c, (nx * Math.cos(c.yaw) - nz * Math.sin(c.yaw)) > 0 ? -1 : 1, nx, nz); c.phi = Math.hypot(X, Z) > .5 ? ph : oud; c.v = Math.hypot(X, Z) * .6 * s; } else if (Math.hypot(X, Z) > .3) { const dr = cl(wrap(ph - c.phi), -.9, .9); c.phi = wrap(c.phi + dr); c.yaw = wrap(c.phi); c.slip = 0; c.slipV = 0; c.lean *= .4; c.v = Math.hypot(X, Z) * .92 * s; } else c.v = 0; } }
   // ---- schakelen en toeren ----
-  const s = Math.abs(c.v); if (c.shift <= 0 && !ligt && grond) { if (c.gear < 5 && s > V5[c.gear] * (wiel ? 1.0 : .965) && gas > .2 && c.spin < .5) { c.gear++; c.shift = wiel ? .07 : .14; } else if (c.gear > 1 && s < V5[c.gear - 1] * (gas > .8 ? .8 : .7)) { c.gear--; c.shift = .1; if (!gas) c.trek = .5; } }
+  const s = Math.abs(c.v); if (c.shift <= 0 && !ligt && grond) { if (c.gear < 8 && s > V5[c.gear] * (wiel ? 1.0 : .965) && gas > .2 && c.spin < .5) { c.gear++; c.shift = wiel ? .07 : .14; } else if (c.gear > 1 && s < V5[c.gear - 1] * (gas > .8 ? .8 : .7)) { c.gear--; c.shift = .1; if (!gas) c.trek = .5; } }
   const wilT = ligt ? .16 : cl(Math.max(s * (1 + c.spin * .55) / V5[c.gear], hang + (donut ? .4 : 0), s < 3 ? gas * .62 : 0, c.pop ? .85 : 0, grond ? 0 : .35 + c.spin * .75) * (c.shift > 0 && c.shift > .04 ? .82 : 1), .13, 1.06); c.rpm += (wilT - c.rpm) * Math.min(1, dt * (grond ? 15 : 9));
   // hoogte voor het beeld: het wiel dat op de grond blijft is het draaipunt (achter bij een wheelie, voor bij een stoppie)
   { const P = c.st2, cs = Math.cos(P), sn = Math.sin(P), S = Math.sin(c.sig), C = Math.cos(c.sig); c.y = (c.wh >= 0 ? c.cy - B0 * sn - HH * cs + .6 * S : c.cy + (L - B0) * sn - HH * cs - .6 * S) - WR * C; c.oy = c.y; }
@@ -131,6 +134,6 @@ export const snap = c => [r3(c.x), r4(c.y), r3(c.z), r3(c.yaw), r3(c.v), r3(c.st
 export function pilot(c, track, skill = 1) {
   const v = Math.max(0, c.v), mu = grip(c), P = track.P, at = i => P[Math.min(track.N - 1, i)], p = at(c.i + 1), Lk = 5 + v * .8, eh = -wrap(c.phi - p.h) + (c.w || 0) * .32, lat = c.lat + v * Math.sin(-wrap(c.phi - p.h)) * .3, ff = at(c.i + 1 + Math.round(v * .42 / 2)); let brake = 0;
   for (let j = 1; j < 60; j++) { const q = at(c.i + j), g = GROND[q.kind][0] * (c.nat ? NAT[q.kind] : 1) * G, vm = Math.sqrt(g * .72 * skill / Math.max(Math.abs(q.c), .002)), x = c.v - Math.sqrt(vm * vm + 2 * g * .42 * Math.max(0, j - 2) * 2); if (x > 0) brake = Math.max(brake, cl(.2 + x * .45, 0, 1)); }
-  const M = maxZij(c, v, mu), kr = ff.c - 2.1 * eh / Lk - cl(lat, -4, 4) * 1.15 / (Lk * Lk), st = cl(kr / Math.max(.01, Math.min(M / Math.max(v * v, 1), KMAX)), -.9, .9); return { gas: brake ? 0 : 1 - .35 * Math.abs(st), brake, hand: false, steer: st };
+  const M = maxZij(c, v, mu), kr = ff.c - 2.1 * eh / Lk - cl(lat, -4, 4) * 1.15 / (Lk * Lk), st = cl(kr / Math.max(.01, Math.min(M / Math.max(v * v, 1), KMAX)), -.9, .9); return { gas: brake || v > 27.5 ? 0 : 1 - .35 * Math.abs(st), brake, hand: false, steer: st };
 }
 export function simulate(c, track, eind, skill) { nieuw(c); const rec = []; let f = 0, ml = 0; while (c.i < eind && c.t < 900) { step(c, pilot(c, track, skill), 1 / 120, track, null); ml = Math.max(ml, Math.abs(c.lat)); if (f++ % 6 === 0) rec.push(snap(c)); } return { time: c.t, rec, maxLat: ml, end: c.i }; }
