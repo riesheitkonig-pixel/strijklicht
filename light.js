@@ -54,6 +54,6 @@ export async function makeLight({renderer,scene,camera,avond=false}){
     renderer.setRenderTarget(d);renderer.render(scene,camera);renderer.setRenderTarget(o);d.dispose();for(const[m,v,f,n]of V){m.visible=v;m.frustumCulled=f;if(m.isInstancedMesh)m.count=n}},
    size(w,h,pr){renderer.setPixelRatio(pr);renderer.setSize(w,h,false);na.size(w,h,pr);camera.aspect=w/h;camera.updateProjectionMatrix();csm.updateFrustums()},
    render(dt,time){sky.position.copy(camera.position);U.tijd.value=time;camera.updateMatrixWorld();csm.update();if(stand<2){// verre schaduwen om en om verversen
-     csm.lights.forEach((l,i)=>{const n=[1,2,4][i];l.shadow.autoUpdate=beeld<3||(beeld+i)%n===0});beeld++}
+     csm.lights.forEach((l,i)=>{const n=[1,1,4][i];/* dichtbij elk beeld, anders loopt de schaduw achter je wagen aan */l.shadow.autoUpdate=beeld<3||(beeld+i)%n===0});beeld++}
     v.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(f);const front=f.dot(SUN),doel=front>.05?Math.min(1,(front-.05)*3):0;on=on<0?doel:on+(doel-on)*Math.min(1,dt*8);sp.set(v.x*.5+.5,v.y*.5+.5);
     na.render(dt,{on:front>.02&&!nat?on*(avond?.42:1):0,sp,nat,lampen:avond?null:csm.lights,belichting:renderer.toneMappingExposure/.95*(stand?1:1-.3*(nat?0:on))})}}}
