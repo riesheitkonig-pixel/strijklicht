@@ -67,7 +67,7 @@ export function muziek(aan){const w=++mzWil;if(mzN){const{s,g}=mzN;mzN=null;g.ga
 // Even hard als het spel: van elke zin is de sterkte van het gesproken deel bekend (stiltes tellen niet mee); bij het roepen wordt gemeten hoe hard motor, wind en banden dan zijn, en de zin gaat naar datzelfde niveau.
 const luid=b=>{const d=b.getChannelData(0),n=b.sampleRate*.05|0,q=[];for(let i=0;i+n<=d.length;i+=n){let e=0;for(let k=0;k<n;k++)e+=d[i+k]**2;q.push(e/n)}const h=Math.max(...q)/100,a=q.filter(v=>v>h);return Math.sqrt(a.reduce((s,v)=>s+v,0)/a.length)||.1};
 const spelLuid=()=>{const d=new Float32Array(meet.fftSize);meet.getFloatTimeDomainData(d);let e=0;for(const x of d)e+=x*x;return Math.sqrt(e/d.length)};
-async function laadStemmen(){try{const j=await(await fetch(new URL('./assets/stemmen.json',import.meta.url))).json();for(const k of j._eigen||[]){EIGEN.add(k);const z=k.split('|')[0];(VARI[z]||=[]).push(k)}delete j._eigen;for(const k in j){const b=await A.decodeAudioData(Uint8Array.from(atob(j[k]),c=>c.charCodeAt(0)).buffer);LUID[k]=luid(b);ST[k]=b}}catch(e){console.warn('Stemmen niet geladen',e)}}
+async function laadStemmen(){try{const j=await(await fetch(new URL('./assets/stemmen.json',import.meta.url),{cache:'no-cache'})).json();for(const k of j._eigen||[]){EIGEN.add(k);const z=k.split('|')[0];(VARI[z]||=[]).push(k)}delete j._eigen;for(const k in j){const b=await A.decodeAudioData(Uint8Array.from(atob(j[k]),c=>c.charCodeAt(0)).buffer);LUID[k]=luid(b);ST[k]=b}}catch(e){console.warn('Stemmen niet geladen',e)}}
 // afstand: vlakbij ruim harder dan het spel (HARD), tot 8 m vol, op 45 m de helft, op 100 m nog een flard; ver weg ook doffer. plek() volgt de roeper terwijl hij praat.
 const nabij=d=>1/(1+(Math.max(0,d-8)/38)**1.5);let ver=null;
 export function plek(d,pan){if(!ver)return;const t=A.currentTime;ver.g.gain.setTargetAtTime(nabij(d),t,.05);ver.l.frequency.setTargetAtTime(900+15000*nabij(d),t,.05);ver.p.pan.setTargetAtTime(pan,t,.05)}
@@ -79,8 +79,11 @@ export function roep(tekst,v,toon=.5,pan=0,d=0){if(!A||!on||v*vol<1||A.currentTi
  bezig=t+.9;const f=130*2**(toon*1.1),o=A.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f,t);for(const[x,k]of[[.12,1.5],[.3,1.05],[.38,1.35],[.62,.8]])o.frequency.linearRampToValueAtTime(f*k,t+x);for(const[q,k]of[[520,1],[1850,.6]]){const b=A.createBiquadFilter(),h=A.createGain();b.type='bandpass';b.frequency.value=q;b.Q.value=5;h.gain.value=k*3;o.connect(b).connect(h).connect(g)}
  g.gain.setValueAtTime(.0001,t);for(const[x,k]of[[.04,1],[.27,.5],[.33,.02],[.38,1],[.66,.001]])g.gain.linearRampToValueAtTime(v*.6*HARD*k,t+x);o.start();o.stop(t+.7);return true}
 // Arne als bijrijder: opnames uit assets/arne-zinnen.json (sleutel = de exacte zin). Geeft de duur terug, of 0 als er geen opname is: dan blijft het bij tekst.
-let arneL=null;async function laadArne(){try{const r=await fetch(new URL('./assets/arne-zinnen.json',import.meta.url)),j=r.ok?await r.json():{};for(const z in j){const b=await A.decodeAudioData(Uint8Array.from(atob(j[z]),c=>c.charCodeAt(0)).buffer),k='arne:'+z;LUID[k]=luid(b);EIGEN.add(k);ST[k]=b}}catch{}}
-export function arne(zin){if(!A)return 0;arneL||=laadArne();const k='arne:'+zin;return ST[k]&&roep(k,1,.4,.25,0)?ST[k].duration:0}
+let arneL=null;async function laadArne(){try{const r=await fetch(new URL('./assets/arne-zinnen.json',import.meta.url),{cache:'no-cache'}),j=r.ok?await r.json():{};for(const z in j){const b=await A.decodeAudioData(Uint8Array.from(atob(j[z]),c=>c.charCodeAt(0)).buffer),k='arne:'+z;LUID[k]=luid(b);EIGEN.add(k);ST[k]=b}}catch{}}
+// vooraf laden zodra hij instapt, anders is zijn eerste zin stil
+export function arneLaad(){if(A)return arneL||=laadArne()}
+// hij zit naast je: hij gaat voor op wie er langs de weg roept
+export function arne(zin){if(!A)return 0;arneLaad();const k='arne:'+zin;if(ST[k]&&on){try{nu?.stop()}catch{}bezig=0}return ST[k]&&roep(k,1,.4,.25,0)?ST[k].duration:0}
 export const stemmenKlaar=()=>Object.keys(ST).length;export const eigenStemmen=()=>EIGEN.size;export const isEigen=t=>(VARI[t]||[]).some(k=>ST[k]);
 export function stil(){try{nu?.stop()}catch{}self.speechSynthesis?.cancel();nu=null;bezig=0;crowd(0);update({v:0,rpm:.1,gas:0},'asphalt',false)}
 // Geroezemoes en gejuich, sterker naarmate er meer mensen dichtbij staan.

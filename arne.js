@@ -172,20 +172,23 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
   /* ---- commentaar ---- */
   const oud={},laatst=[];let rust=6,zegT=0,wacht=null,wachtT=0,gras=0,traag=0,stilT=0,spin=0,bocht=0,schoon=0,weg=0;
   const HARD=/^(klap|mors|vol|hek|kliko|bord|mens|dier|lus|lusval|spin|om|sprong|terug)$/;
-  function kies(soort){const L=ARNE.filter(z=>z.soort===soort);if(!L.length)return null;let V=L.filter(z=>!laatst.includes(z.id));if(!V.length)V=L.filter(z=>z.id!==oud[soort]);const z=V[Math.random()*V.length|0]||L[0];oud[soort]=z.id;laatst.push(z.id);if(laatst.length>ARNE.length*.6)laatst.shift();return z}
+  // ingesproken zinnen die ook zonder gemorst bier kloppen
+  const EIGENZ=ARNE.filter(z=>/^(Remmen, man|Nog één keer|Wie heeft jou|Geef mij dat|Rij toch eens)/.test(z.zin));let klapZ=-9;
+  const kies=soort=>kiesUit(ARNE.filter(z=>z.soort===soort),soort);
+  function kiesUit(L,soort='eigen'){if(!L.length)return null;let V=L.filter(z=>!laatst.includes(z.id));if(!V.length)V=L.filter(z=>z.id!==oud[soort]);const z=V[Math.random()*V.length|0]||L[0];oud[soort]=z.id;laatst.push(z.id);if(laatst.length>ARNE.length*.6)laatst.shift();return z}
   // iets gebeurd: onthouden tot er ruimte is. Belangrijk mag na 13 s weer, de rest na 24 s.
   function meld(soort,kans=1){if(Math.random()>kans||rust>(HARD.test(soort)?0:-11))return;if(wacht&&HARD.test(wacht)&&!HARD.test(soort))return;wacht=soort;wachtT=3.2}
   function zeg(z){const d=klank(z.zin)||0;praatT=d||.5+z.zin.length*.052;ondertitel('Arne: '+z.zin,Math.max(d+.5,1.6+z.zin.length*.05));rust=13+Math.random()*5;weg=0}
   // elke melding in beeld komt hier ook langs: daar reageert hij op, en zolang die er staat houdt hij zijn mond
   const OP=[[/^Kliko/,'kliko'],[/hek$/,'hek'],[/^(Bord|Die stond|Weer een bord|Dat wordt bellen|Paaltje)/,'bord'],[/^Looping/,'lus'],[/valt eruit/,'lusval'],[/^Verkeerde kant/,'om'],[/^Sprong/,'sprong'],[/seconden straf/,'terug'],[/^(Boe|Hihi)/,'dier'],[/^(Oei|Hij leeft|Pardon|Geen zorgen|Kijk uit, pub)/,'mens'],[/^Rijden/,'start']];
   function hoor(tekst,d){zegT=Math.max(zegT,d);for(const[r,s]of OP)if(r.test(tekst)){if(s==='start'){rust=-12;meld(s,.7)}else meld(s);break}}
-  function klap(k){if(k>.1){vastT=Math.max(vastT,1.2+k*2);schrik=1;hopV-=k*.25}let m=false;if(k>.12){boos=1;m=knoei(k);if(m||k>.3){if(rust<8.5&&k>.2)rust=Math.min(rust,0);meld(m?'mors':'klap')}}return m}
+  function klap(k){if(k>.1){vastT=Math.max(vastT,1.2+k*2);schrik=1;hopV-=k*.25}let m=false;if(k>.12){boos=1;m=knoei(k);if((m||k>.2)&&t-klapZ>3.5){klapZ=t;wacht=null;zeg(kies('mors'))}}return m}
   function let_op(dt,c,vrij,W){// alleen tijdens het rijden
     rust-=dt;zegT-=dt;const v=Math.abs(c.v),naast=c.surf==='grass'&&!vrij&&Math.abs(c.lat||0)>W;schoon+=dt;
     gras=naast&&v>4?gras+dt:0;if(gras>.8){gras=-9;schoon=0;meld('gras')}if(v>5&&Math.abs(c.slip||0)>1.7){if(!spin)meld('spin');spin=1;schoon=0}else if(Math.abs(c.slip||0)<.4)spin=0;if(c.hit>.15)schoon=0;
     stilT=v<.8&&!c.inLus?stilT+dt:0;if(stilT>8){stilT=-20;meld('stil')}traag=!vrij&&v>2&&v<11&&!naast?traag+dt:0;if(traag>9){traag=-12;meld('traag')}
     if(Math.abs(c.ay)>6.5&&v>15&&!naast)bocht+=dt;else{if(bocht>1.4&&schoon>6)meld('netjes',.22);bocht=0}
     if(v>38&&rust<-14)meld('snel',dt*.12);if(rust<-26)meld('los',dt*.3);
-    if(wacht){wachtT-=dt;if(zegT<-.15){const z=kies(wacht);wacht=null;if(z)zeg(z)}else if(wachtT<0)wacht=null}}
+    if(wacht){wachtT-=dt;if(zegT<-.15){const z=/^(hek|bord|kliko|spin|gras|terug|lusval)$/.test(wacht)&&Math.random()<.6?kiesUit(EIGENZ):kies(wacht);wacht=null;if(z)zeg(z)}else if(wachtT<0)wacht=null}}
   function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;peil=1;nat.value=0;boos=leegT=0;schenk();ondertitel('',0)}
   return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('hoog'in o)RL.y=.752+o.hoog;if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
