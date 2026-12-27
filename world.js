@@ -23,7 +23,7 @@ function makePlan(P,N,map,start,fin){const r=rng(515),B=map.buildings.map(b=>b[0
 let NEAR=33,MID=104,VER=960,SHV=104;const CUT=9;// m: volledig detail, eenvoudig detail; CUT = stap waarna de lijsten worden ververst
 
 export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onProgress=()=>{},alvast=()=>{},stand=2}){
-  const GR=maakGrond(baanTrack,map),track=GR.track,{P,N}=track,EIGEN=map.eigen||null,startIndex=13,finishIndex=map.finish||N-66,root=new T.Group;root.name='omgeving';
+  const GR=maakGrond(baanTrack,map),track=GR.track,{P,N}=track,EIGEN=map.eigen||null,startIndex=map.start??13,vanaf=map.strengen?13:startIndex,finishIndex=map.finish||N-66,root=new T.Group;root.name='omgeving';
   const pause=()=>new Promise(r=>setTimeout(r)),step=async(f,t)=>{onProgress(f,t);await pause()};
   const tm={},t0=performance.now();let tl=t0;const lap=n=>{const t=performance.now();tm[n]=Math.round(t-tl);tl=t};
   await step(.02,'Texturen laden');
@@ -36,7 +36,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
   const xs=P.map(p=>p.x),zs=P.map(p=>p.z),X0=Math.floor(Math.min(...xs)-600),Z0=Math.floor(Math.min(...zs)-600),SX=Math.ceil((Math.max(...xs)+600-X0)/320)*320,SZ=Math.ceil((Math.max(...zs)+600-Z0)/320)*320,PX=EIGEN?.px||1.5,MW=SX/PX|0,MH=SZ/PX|0;
   // map.eigen: een baan buiten Toldijk. Geen Toldijks erf en dorp, en op een grote kaart geen terrein ver van de weg
   const verW=(x,z)=>{let b=1e9;for(let i=0;i<N;i+=40)b=Math.min(b,Math.hypot(P[i].x-x,P[i].z-z));return b},buiten=EIGEN?.rand||1e9;
-  const{plan,share,bos}=makePlan(P,N,map,startIndex,finishIndex);
+  const{plan,share,bos}=makePlan(P,N,map,vanaf,finishIndex);
   const mapCanvas=()=>{const[c,g]=canvas(MW,MH);g.fillStyle='#000';g.fillRect(0,0,MW,MH);g.setTransform(1/PX,0,0,1/PX,-X0/PX,-Z0/PX);g.lineJoin=g.lineCap='round';return[c,g]};
   const area=(g,p)=>{g.beginPath();p.forEach(([x,z],i)=>i?g.lineTo(x,z):g.moveTo(x,z));g.closePath()},line=(g,p)=>{g.beginPath();p.forEach(([x,z],i)=>i?g.lineTo(x,z):g.moveTo(x,z))};
   const off=(i,l)=>[P[i].x-Math.cos(P[i].h)*l,P[i].z+Math.sin(P[i].h)*l];
@@ -75,7 +75,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
   // ---------- terrein ----------
   await step(.5,'Terrein');
   {const TS=320,cells=TS/Q,RIJ=TS+1,id=new Int32Array(RIJ*RIJ),p=new Float32Array(RIJ*RIJ*3),n=new Float32Array(RIJ*RIJ*3),ix=new Uint32Array(TS*TS*6);for(let tz=0;tz<nz;tz+=cells)for(let tx=0;tx<nx;tx+=cells){if(EIGEN&&verW(X0+tx*Q+TS/2,Z0+tz*Q+TS/2)>buiten+TS*.7)continue;id.fill(-1);let nv=0,ni=0;
-      const vert=(x,z,fine)=>{const k=Math.round(x-X0-tx*Q)*RIJ+Math.round(z-Z0-tz*Q);let i=id[k];if(i<0){i=id[k]=nv++;const o=i*3;let y;if(fine){const d=dist(x,z),w=GR.q.i<0?-99:P[GR.q.i].W;y=H(x,z)-(d<w+4.9&&!P[GR.q.i]?.brug?.55:0);const e=.35,a=H(x-e,z)-H(x+e,z),b=H(x,z-e)-H(x,z+e),l=Math.hypot(a,2*e,b);n[o]=a/l;n[o+1]=2*e/l;n[o+2]=b/l}else{y=HL(x,z);const a=HL(x-4,z)-HL(x+4,z),b=HL(x,z-4)-HL(x,z+4),l=Math.hypot(a,8,b);n[o]=a/l;n[o+1]=8/l;n[o+2]=b/l}p[o]=x;p[o+1]=y;p[o+2]=z}return i};
+      const vert=(x,z,fine)=>{const k=Math.round(x-X0-tx*Q)*RIJ+Math.round(z-Z0-tz*Q);let i=id[k];if(i<0){i=id[k]=nv++;const o=i*3;let y;if(fine){const d=dist(x,z),w=GR.q.i<0?-99:P[GR.q.i].W;y=H(x,z)-(P[GR.q.i]?.brug?d<w+2.2?.35:0/* anders steekt de grond door het begin van het brugdek */:d<w+4.9?.55:0);const e=.35,a=H(x-e,z)-H(x+e,z),b=H(x,z-e)-H(x,z+e),l=Math.hypot(a,2*e,b);n[o]=a/l;n[o+1]=2*e/l;n[o+2]=b/l}else{y=HL(x,z);const a=HL(x-4,z)-HL(x+4,z),b=HL(x,z-4)-HL(x,z+4),l=Math.hypot(a,8,b);n[o]=a/l;n[o+1]=8/l;n[o+2]=b/l}p[o]=x;p[o+1]=y;p[o+2]=z}return i};
       for(let j=tz;j<Math.min(nz,tz+cells);j++)for(let i=tx;i<Math.min(nx,tx+cells);i++){const x=X0+i*Q,z=Z0+j*Q,nat=track.natbij(x+4,z+4)&&track.nearest(x+4,z+4),f=nat||dist(x+4,z+4)<21,m=nat?8:f?4:1,s=Q/m;for(let b=0;b<m;b++)for(let a=0;a<m;a++){const A=vert(x+a*s,z+b*s,f),B=vert(x+a*s+s,z+b*s,f),C=vert(x+a*s+s,z+b*s+s,f),D=vert(x+a*s,z+b*s+s,f);ix[ni]=A;ix[ni+1]=D;ix[ni+2]=B;ix[ni+3]=B;ix[ni+4]=D;ix[ni+5]=C;ni+=6}}
       const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p.slice(0,nv*3),3));g.setAttribute('normal',new T.BufferAttribute(n.slice(0,nv*3),3));g.setIndex(new T.BufferAttribute(nv>65535?ix.slice(0,ni):new Uint16Array(ix.subarray(0,ni)),1));const m=new T.Mesh(g,mGround);m.receiveShadow=true;m.renderOrder=3;root.add(m)}}
   lap('terrein');
@@ -90,7 +90,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
       if(q&&al>p.W+.4){const d=Math.hypot(q.lat,Math.max(0,Math.abs(q.al)-2));if(d<al-.35){lat=Math.sign(l)*d;if(d<q.W+.3){y-=.35;lat=Math.sign(l)*(q.W+1.2)}}}
       const o=(i*w+c)*3,m=nrm(x,z,i,al<p.W?1:.3);A.position[o]=x;A.position[o+1]=y-(edge?.4:0);A.position[o+2]=z;A.normal.set(m,o);
       if(p.brug){const g=Math.sign(l)*Math.min(al,p.W+1.1);A.position[o]=p.x-k*g;A.position[o+1]=p.brug-(edge?.02:0);A.position[o+2]=p.z+s*g;A.normal.set([0,1,0],o);lat=Math.sign(l)*Math.min(al,p.W+.9)}A.aRoad[o]=lat;A.aRoad[o+1]=i*2;A.aRoad[o+2]=p.W;A.aKind.set(K,o);A.aDir[(i*w+c)*2]=s;A.aDir[(i*w+c)*2+1]=k})});
-    for(let s=0;s<N-1;s+=60){const e=Math.min(N,s+61),g=new T.BufferGeometry;for(const k in A){const q=k==='aDir'?2:3;g.setAttribute(k,new T.BufferAttribute(A[k].slice(s*w*q,e*w*q),q))}g.setIndex(e-s===61?IX:new T.BufferAttribute(IX.array.slice(0,(e-s-1)*(w-1)*6),1));const m=new T.Mesh(g,mRoute||mRoad);m.receiveShadow=true;m.renderOrder=2;root.add(m)}}
+    for(const[s0,s1]of track.strengen||[[0,N-1]])for(let s=s0;s<s1;s+=60){const e=Math.min(s1+1,s+61),g=new T.BufferGeometry;for(const k in A){const q=k==='aDir'?2:3;g.setAttribute(k,new T.BufferAttribute(A[k].slice(s*w*q,e*w*q),q))}g.setIndex(e-s===61?IX:new T.BufferAttribute(IX.array.slice(0,(e-s-1)*(w-1)*6),1));const m=new T.Mesh(g,mRoute||mRoad);m.receiveShadow=true;m.renderOrder=2;root.add(m)}}
   // zijwegen
   const rang=r=>r.t==='primary'?3:/Hoogstraat/.test(r.n)&&r.t!=='track'?2:r.t==='track'||r.t==='service'?0:1,onder=(r,x,z)=>map.roads.some(o=>rang(o)>rang(r)&&o.t!=='cycleway'&&o.t!=='path'&&o.g.some((b,i)=>{if(!i)return false;const a=o.g[i-1],l=(b[0]-a[0])**2+(b[1]-a[1])**2||1,t=cl(((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/l,0,1);return Math.hypot(a[0]+t*(b[0]-a[0])-x,a[1]+t*(b[1]-a[1])-z)<(o.t==='primary'?3.7:2.2)}));
   {const RW={primary:3.85,tertiary:2.8,unclassified:2.4,residential:2.5,service:1.8,track:1.5,cycleway:1.3,path:.8},bin={},binD={};
@@ -256,7 +256,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
     for(let i=0;i<N;i++){if(!berm&&P[i].nw&&i%50===25){const[x,z]=off(i,P[i].W+1.35);if(!blocked(x,z)){hm.push([x,z,P[i].h]);solid(x,z,.07)}}
       if(!map.punt&&i%17===0&&P[i].yd<.1&&map.buildings.reduce((n,b)=>n+(Math.hypot(b[0][0]-P[i].x,b[0][1]-P[i].z)<65),0)>3){const s=1,[x,z]=off(i,s*(P[i].W+1.5));if(px(dX,x,z,0)<60){lamps.push([x,z,P[i].h+Math.PI/2]);solid(x,z,.1)}}}
     const drM={};for(const m of buildPosts(T,f,lamps,hm,H,drM))root.add(m);const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(wire,3));root.add(drM.mesh=new T.LineSegments(g,new T.LineBasicMaterial({color:0x4a4a46,transparent:true,opacity:.55})))}
-  await koeien;const langs=buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker:LD?LD.akker:(x,z)=>px(dC,x,z,1)>120,stro:LD?.stro,soort:LD?.soort,start:startIndex,fin:finishIndex});for(const m of langs)root.add(m);langs.push(...eg,...(panden||[]).filter(m=>m.userData.ver));
+  await koeien;const langs=buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker:LD?LD.akker:(x,z)=>px(dC,x,z,1)>120,stro:LD?.stro,soort:LD?.soort,start:vanaf,fin:finishIndex});for(const m of langs)root.add(m);langs.push(...eg,...(panden||[]).filter(m=>m.userData.ver));
   if(!EIGEN){for(const m of await buildErf(T,H,solid))root.add(m);root.add(bouwShovel(T,H,solid,[-14.6,1511,2.6]))}if(TOL){for(const m of bouwDrempels(T,track))root.add(m);for(const m of bouwHoogstraat(T,H,solid)){root.add(m);langs.push(m)}}if(!EIGEN)for(const m of await buildFinishErf(T,H,solid,!!panden))root.add(m);for(const m of buildEvent(T,track,H,startIndex,finishIndex,solid,EIGEN?null:GASTEN))root.add(m);lap('gebouwen');
 
   // kale plekken langs de route: ook daar geen halmen

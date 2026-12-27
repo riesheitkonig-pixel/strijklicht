@@ -11,7 +11,10 @@ export function maakGrond(track,map){
   const haal=(a,c)=>{const o=[];for(let i=a-2;i<=a+2;i++)for(let j=c-2;j<=c+2;j++)if(i>=0&&j>=0&&i<nA&&j<nC)for(const k of vak.get(i*nC+j)||[])o.push(k);return lijst[a*nC+c]=o.length?Int32Array.from(o):LEEG};
   // uitkomst van de laatste vraag: punt, langs, dwars
   const q={i:-1,al:0,lat:0};
-  function bij(x,z,hint){let b=-1,bd=1e9;if(hint>=0){const e=Math.min(N-1,hint+24);for(let i=Math.max(0,hint-12);i<=e;i++){const u=px[i]-x,v=pz[i]-z,d=u*u+v*v;if(d<bd){bd=d;b=i}}if(!(bd<900)){b=-1;bd=1e9}}
+  const zet=(b,x,z)=>{q.i=b;const dx=x-px[b],dz=z-pz[b];q.al=dx*fx[b]+dz*fz[b];q.lat=-dx*fz[b]+dz*fx[b];return b};
+  function bijS(x,z,hint){if(hint>=0){let b=-1,bd=900;const e=Math.min(N-1,hint+24);for(let i=Math.max(0,hint-12);i<=e;i++){const u=px[i]-x,v=pz[i]-z,d=u*u+v*v;if(d<bd){bd=d;b=i}}if(b>=0){zet(b,x,z);if(Math.abs(q.lat)<=W[b]+.3&&Math.abs(q.al)<=2.2)return b}}
+    let b=-1,bd=1e9;const a=Math.floor(x/C)-a0,c=Math.floor(z/C)-c0;if(a>=0&&c>=0&&a<nA&&c<nC){const L=lijst[a*nC+c]||haal(a,c);for(let n=0;n<L.length;n++){const i=L[n],u=px[i]-x,v=pz[i]-z,d=Math.sqrt(u*u+v*v)-W[i];if(d<bd){bd=d;b=i}}}if(b<0)return q.i=-1;return zet(b,x,z)}
+  function bij(x,z,hint){if(track.strengen)return bijS(x,z,hint);let b=-1,bd=1e9;if(hint>=0){const e=Math.min(N-1,hint+24);for(let i=Math.max(0,hint-12);i<=e;i++){const u=px[i]-x,v=pz[i]-z,d=u*u+v*v;if(d<bd){bd=d;b=i}}if(!(bd<900)){b=-1;bd=1e9}}
     if(b<0){const a=Math.floor(x/C)-a0,c=Math.floor(z/C)-c0;if(a>=0&&c>=0&&a<nA&&c<nC){const L=lijst[a*nC+c]||haal(a,c);for(let n=0;n<L.length;n++){const i=L[n],u=px[i]-x,v=pz[i]-z,d=u*u+v*v;if(d<bd){bd=d;b=i}}}}
     q.i=b;if(b>=0){const dx=x-px[b],dz=z-pz[b];q.al=dx*fx[b]+dz*fz[b];q.lat=-dx*fz[b]+dz*fx[b]}return b}
   const dist=(x,z,h=-1)=>bij(x,z,h)<0?99:hyp(q.lat,Math.max(0,Math.abs(q.al)-2));

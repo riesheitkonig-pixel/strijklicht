@@ -2,7 +2,7 @@
 import{BORDEN}from'./omver.js';
 import{rng,mix,cl,buildingTextures,bannerTexture}from'./world-tex.js';
 export class B{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
-  poly(P,uv,c){const a=P[0],b=P[1],d=P[2],e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(n[0],n[1],n[2])||1,s=this.p.length/3,per=Array.isArray(c[0]);
+  poly(P,uv,c){const a=P[0],b=P[1],d=P[2];if(Math.abs(b[0]-a[0])+Math.abs(b[2]-a[2])>1e3||Math.abs(d[0]-a[0])+Math.abs(d[2]-a[2])>1e3)return;/* sprong tussen twee strengen */const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(n[0],n[1],n[2])||1,s=this.p.length/3,per=Array.isArray(c[0]);
     for(let i=0;i<P.length;i++){const q=P[i],w=uv[i],k=per?c[i]:c;this.p.push(q[0],q[1],q[2]);this.n.push(n[0]/l,n[1]/l,n[2]/l);this.u.push(w[0],w[1]);this.c.push(k[0],k[1],k[2])}for(let i=2;i<P.length;i++)this.i.push(s,s+i-1,s+i)}
   // doos met as-richtingen; o = midden, X,Y,Z = halve assen
   box(o,X,Y,Z,c,us=1){const q=(a,b,d)=>[o[0]+X[0]*a+Y[0]*b+Z[0]*d,o[1]+X[1]*a+Y[1]*b+Z[1]*d,o[2]+X[2]*a+Y[2]*b+Z[2]*d],L=v=>Math.hypot(v[0],v[1],v[2])*2*us,lx=L(X),ly=L(Y),lz=L(Z);

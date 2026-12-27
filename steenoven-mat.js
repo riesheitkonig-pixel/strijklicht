@@ -45,13 +45,15 @@ const MAIN=`
   if(plas>.15&&dist<24.){for(int i=0;i<2;i++){vec2 g=w/(.34+.17*float(i))+float(i)*3.7,id=floor(g),f=fract(g)-.5;float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),t=fract(uTijd*(1.3+h)+h*9.);vec2 o=f-(vec2(fract(h*17.3),fract(h*31.7))-.5)*.5;float r=length(o)-t*.4;gN.xz+=o/(length(o)+.01)*sin(r*48.)*exp(-r*r*190.)*(1.-t)*.42*plas*(1.-dist/24.);}}}
  diffuseColor.rgb=gC;
 `;
-export function grondMat(U,baan){const m=new T.MeshStandardMaterial({roughness:1,metalness:0,envMapIntensity:.85});if(baan)m.defines={...m.defines,BAAN:1};m.customProgramCacheKey=()=>'steengrond'+baan;
+// voor de grindgroeve: geel zand en grijs grind in plaats van klei en baksteengruis, en doffer
+const ZAND=s=>s.replace('vec3(1.38,.86,.66),gr*.85','vec3(1.05,1.02,.96),gr*.85').replace('vec3(1.16,1.,.84)*mix','vec3(1.16,1.13,1.04)*mix').replace('vec3(1.1,.95,.8)','vec3(1.06,1.03,.95)').replace('mix(vec3(.30,.095,.05),vec3(.4,.17,.095),q)','mix(vec3(.2,.19,.17),vec3(.28,.265,.24),q)').replace('float op=0.,sp=0.','{float gl=dot(gC,vec3(.3,.55,.15)),zd=wg*.78;gC=mix(gC,gl*mix(vec3(1.16,1.02,.8),vec3(1.5,1.2,.78),smoothstep(.35,.7,n2.r*.6+n1.b*.4)),zd);gA.y=mix(gA.y,1.,wg*.75);}\n float op=0.,sp=0.');
+export function grondMat(U,baan,kuil=false){const m=new T.MeshStandardMaterial({roughness:1,metalness:0,envMapIntensity:.85});if(baan)m.defines={...m.defines,BAAN:1};m.customProgramCacheKey=()=>'steengrond'+baan+kuil;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aSoort;attribute vec4 aBaan;varying vec3 vW,vN0;varying vec4 vS,vB;').replace('#include <begin_vertex>','#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;vN0=normal;vS=aSoort;vB=aBaan;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+PARS).replace('#include <map_fragment>',MAIN).replace('#include <roughnessmap_fragment>','float roughnessFactor=uNat>.5?natR:clamp(gA.y,.55,1.);')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+PARS).replace('#include <map_fragment>',kuil?ZAND(MAIN):MAIN).replace('#include <roughnessmap_fragment>','float roughnessFactor=uNat>.5?natR:clamp(gA.y,'+(kuil?'.86':'.55')+',1.);')
      .replace('#include <normal_fragment_maps>','{float k=1.35*nk*mix(1.,.5,smoothstep(20.,120.,dist));vec3 nw=normalize(normalize(vN0)*max(gN.y,.2)+vec3(gN.x,0.,gN.z)*k);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}')
      .replace('#include <aomap_fragment>','float gao=mix(.4,1.,gA.x);reflectedLight.indirectDiffuse*=gao;reflectedLight.indirectSpecular*=gao*.7;')};return m}
-export function maakMat(arr){
-  const U={tCol:{value:arr.col},tNrm:{value:arr.nrm},tNoise:{value:noiseTexture(T)},uNat:{value:0},uTijd:{value:0},uLijn:{value:new T.Vector2}},M={U,grond:grondMat(U,false),baan:grondMat(U,true)},r=rng(7);
+export function maakMat(arr,kuil=false){
+  const U={tCol:{value:arr.col},tNrm:{value:arr.nrm},tNoise:{value:noiseTexture(T)},uNat:{value:0},uTijd:{value:0},uLijn:{value:new T.Vector2}},M={U,grond:grondMat(U,false,kuil),baan:grondMat(U,true,kuil)},r=rng(7);
   const std=o=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:.85,...o}),per=(t,u,v)=>{t.repeat.set(1/u,1/v);return t};// uv in meters
   const bt=buildingTextures(T);M.steen=std({map:per(bt.brick,1.76,.88),normalMap:per(bt.brickN,1.76,.88),roughness:.9});M.pan=std({map:per(bt.roof,.9,1.3),normalMap:per(bt.roofN,.9,1.3),roughness:.75});M.hout=std({map:per(bt.plank,1.3,2.6),roughness:.85});
   {// beton: vlekken, gietnaden en gaatjes van de bekisting; tegel van 4 m
