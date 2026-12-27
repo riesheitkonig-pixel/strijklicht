@@ -3,18 +3,12 @@ import*as T from'three';import{cl,bak,stoffen}from'./kit.js';import{step as stap
 const PI=Math.PI,TAU=PI*2,DX=.36,ZW='#131416',ST='#b9bec2';
 const LAKKEN=[{id:'mint',name:'mintgroen',k:'#1fae8a'},{id:'koraal',name:'koraalrood',k:'#e2493b'},{id:'nacht',name:'nachtblauw',k:'#1c2f74'},{id:'room',name:'roomwit',k:'#e9e2d0'}];
 // ---- rijgedrag ----
-const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,kracht:24,greep:1.32,glijVerlies:.35,glijT:0,duw:0,plakT:0,luT2:0});
-// eigen model: (1) elke versnelling trekt het hardst net onder het schakelpunt, laag schakelen na een fout kost dus tijd; (2) na een landing drukt hij zich even vast;
-// (3) hard remmen terwijl je stuurt schuift rechtdoor, behalve in een drift; (4) heel licht schuiven op hoge snelheid met vol gas loopt net iets harder
-const TREK=[1.28,1.2,1.1,1.02,.96,.9];
-export function step(c,inp,dt,track,q){const was=c.glijd,g=Math.max(1,c.gear)-1,rp=cl(c.rpm,0,1),vol=.8+.34*Math.sin(Math.PI*Math.min(1,.12+rp*.62));
+const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,greep:1.32,glijVerlies:.35,glijT:0,duw:0,plakT:0,luT2:0});
+// eigen model: na een landing drukt hij zich even vast, en hard remmen terwijl je stuurt schuift rechtdoor, behalve in een drift. Optrekken en top zijn voor elke auto gelijk (gasTrek in physics.js)
+export function step(c,inp,dt,track,q){
   c.plakT=c.ground?(c.luT2>.18?.4:Math.max(0,c.plakT-dt)):c.plakT;c.luT2=c.ground?0:c.air;
-  c.kracht=22.5*TREK[g]*vol;c.greep=1.32*(c.plakT>0?1.22:1)*(inp.brake>.3&&!c.glijd&&Math.abs(c.st)>.3?.72:1);
-  const uit=stap(c,inp,dt,track,q),sl=Math.abs(c.slip);if(c.ground&&!c.glijd&&!c.bugs&&inp.gas>.9&&c.v>50&&c.v<94&&sl>.03&&sl<.16)c.v+=2.4*dt;
-  // drift: hoe langer je hem vasthoudt, hoe harder hij wegschiet als je hem rechtzet
-  if(c.glijd)c.glijT=Math.min(1.6,(c.glijT||0)+dt);else{if(was&&c.glijT>.35&&c.v>8)c.duw=.25+c.glijT*.35;c.glijT=0}
-  if(c.duw>0){c.duw=Math.max(0,c.duw-dt);if(inp.gas>.3&&c.ground&&c.v<92){c.v+=9*dt;c.boost=1}}
-  return uit}
+  c.greep=1.32*(c.plakT>0?1.22:1)*(inp.brake>.3&&!c.glijd&&Math.abs(c.st)>.3?.72:1);
+  return stap(c,inp,dt,track,q)}
 function motor({n,S,s,l,v,A}){const t=A.currentTime,r=s.rpm,f=66+r*390;n.osc.forEach(([o,k])=>S(o.frequency,f*k*(1+.006*Math.sin(t*47))));S(n.lp.frequency,520+r*2600+s.gas*1200);S(n.eg.gain,l*(.06+s.gas*.1));for(const k of[n.tur2,n.zuig])S(k[1].gain,0);S(n.tur[0].frequency,1500+r*2600);S(n.tur[1].gain,l*(.02+s.gas*.05));S(n.wind[1].gain,l*Math.min(1,v/65)**2*.28)}
 function simulate(c,track,eind,skill){nieuw(c);const rec=[];let f=0,ml=0;while(c.i<eind&&c.t<900){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}}
 // ---- model ----

@@ -15,12 +15,16 @@ export const plas=i=>{const k=Math.floor(i/7),h=Math.abs(Math.sin(k*91.7+3.1)*43
 const STRAK={asphalt:[22,1],brick:[19,.96],yard:[17,.94],dirt:[14.5,.88],grass:[10.5,.7]};
 // alle auto's halen op de weg dezelfde topsnelheid; optrekken en grip verschillen wel per auto
 const VT=1.55;
+// gas geven: voor elke auto dezelfde versnelling (m/s2) bij dezelfde snelheid en ondergrond, ook voor de monstertruck. stuk = schade 0..1
+export function gasTrek(U,gas,surf,nat,stuk=0,schakelt=false){const top=(nat?NAT:SURF)[surf].top*1.07*(surf==='grass'?1:VT)*(1-.12*stuk),u=Math.max(U,0);return gas*22*(1.16-.2*Math.min(1,u/62))*STRAK[surf][1]*(nat?.88:1)*(U<0?1.6:1-Math.min(1,u/top)**1.7)*(schakelt?.7:1)-(U>top?Math.min(6,(U-top)*1.2):0)}
 const GEARS=[0,11,19,28,37,46,60];
 // de rood-witte rand is gewoon baan: tot hier houd je volle grip en snelheid (op de eigen banen tot het eind van de rand)
 export const curb=q=>q.p.E>q.W?q.p.E-q.W+.3:.95;
 export function newCar(track,i=4,v=0){const p=track.P[i];return{x:p.x,z:p.z,y:track.ground(p.x,p.z,i),vy:0,phi:p.h,yaw:p.h,v,slip:0,st:0,stV:0,i,drift:0,bug:0,bugT:0,hbWas:false,ground:true,gear:1,shift:0,rpm:.2,hit:0,land:0,surf:'asphalt',lat:0,air:0,t:0,roll:0,pitch:0,rollV:0,pitchV:0,gx:0,gz:0,acc:0,latA:0,dmg:0,nat:0,om:[v,v,v,v],gp:0,dl:0,ax:0,ay:0,slipV:0,glij:0,aqua:0,boost:0,spin:0,gw:0,rem:0,gasV:0,psst:0,klap:null,schuur:0,w:0}}
 // k: {steer,gas,brake,hand}; hit(x,z,r) levert een obstakel of null
 export function step(c,k,dt,track,hit){
+  // drift: hoe langer je hem vasthoudt, hoe harder je wegschiet als je hem rechtzet; geldt voor elke auto
+  if(c.strak){if(c.glijd)c.glijT=Math.min(1.6,(c.glijT||0)+dt);else{if(c.glijT>.35&&c.v>8)c.duw=.25+c.glijT*.35;c.glijT=0}if(c.duw>0){c.duw=Math.max(0,c.duw-dt);if(k.gas>.3&&c.ground&&c.v<88){c.v+=9*dt;c.boost=1}}}
   const spd=Math.abs(c.v),q=track.nearest(c.x,c.z,c.i);if(q){c.i=q.i;c.lat=q.lat;c.surf=Math.abs(q.lat)<q.W+curb(q)?q.p.kind:q.p.yd>.5&&Math.abs(q.lat)<20?'yard':q.p.nb>.5&&Math.abs(q.lat)>7.6&&Math.abs(q.lat)<10.6?'asphalt':'grass'}else c.surf='grass';if(c.surf==='grass')c.surf=track.weg(c.x,c.z,.3)||'grass';
   const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,hb=!!k.hand,brake=!c.strak&&hb&&gas>.3&&c.ground?0:+k.brake;/* simulatie: met gas en stuur erbij blokkeert de rem alleen de achterwielen */
   if(c.strak){const d=k.steer-c.st,m=dt*(k.steer*c.st<-.02||Math.abs(k.steer)<Math.abs(c.st)?11:7);c.st+=cl(d,-m,m);c.stV=0}else{const w0=k.steer*c.st<-.02?15:13.5-cl((spd-10)/30,0,1)*4;c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1)}
@@ -39,12 +43,12 @@ export function step(c,k,dt,track,hit){
   if(c.bugs&&c.ground){const v0=c.v,bT=c.bugD=(c.bugD||0)+dt,/* de duw gaat in de richting van de neus: die trekt je de bocht in en bouwt vaart op, harder naarmate je langer vasthoudt en meer stuurt. Grens 400 km/u en 150 graden draai per seconde; krap insturen telt zwaarder dan optrekken */sm=Math.abs(c.st),kr=(26+Math.min(24,bT*24))*sm,dn=wrap(c.yaw-c.phi),v=Math.max(0,v0+(.68*kr*Math.max(0,Math.cos(dn))*(1-Math.min(1,v0/111)**3)-(c.gx*Math.sin(c.phi)+c.gz*Math.cos(c.phi))*G*.8)*dt),ph=c.phi+c.bugs*Math.min(2.6,1.75*kr*Math.max(0,Math.sin(dn)*c.bugs)/Math.max(v0,8))*dt,yd=cl(wrap(ph+c.bugs*1.2-c.yaw),-9*dt,9*dt);gier=-yd;r=gier/dt;const d=c.yaw+yd-ph;U=v*Math.cos(d);R=v*Math.sin(d);a=-1;c.ax*=1-dt*5;c.ay+=(-c.bugs*7-c.ay)*Math.min(1,dt*6);c.latA=c.ay;c.dl=0;for(let i=0;i<4;i++)om[i]=v*.6;c.spin+=(.8-c.spin)*Math.min(1,dt*8);
   }else if(c.uitT>0&&c.ground&&!hb&&brake<.3){/* eruit: de neus klapt terug naar voren en je houdt je vaart */c.uitT-=dt;const v=c.v,d=wrap(d0),yd=-d*Math.min(1,dt*13);gier=-yd;r=0;U=v*Math.cos(d+yd);R=v*Math.sin(d+yd);if(Math.abs(d)<.06)c.uitT=0;for(let i=0;i<4;i++)om[i]=v;
   }else if(c.strak&&c.ground){
-    const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.surf==='grass'?1:VT)*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
+    const sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
     // drift: tik de rem (of de handrem) aan terwijl je instuurt; hij houdt zolang je blijft sturen en stopt als je het stuur recht zet
     if(!c.glijd&&U>13&&Math.abs(c.st)>.45&&(hb||brake>.3))c.glijd=Math.sign(c.st);if(c.glijd&&(U<8||c.st*c.glijd<.1&&!hb))c.glijd=0;
-    let ax=gas*(c.kracht?c.kracht:c.snel?22:c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
+    let ax=gasTrek(U,gas,c.surf,nat,stuk,c.shift>0);
     if(achter)ax=U>-9?-7*brake:0;else if(brake)ax-=Math.sign(U)*brake*Math.min(A*.95,17)*(c.glijd?.35:1);else if(!gas)ax-=cl(U,-1,1)*(1.6+Math.abs(U)*.03);
-    if(U>top)ax-=Math.min(6,(U-top)*1.2);if(c.surf==='grass')ax-=cl(U,-1,1)*S.drag*.5*Math.min(1,sp/12);if(hb&&!c.glijd)ax-=cl(U,-1,1)*6;
+    if(c.surf==='grass')ax-=cl(U,-1,1)*S.drag*.5*Math.min(1,sp/12);if(hb&&!c.glijd)ax-=cl(U,-1,1)*6;
     if(Math.abs(hf)>.4||gas||sp>2)ax+=hf;const zijMax=A;let Fy,doel;
     if(c.glijd){const bt=cl(c.st,-1,1)*(hb?.75:.52);Fy=zijMax*1.02*cl(be/.3,-1,1);doel=Fy/Math.max(sp,6)+(bt-be)*4.5;ax-=(1.2+3.2*Math.abs(be))*(c.glijVerlies||1)*Math.sign(U)}
     else{Fy=cl(-R*12,-zijMax,zijMax);const au=Math.abs(U);doel=c.st*Math.min(au/(7.5+au*.22),.95*zijMax/Math.max(au,1))*Math.sign(U||1)-(U>3?cl(be-c.st*.08,-1,1)*(Math.abs(be)>.12?3:0):0)}

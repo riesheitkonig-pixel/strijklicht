@@ -1,9 +1,9 @@
 import{curb}from'./physics.js';
 // Rijgedrag, geluid, stof en rook van de monstertruck. main.js haalt dit pas op als hij gekozen wordt.
 // De bak hangt op vier losse veren boven vier wielen die elk hun eigen stukje grond voelen: steigeren, duiken, overhellen, springen en nastuiteren volgen daaruit.
-import * as T from 'three'; import { bouwTruck, MAAT } from './truck.js'; import { plas } from './physics.js';
+import * as T from 'three'; import { bouwTruck, MAAT } from './truck.js'; import { plas, gasTrek } from './physics.js';
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), G = 9.81, r3 = x => Math.round(x * 1000) / 1000;
-const { SB, VA, AA, R: WR } = MAAT, LW = VA + AA, HZ = .8, SAG = .2, KV = G / 4 / SAG, DV = 2.5, IP = 2.5, IR = 1.25, IZ = 2.5, TOP = 34, GEARS = [0, 8, 17, 38], X = [VA, VA, -AA, -AA], Y = [-SB, SB, -SB, SB];// Y: rechts positief
+const { SB, VA, AA, R: WR } = MAAT, LW = VA + AA, HZ = .8, SAG = .2, KV = G / 4 / SAG, DV = 2.5, IP = 2.5, IR = 1.25, IZ = 2.5, TOP = 88, GEARS = [0, 17, 29, 43, 57, 71, 93], X = [VA, VA, -AA, -AA], Y = [-SB, SB, -SB, SB];// Y: rechts positief
 // per ondergrond: grip, rolweerstand, hobbels
 const GR = { asphalt: [1.15, .05, .1], brick: [1.12, .1, .4], yard: [1.08, .15, .35], dirt: [1.05, .22, .7], grass: [1.02, .35, 1] };
 const muVan = c => GR[c.surf][0] * (c.nat ? .74 : 1) * (1 - .55 * (c.aqua || 0)), stuurMax = v => Math.min(.55, LW * .9 * G / Math.max(v * v, 1) + .15);
@@ -17,12 +17,12 @@ export function step(c, k, dt, track, hit) {
   let sy = Math.sin(c.yaw), cy = Math.cos(c.yaw); const d0 = c.yaw - c.phi; let U = c.v * Math.cos(d0), R = c.v * Math.sin(d0), r = -c.w;
   // hoogte van de grond onder elk wiel, en hoe snel die verandert
   const g = X.map((x, i) => [-.45, 0, .45].reduce((t, e) => t + track.ground(c.x + sy * (x + e) - cy * Y[i], c.z + cy * (x + e) + sy * Y[i], c.i), 0) / 3), oud = c.g4 || g, gd = g.map((h, i) => cl((h - oud[i]) / dt, -3.5, 3.5)); c.g4 = g;
-  const n = 4, h = dt / n, achteruit = brake > .05 && !gas && U < .6, sprong = !c.ground, vyIn = c.vy; let spin = 0, AX = 0, AY = 0, raak = 0, gl = 0;
+  const v0 = c.v, n = 4, h = dt / n, achteruit = brake > .05 && !gas && U < .6, sprong = !c.ground, vyIn = c.vy; let spin = 0, AX = 0, AY = 0, raak = 0, gl = 0;
   for (let z = 0; z < n; z++) {
     const st = Math.sin(c.th), sr = Math.sin(c.ro), F = [0, 0, 0, 0]; let sF = 0, tp = 0, tr = 0; raak = 0;
     for (let i = 0; i < 4; i++) { const hc = c.y + X[i] * st - Y[i] * sr, u = g[i] - hc, ud = gd[i] - (c.vy + X[i] * c.thV - Y[i] * c.roV); c.cp[i] = u; if (u + SAG > 0) { const f = Math.max(0, KV * (u + SAG) + (u > .24 ? (u - .24) * 95 : 0) + DV * ud * (ud > 0 ? .8 : 1.15)); F[i] = Math.min(f, 24); raak++; } sF += F[i]; tp += F[i] * X[i]; tr -= F[i] * Y[i]; }
     // vraag van motor en rem, verdeeld naar gewicht; wat de banden niet kwijt kunnen wordt wielspin
-    const gem = Math.abs(U); let vraag = achteruit ? -4.6 * brake * cl((7 + U) / 2) : c.gp * (1 - .3 * stuk) * Math.min(11.5, 215 / Math.max(gem, 5)) * (c.shift > 0 ? .15 : 1) * cl((TOP * (c.surf === 'grass' ? .86 : 1) - U) / 3); if (!gas && !achteruit) vraag -= cl(U, -1, 1) * 1.1; const rem = achteruit ? 0 : c.rem * 9.2;
+    const gem = Math.abs(U); let vraag = achteruit ? -4.6 * brake * cl((7 + U) / 2) : c.gp * (1 - .3 * stuk) * Math.min(11.5, 215 / Math.max(gem, 5)) * (c.shift > 0 ? .15 : 1) * cl((TOP * (c.surf === 'grass' ? .37 : 1) - U) / 3); if (!gas && !achteruit) vraag -= cl(U, -1, 1) * 1.1; const rem = achteruit ? 0 : c.rem * 9.2;
     let FX = 0, FY = 0, TZ = 0; spin = 0;
     for (let i = 0; i < 4; i++) { const N = Math.min(F[i], 14), v = i < 2, a = v ? dl : da, cd = Math.cos(a), sd = Math.sin(a), wx = U - r * Y[i], wy = R + r * X[i], L = wx * cd + wy * sd, D = wy * cd - wx * sd, P = mu * N; if (P <= 0) continue;
       let fl = vraag * N / G - cl(L * 2, -1, 1) * rem * N / G, blok = 0; if (hb && !v) { fl = -cl(L * 2, -1, 1) * P * .75; blok = 1; }
@@ -38,12 +38,14 @@ export function step(c, k, dt, track, hit) {
   if (!gas && !achteruit && Math.hypot(U, R) < .25) U = R = r = 0; const diep = Math.max(...g) - .55 - c.y; if (diep > 0) { c.y += diep; c.vy = Math.max(c.vy, 0); }
   c.ground = raak > 0; if (sprong && c.ground) { if (c.air > .18) c.land = cl(-vyIn / 7); c.air = 0; } else if (!c.ground) c.air += dt; c.ax += (AX - c.ax) * Math.min(1, dt * 9); c.ay += (AY - c.ay) * Math.min(1, dt * 8); c.acc = AX; c.latA = c.ay; c.w = -r; c.spin += ((c.ground ? spin : gas * .8) - c.spin) * Math.min(1, dt * 8); c.gl += ((c.ground ? gl : 0) - c.gl) * Math.min(1, dt * 10); c.wh = g[0] - (c.y + VA * Math.sin(c.th)) < -SAG - .03 && c.cp[2] > -SAG ? c.wh + dt : 0;
   { const sp = Math.hypot(U, R); sy = Math.sin(c.yaw); cy = Math.cos(c.yaw); if (sp > .02) { const vx = sy * U - cy * R, vz = cy * U + sy * R, om = c.v < 0 ? U < .1 : U < -.45 * sp; c.v = om ? -sp : sp; c.phi = om ? Math.atan2(-vx, -vz) : Math.atan2(vx, vz); c.slip = wrap(c.yaw - c.phi); } else { c.v = 0; c.phi = c.yaw; c.slip = 0; } }
+  // gas op de weg: even hard als elke andere auto; de banden regelen de rest
+  if (c.ground && gas > .05 && brake < .05 && !hb && c.v > -.1 && c.surf !== 'grass' && Math.abs(c.slip) < .5) c.v = Math.max(0, v0) + (gasTrek(v0, gas, c.surf, !!c.nat, stuk, c.shift > 0) - G * .8 * ((g[0] + g[1]) - (g[2] + g[3])) / 2 / LW) * dt;
   c.x += Math.sin(c.phi) * c.v * dt; c.z += Math.cos(c.phi) * c.v * dt;
   const BR = 1.25; for (const e of [0, 1.45, -1.45]) { const hx = c.x + Math.sin(c.yaw) * e, hz = c.z + Math.cos(c.yaw) * e, o = hit && hit(hx, hz, BR);
   if (o) { let nx = hx - o.x, nz = hz - o.z; const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d; const push = BR + o.r - d; if (push > 0) { c.x += nx * push; c.z += nz * push; } let Vx = Math.sin(c.phi) * c.v, Vz = Math.cos(c.phi) * c.v; const vn = Vx * nx + Vz * nz;
     if (vn < 0) { const ve = 1 + .3 * cl((-vn - 1.5) / 3), dr = cl((Math.abs(c.v) - 1.5) / 5) * cl((-vn - .4) / 1.5); Vx -= nx * vn * ve; Vz -= nz * vn * ve; const sg = c.v < 0 ? -1 : 1, ph = Math.atan2(Vx * sg, Vz * sg), a = wrap(ph - c.phi); const ka = Math.abs(a) > 1.2 ? 0 : dr; c.yaw += cl(a, -.5, .5) * .25 * ka; c.w = c.w * (1 - .4 * dr) + cl(a, -.6, .6) * ka; c.phi = Math.hypot(Vx, Vz) > .4 ? ph : c.yaw; c.v = Math.max(0, Math.hypot(Vx, Vz) + vn * .2) * sg; c.hit = Math.max(c.hit, cl(-vn / 16)); c.schuur = Math.min(1, Math.hypot(Vx, Vz) / 25); c.thV += vn * .05;
       if (vn < -1.3) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), K = cl((-vn - 1.3) / 19); c.klap = { k: K, r: o.r, lx: -(nx * fz - nz * fx) * 1.1, lz: -(nx * fx + nz * fz) * 2.5 }; c.dmg = Math.min(1, c.dmg + .004 + .08 * K ** 1.25); } } } }
-  const sp = Math.abs(c.v); if (c.v < -.5 && !gas) c.gear = -1; else { if (c.gear < 1) c.gear = 1; if (c.shift <= 0) { if (c.gear < 3 && sp > GEARS[c.gear] * .97 && gas) { c.gear++; c.shift = .22; } else if (c.gear > 1 && sp < GEARS[c.gear - 1] * .62) { c.gear--; c.shift = .1; } } }
+  const sp = Math.abs(c.v); if (c.v < -.5 && !gas) c.gear = -1; else { if (c.gear < 1) c.gear = 1; if (c.shift <= 0) { if (c.gear < 6 && sp > GEARS[c.gear] * .97 && gas) { c.gear++; c.shift = .13; } else if (c.gear > 1 && sp < GEARS[c.gear - 1] * .62) { c.gear--; c.shift = .1; } } }
   const want = cl(sp / GEARS[Math.max(1, c.gear)] + (sp < 4 ? gas * .4 : 0) + c.spin * .25 + (c.ground ? 0 : gas * .4), .13, 1); c.rpm += (want - c.rpm) * Math.min(1, dt * 11); c.om.fill(c.v); c.roll = c.ro; c.pitch = c.th; c.t += dt;
 }
 // eerste 17 waarden als snap() van de auto; 17 glijden, 18-21 stand van de wielen, 22 gas, 23 achterwielen
@@ -51,7 +53,7 @@ export const snap = c => [r3(c.x), r3(c.y), r3(c.z), r3(c.yaw), r3(c.v), r3(c.st
 export function pilot(c, track, skill = 1) {
   const v = Math.max(0, c.v), g = muVan(c) * G * .8, P = track.P, at = i => P[Math.min(track.N - 1, i)], p = at(c.i + 1), L = 6 + v * 1.1, eh = -wrap(c.phi - p.h) + (c.w || 0) * .2, ff = at(c.i + 1 + Math.round(v * .36 / 2)); let brake = 0;
   for (let j = 1; j < 60; j++) { const q = at(c.i + j), gq = GR[q.kind][0] * (c.nat ? .74 : 1) * G * .8, vm = Math.sqrt(gq * .72 * skill / Math.max(Math.abs(q.c), .002)), x = v - Math.sqrt(vm * vm + 2 * gq * .45 * Math.max(0, j - 2) * 2); if (x > 0) brake = Math.max(brake, cl(.25 + x * .4)); }
-  const kr = ff.c - 2 * eh / L - cl(c.lat, -4, 4) * .6 / (L * L), st = cl(kr * LW * (1 + v * v * .0012) / (1 + .55 * cl(1.15 - v / 26)) / stuurMax(v), -1, 1); return { gas: brake ? 0 : (1 - .4 * Math.abs(st)) * cl((24 - v) / 3), brake, hand: false, steer: st };
+  const kr = ff.c - 2 * eh / L - cl(c.lat, -4, 4) * .6 / (L * L), st = cl(kr * LW * (1 + v * v * .0012) / (1 + .55 * cl(1.15 - v / 26)) / stuurMax(v), -1, 1); return { gas: brake ? 0 : (1 - .4 * Math.abs(st)) * cl((62 - v) / 3), brake, hand: false, steer: st };
 }
 export function simulate(c, track, eind, skill) { nieuw(c); const rec = []; let f = 0, ml = 0; while (c.i < eind && c.t < 900) { step(c, pilot(c, track, skill), 1 / 120, track, null); ml = Math.max(ml, Math.abs(c.lat)); if (f++ % 6 === 0) rec.push(snap(c)); } return { time: c.t, rec, maxLat: ml, end: c.i }; }
 
