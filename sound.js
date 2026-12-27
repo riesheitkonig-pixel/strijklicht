@@ -1,9 +1,11 @@
 // Alle geluiden worden live gemaakt; er zijn geen opnames nodig.
 import{maakMuziek}from'./muziek.js';import{rammel,klap as maakKlap}from'./klap.js';
-let meet=null;const LUID={};let A,m,pb,mz,n={},on=true,vol=70;const level=()=>on?.86*(vol/100)**1.6:0;const zet=k=>{if(m)for(const q of[m,pb,mz]){q.gain.cancelScheduledValues(A.currentTime);q.gain.setTargetAtTime(level(),A.currentTime,k)}};export function setVolume(v){vol=v;zet(.03)}export const isOn=()=>on;export function toggle(){on=!on;zet(.05);return on}
+let meet=null;const LUID={};let A,m,pb,mz,ab,abM,n={},on=true,vol=70;const level=()=>on?.86*(vol/100)**1.6:0;const zet=k=>{if(m)for(const q of[m,pb,mz,ab]){q.gain.cancelScheduledValues(A.currentTime);q.gain.setTargetAtTime(level(),A.currentTime,k)}};export function setVolume(v){vol=v;zet(.03)}export const isOn=()=>on;export function toggle(){on=!on;zet(.05);return on}
 export function start(){if(A){A.resume();return}try{A=new AudioContext}catch{return}m=A.createGain();m.gain.value=level();const c=A.createDynamicsCompressor();m.connect(c).connect(A.destination);meet=A.createAnalyser();meet.fftSize=8192;c.connect(meet);
  // het publiek heeft een eigen kanaal, zodat motor en wind het niet wegdrukken
  pb=A.createGain();pb.gain.value=level();const c2=A.createDynamicsCompressor();c2.threshold.value=-10;c2.ratio.value=9;c2.attack.value=.002;c2.release.value=.15;pb.connect(c2).connect(A.destination);mz=A.createGain();mz.gain.value=level();const c3=A.createDynamicsCompressor();c3.threshold.value=-5;c3.knee.value=4;c3.ratio.value=14;c3.attack.value=.003;mz.connect(c3).connect(A.destination);
+ // de bijrijder heeft een eigen kanaal, zodat motor en publiek zijn stem niet wegdrukken
+ ab=A.createGain();ab.gain.value=level();const c4=A.createDynamicsCompressor();c4.threshold.value=-5;c4.knee.value=3;c4.ratio.value=14;c4.attack.value=.002;c4.release.value=.12;ab.connect(c4).connect(A.destination);abM=A.createAnalyser();abM.fftSize=8192;c4.connect(abM);
  const lp=A.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;const ws=A.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(x*2.6)}ws.curve=cv;const eg=A.createGain();eg.gain.value=0;lp.connect(ws).connect(eg).connect(m);
  n.osc=[[.5,'sawtooth',.4],[1,'sawtooth',.34],[1.5,'square',.1],[2,'triangle',.2],[3.01,'sawtooth',.05]].map(([k,t,v])=>{const o=A.createOscillator(),g=A.createGain();o.type=t;g.gain.value=v;o.connect(g).connect(lp);o.start();return[o,k]});n.lp=lp;n.eg=eg;
  const b=A.createBuffer(1,A.sampleRate*3,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buf=b;
@@ -83,7 +85,14 @@ let arneL=null;async function laadArne(){try{const r=await fetch(new URL('./asse
 // vooraf laden zodra hij instapt, anders is zijn eerste zin stil
 export function arneLaad(){if(A)return arneL||=laadArne()}
 // hij zit naast je: hij gaat voor op wie er langs de weg roept
-export function arne(zin){if(!A)return 0;arneLaad();const k='arne:'+zin;if(ST[k]&&on){try{nu?.stop()}catch{}bezig=0}return ST[k]&&roep(k,1,.4,.25,0)?ST[k].duration:0}
+export function arne(zin){if(!A)return 0;arneLaad();const k='arne:'+zin;if(!ST[k]||!on||vol<1)return 0;try{nu?.stop()}catch{}
+ const t=A.currentTime,L=level(),s=nu=A.createBufferSource(),g=A.createGain(),laag=A.createBiquadFilter(),helder=A.createBiquadFilter(),druk=A.createDynamicsCompressor(),p=A.createStereoPanner(),uit=[p];
+ // vlak naast je: volle borst, heldere mond, gelijkmatig hard, en meteen de weerkaatsing van ruit en dak; ruim boven de motor
+ s.buffer=ST[k];g.gain.value=Math.min(14,Math.min(.225,2.3*Math.max(spelLuid(),.10*L))/(LUID[k]*Math.max(L,.001)));laag.type='lowshelf';laag.frequency.value=190;laag.gain.value=4.5;helder.type='peaking';helder.frequency.value=2900;helder.Q.value=.8;helder.gain.value=3;druk.threshold.value=-22;druk.ratio.value=2.5;druk.attack.value=.004;druk.release.value=.14;p.pan.value=.36;
+ s.connect(laag).connect(helder).connect(druk).connect(g).connect(p).connect(ab);
+ for(const[d,v,q]of[[.0032,.20,.75],[.0061,.15,-.7],[.0097,.10,.1]]){const w=A.createDelay(.05),f=A.createBiquadFilter(),h=A.createGain(),r=A.createStereoPanner();w.delayTime.value=d;f.type='lowpass';f.frequency.value=3600;h.gain.value=v;r.pan.value=q;g.connect(w).connect(f).connect(h).connect(r).connect(ab);uit.push(r)}
+ const D=s.buffer.duration;for(const q of[m,pb]){q.gain.cancelScheduledValues(t);q.gain.setTargetAtTime(L*.42,t,.05);q.gain.setTargetAtTime(L,t+D,.2)}bezig=t+D+.25;s.start();s.onended=()=>{for(const q of uit)q.disconnect();if(nu===s)nu=null};return D}
+export const arneMeet=()=>{const d=new Float32Array(abM.fftSize);abM.getFloatTimeDomainData(d);let e=0,top=0;for(const x of d){e+=x*x;top=Math.max(top,Math.abs(x))}return[Math.sqrt(e/d.length),top,spelLuid()]};
 export const stemmenKlaar=()=>Object.keys(ST).length;export const eigenStemmen=()=>EIGEN.size;export const isEigen=t=>(VARI[t]||[]).some(k=>ST[k]);
 export function stil(){try{nu?.stop()}catch{}self.speechSynthesis?.cancel();nu=null;bezig=0;crowd(0);update({v:0,rpm:.1,gas:0},'asphalt',false)}
 // Geroezemoes en gejuich, sterker naarmate er meer mensen dichtbij staan.
