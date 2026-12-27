@@ -31,7 +31,7 @@ function verweer(g,x,y,w,h,r,k=1){// stof, regenstrepen en wat groene aanslag on
   const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'rgba(64,72,38,.10)');q.addColorStop(.12,'rgba(64,72,38,0)');q.addColorStop(.72,'rgba(64,60,38,0)');q.addColorStop(1,'rgba(64,66,34,.24)');g.fillStyle=q;g.fillRect(x,y,w,h);g.restore()}
 const vakUV=(x,y,w,h,bw,bh)=>q=>[(x+w/2+q[0]/bw*w)/S,1-(y+h/2-q[1]/bh*h)/S];
 export{plaat,paal,profiel,recht,rond,drie,ruit,verweer,LETTER};
-export function maakBorden(T){const[c,g]=canvas(S),r=rng(8081);g.fillStyle='#8a8a86';g.fillRect(0,0,S,S);
+export function maakBorden(T,straten=STRATEN){const[c,g]=canvas(S),r=rng(8081);g.fillStyle='#8a8a86';g.fillRect(0,0,S,S);
   const cel=(n,f)=>{g.save();g.translate((n&3)*512+256,(n>>2)*512+256);g.beginPath();g.rect(-256,-256,512,512);g.clip();f();g.restore()},schijf=(k,R)=>{g.fillStyle=k;g.beginPath();g.arc(0,0,R,0,7);g.fill()},blok=(k,w,h,R)=>{g.fillStyle=k;g.beginPath();g.roundRect(-w/2,-h/2,w,h,R);g.fill()};
   // tekst op maat: letterhoogte z, hooguit w breed
   const tekst=(s,x,y,z,w,k=WIT,dik=600)=>{g.fillStyle=k;g.textAlign='center';g.textBaseline='alphabetic';g.font=`${dik} ${z}px ${LETTER}`;const m=g.measureText(s),kr=Math.min(1,w/m.width),hh=m.actualBoundingBoxAscent;g.save();g.translate(x,y+hh/2);g.scale(kr,1);g.fillText(s,0,0);g.restore()};
@@ -42,7 +42,7 @@ export function maakBorden(T){const[c,g]=canvas(S),r=rng(8081);g.fillStyle='#8a8
   cel(5,()=>{g.fillStyle=ROOD;g.fillRect(-256,-256,512,512);g.fillStyle=WIT;g.beginPath();for(const q of drie(1,.02))g.lineTo(q[0]*330,-q[1]*330);g.fill()});// B6
   // hectometerbordjes: weg boven, kilometerstand eronder
   for(let k=0;k<8;k++){const x=1024+(k&3)*256,y=512+(k>>2)*256;g.save();g.translate(x+128,y+128);g.fillStyle='#0c6a3e';g.fillRect(-128,-128,256,256);g.strokeStyle=WIT;g.lineWidth=5;g.beginPath();g.roundRect(-118,-118,236,236,14);g.stroke();blok('#f0b400',0,0,0);g.fillStyle='#f0b400';g.beginPath();g.roundRect(-84,-98,168,78,8);g.fill();tekst('N314',0,-59,62,148,'#131313');tekst((8.2+k*.2).toFixed(1).replace('.',','),0,44,104,196);g.restore()}
-  STRATEN.forEach((s,n)=>{const y=1024+n*128;g.fillStyle=BL;g.fillRect(0,y,1024,128);g.strokeStyle=WIT;g.lineWidth=6;g.beginPath();g.roundRect(10,y+10,1004,108,12);g.stroke();tekst(s,512,y+64,92,900)});
+  straten.forEach((s,n)=>{const y=1024+n*128;g.fillStyle=BL;g.fillRect(0,y,1024,128);g.strokeStyle=WIT;g.lineWidth=6;g.beginPath();g.roundRect(10,y+10,1004,108,12);g.stroke();tekst(s,512,y+64,92,900)});
   g.save();g.translate(1216,1856);g.beginPath();g.rect(-192,-192,384,384);g.clip();g.scale(.75,.75);g.fillStyle=ROOD;g.fillRect(-256,-256,512,512);schijf(WIT,196);tekst('50',0,2,276,318,'#131313',700);g.restore();// bebouwde kom
   WIJS.forEach(([s,d],n)=>{const y=1024+n*160,m=1536;g.fillStyle=BL;g.fillRect(1024,y,1024,160);const L=pijl(6.4,1,d);g.strokeStyle=WIT;g.lineWidth=7;g.lineJoin='round';g.beginPath();for(const q of L)g.lineTo(m+q[0]*160*.977,y+80-q[1]*160*.88);g.closePath();g.stroke();tekst(s,m-d*40,y+80,104,720);
     g.save();g.translate(m+d*396,y+80);g.scale(d,1);g.lineWidth=15;g.lineCap='butt';g.lineJoin='miter';g.strokeStyle=WIT;g.beginPath();g.moveTo(-52,0);g.lineTo(36,0);g.moveTo(2,-38);g.lineTo(42,0);g.lineTo(2,38);g.stroke();g.restore()});

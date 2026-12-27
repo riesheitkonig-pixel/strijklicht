@@ -14,7 +14,7 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
   const GAL=[.5,.52,.52],HOUT=[.36,.25,.15];
 
   // ---- borden (borden.js): f kijkt met de bestuurder mee, het bord kijkt terug; elke paal staat net iets anders ----
-  const BD=maakBorden(T);{const b0=BD.bord;BD.bord=(f,...q)=>{const k=boek([f.m,f.s,f.k]);b0(f,...q);k([[f.x,f.z]])}}const breed=STRATEN,scheef=f=>F(f.x,f.z,f.h+Math.sin(f.x*7.3+f.z*3.1)*.045),bord=(f,h,L)=>{BD.bord(scheef(f),h,L);vast(f,0,0,.12)};
+  const BD=maakBorden(T,map.eigen?.straten);{const b0=BD.bord;BD.bord=(f,...q)=>{const k=boek([f.m,f.s,f.k]);b0(f,...q);k([[f.x,f.z]])}}const breed=map.eigen?.straten||STRATEN,scheef=f=>F(f.x,f.z,f.h+Math.sin(f.x*7.3+f.z*3.1)*.045),bord=(f,h,L)=>{BD.bord(scheef(f),h,L);vast(f,0,0,.12)};
   const[n0,n1]=map.provinciaal||[0,0],xb=map.kruisBeek||n1,kom=i=>!!map.dorp&&(i>map.dorp[0]&&i<map.dorp[1]||P[i].kp);// xb = kruising met de Beekstraat, kom = bebouwde kom
   if(map.dorp){const[a,b]=map.dorp;bord(op(a,5.7),2.9,[['straat',1.9,7],['50',.7]]);bord(op(b,6.4),2.7,[['80',.8]])}
   if(n1){// ---- de N314 ----
@@ -46,12 +46,12 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
         const m=R[s][0];sh=R[s][1];for(let u=-5;u<5;u+=1)quad(q,u,u+1,m-1.15,m+1.15,ROOD);for(const e of[-1,1])for(let u=-5;u<5;u+=1)quad(q,u,u+.5,m+e*1.4-.25,m+e*1.4+.25,WIT);for(const e of[-1,1])for(let u=-2.8;u<2.9;u+=.95)verf.poly([q(u-.27,m+e*2.05),q(u+.27,m+e*2.05),q(u,m+e*2.65)],[[0,0],[1,0],[0,1]],WIT)}}
     const vm=new T.Mesh(plat(verf.geo(T)),new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));{const a=vm.geometry.attributes.normal;for(let k=0;k<a.count;k++)a.setXYZ(k,0,1,0)}vm.receiveShadow=true;vm.renderOrder=3;out.push(vm)}
   // plateaus: rood asfalt en witte drempelstrepen, gemeten op de luchtfoto (px van 80 m op 700)
-  if(!map.dorp){const k=.1143,vf=new B,pt=(i,x,y,u=.08)=>{const X=P[i].x+(x-350)*k,Z=P[i].z+(y-350)*k;return[X,H(X,Z)+u,Z]},Q=(L,c)=>vf.poly(L,L.map(()=>[0,0]),c);
+  if(!map.dorp&&!map.eigen){const k=.1143,vf=new B,pt=(i,x,y,u=.08)=>{const X=P[i].x+(x-350)*k,Z=P[i].z+(y-350)*k;return[X,H(X,Z)+u,Z]},Q=(L,c)=>vf.poly(L,L.map(()=>[0,0]),c);
     const R=[[320,300],[345,278],[395,335],[470,405],[448,425],[400,420],[375,425],[352,442],[322,420],[341,385],[338,345]],m=[368,370];for(let n=0;n<R.length;n++){const a=R[n],b=R[(n+1)%R.length];for(let j=0;j<6;j++){const f=t=>[mix(m[0],a[0],t),mix(m[1],a[1],t)],g=t=>[mix(m[0],b[0],t),mix(m[1],b[1],t)];Q([pt(2694,...f(j/6)),pt(2694,...g(j/6)),pt(2694,...g((j+1)/6)),pt(2694,...f((j+1)/6))],[.235,.17,.15])}}
     for(const[i,x0,y0,x1,y1]of[[2009,222,378,247,342],[2009,353,446,377,410],[2009,333,308,366,318],[2694,318,300,344,277],[2694,322,421,353,440],[2694,447,425,469,404]]){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;for(let s=2;s<l-1;s+=6.5){const a=[x0+dx*s/l,y0+dy*s/l],b=[x0+dx*(s+3)/l,y0+dy*(s+3)/l],e=9;Q([pt(i,a[0]-nx*e,a[1]-ny*e,.1),pt(i,b[0]-nx*e,b[1]-ny*e,.1),pt(i,b[0]+nx*e,b[1]+ny*e,.1),pt(i,a[0]+nx*e,a[1]+ny*e,.1)],[.62,.61,.57])}}
     const q=new T.Mesh(plat(vf.geo(T)),new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})),a=q.geometry.attributes.normal;for(let n=0;n<a.count;n++)a.setXYZ(n,0,1,0);q.receiveShadow=true;q.renderOrder=3;out.push(q)}
   // straatnamen en 60-borden waar de route een andere weg oploopt
-  map.zones.forEach((z,k)=>{const n=breed.indexOf(z.n);if(!k||n<0||z.i<100||z.i>fin-30)return;const i=z.i+9,l=P[i].W+2.1,[x,zz]=off(i,l);if(!blocked(x,zz)&&!P[i].nw)bord(F(x,zz,P[i].h),2.5,[...(BM?[]:[['60',.62]]),['straat',1.25,n]])});
+  map.zones.forEach((z,k)=>{const n=breed.indexOf(z.n);if(!k||n<0||z.i<100||z.i>fin-30)return;const i=z.i+9,l=P[i].W+2.1,[x,zz]=off(i,l);if(!blocked(x,zz)&&!P[i].nw)bord(F(x,zz,P[i].h),2.5,[...(BM||map.eigen&&z.k==='brick'?[]:[['60',.62]]),['straat',1.25,n]])});
   // nutskastjes en putdeksels
   for(const[x,z]of map.punt?.kast||[]){const f=F(x,z,P[track.nearest(x,z).i].h);doos(f,0,0,-.1,.95,.38,1.25,[.17,.24,.18]);doos(f,0,0,1.15,1,.43,.05,[.2,.28,.21]);solid(x,z,.5)}
 
@@ -86,7 +86,7 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
   const tuin=['auto','trampoline','picknick','schommel','bloembak','hout','auto','auto'],boer=['balen','trekker','aanhanger','tank','hout','auto','kuil','balen','trekker'];let vt='';
   if(map.erven)out.erven=legSpul(T,map.erven,{F,doos,buis,vast,wiel,S,wagens,clear,track,H,solid,map});else for(const[x,z,h,b]of map.plek||[]){if(track.dig(x,z)>.02||!clear(x,z,4.4))continue;const L=b||r()<.3?boer:tuin;let t=L[r()*L.length|0];if(t===vt)t=L[r()*L.length|0];const R={kuil:6,balen:2.6,auto:2.3,trekker:2.6}[t]||0;if(R&&(!clear(x,z,R+3)||map.buildings.some(g=>g.some(p=>Math.hypot(p[0]-x,p[1]-z)<R+1))))t=b?'tank':'bloembak';vt=t;S[t](F(x,z,h+(r()<.5?0:Math.PI)+(r()-.5)*.25))}
 
-  out.tel=bouwDetails(T,{track,hit,clear,blocked,akker,stro,forest,start,fin,F,off,buis,doos,bol,vast,vlak,S,out,plat,BM});if(BM)Object.assign(out.tel,{berm:bouwBermspul(T,BM,{soort,track,H,F,off,clear,blocked,doos,buis,vast,plat,out})});
+  out.tel=bouwDetails(T,{track,hit,clear,blocked,akker,stro,forest,start,fin,F,off,buis,doos,bol,vast,vlak,S,out,plat,BM,eigen:map.eigen});if(BM)Object.assign(out.tel,{berm:bouwBermspul(T,BM,{soort,track,H,F,off,clear,blocked,doos,buis,vast,plat,out})});
 
   // ---- samenvoegen ----
   const std=o=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72,envMapIntensity:.85,...o}),mv=vuil(T,std(),.8),mg=std({roughness:.08,metalness:.1,envMapIntensity:1.5});

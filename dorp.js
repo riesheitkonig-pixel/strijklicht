@@ -5,7 +5,7 @@ const VAK=400;
 // Dollemansstraat: buiten de luchtfoto zijn de akkers verzonnen, daar laten we de losse huizen weg (Toldijk ongewijzigd)
 const FOTO={2:[-670,-1545,1685,1908]};
 // route = 1 (Toldijk) of 2 (Dollemansstraat): panden die daar al uitgebreid getekend zijn, slaan we over
-export async function laadDorp(route){try{const r=await fetch(new URL('./assets/dorp.json',import.meta.url).href);if(!r.ok)return[];const{h}=await r.json(),o=[];for(let i=0;i<h.length;i+=8){if(h[i+7]&3&route)continue;const f=FOTO[route],hx=h[i]/10,hz=h[i+1]/10;if(f&&(hx<f[0]+12||hz<f[1]+12||hx>f[2]-12||hz>f[3]-12))continue;o.push({x:h[i]/10,z:h[i+1]/10,a:h[i+2]/100,L:h[i+3]/10,w:h[i+4]/10,goot:h[i+5]/10,nok:h[i+6]/10,jaar:1900+(h[i+7]>>2)*10})}return o}catch{return[]}}
+export async function laadDorp(route,eigen){try{const r=await fetch(new URL('./assets/'+(eigen||'dorp.json'),import.meta.url).href);if(!r.ok)return[];const{h}=await r.json(),o=[];for(let i=0;i<h.length;i+=8){if(h[i+7]&3&route)continue;const f=!eigen&&FOTO[route],hx=h[i]/10,hz=h[i+1]/10;if(f&&(hx<f[0]+12||hz<f[1]+12||hx>f[2]-12||hz>f[3]-12))continue;o.push({x:h[i]/10,z:h[i+1]/10,a:h[i+2]/100,L:h[i+3]/10,w:h[i+4]/10,goot:h[i+5]/10,nok:h[i+6]/10,jaar:1900+(h[i+7]>>2)*10})}return o}catch{return[]}}
 export const inBlok=(b,x,z,m=0)=>{const c=Math.cos(b.a),s=Math.sin(b.a),u=(x-b.x)*c+(z-b.z)*s,v=-(x-b.x)*s+(z-b.z)*c;return Math.abs(u)<b.L/2+m&&Math.abs(v)<b.w/2+m};
 export async function buildDorp(T,huizen,H,rand,delen){const bak=new Map,r=rng(606),out=[],sch={p:[],a:[],i:[]};if(!huizen.length)return out;
   const[wa,wb,wc,wd]=celUV(CEL.wit),WU=[(wa+wc)/2,mix(wb,wd,.75)],DET=8,UV=(c,sp)=>{let[a,b,d,e]=celUV(c);if(sp)[a,d]=[d,a];return[[a,b],[d,b],[d,e],[a,e]]};
