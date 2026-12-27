@@ -1,7 +1,7 @@
 // Het Hondenveld: glooiend grasland met bomen, schansen en tientallen borden met Max. Zelfde interface als world.js.
 import * as T from 'three';import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
 import{groundArrays,floraAtlases,rng,mix,cl,sm}from'./world-tex.js';import{B}from'./world-build.js';import{under}from'./world-flora.js';import{leafMaterial}from'./world-mat.js';import{maakBomen,schorsMaten,verMateriaal,tekenVer}from'./bomen.js';
-import{zwerm}from'./zwerm.js';import{maakWagens,KLEUREN}from'./wagens.js';import{maakMat,naambord}from'./steenoven-mat.js';import{buildEvent}from'./world-build.js';import{zetBorden}from'./max.js';import{maakMaxen,laadMax,poten}from'./max-beeld.js';
+import{zwerm}from'./zwerm.js';import{maakWagens,KLEUREN}from'./wagens.js';import{maakMat,naambord}from'./steenoven-mat.js';import{buildEvent}from'./world-build.js';import{zetBorden}from'./max.js';import{maakMaxen,maakDrollen,laadMax,poten}from'./max-beeld.js';
 const WIT=[1,1,1],DK=[.16,.15,.14],ROOD=[.42,.1,.06],OKER=[.62,.38,.1],KREEM=[.74,.7,.6],GROEN=[.13,.2,.14],STAAL=[.3,.32,.32],HT=[.52,.4,.29],HD=[.34,.26,.19],ST=[1.12,.8,.66],PAN=[.62,.3,.2],PI=Math.PI;
 export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
   const{P,N,start,fin,kruin}=track,root=new T.Group;root.name='hondenveld';scene.add(root);const t0=performance.now(),pauze=()=>new Promise(r=>setTimeout(r)),tijd={};let tl=t0;const lap=n=>{const t=performance.now();tijd[n]=Math.round(t-tl);tl=t};
@@ -47,9 +47,10 @@ export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
   const maxen=[],bezet=[];{const nieuw=maakMaxen(MAX),zetMax=(...a)=>{const m=nieuw(...a);root.add(m.g);maxen.push(m)};
     // kolos: op het rechtste stuk, ver van de schansen; je rijdt onder zijn buik door
     let bi=0,bw=1e9;for(let i=60;i<fin-60;i++){const w=track.lippen.reduce((q,l)=>Math.max(q,i>l-45&&i<l+75?9:0),0)+Array.from({length:41},(_,k)=>Math.abs(P[i-20+k].c)).reduce((a,b)=>a+b)+Math.abs(i-N*.45)*.0004;if(w<bw){bw=w;bi=i}}
-    {const p=P[bi],s=12,h=p.h+PI,f=F(p.x,p.z,h),V=poten(true).map(([a,b])=>f.p(b*s,a*s,0));zetMax(p.x,Math.min(...V.map(q=>H(q[0],q[2])))-.3,p.z,h,s,true);for(const q of V)zet({x:q[0],z:q[2],r:4.1,hoog:16},5.3);bezet.push([p.x,p.z,34])}
+    {const p=P[bi],s=20,h=p.h+PI,f=F(p.x,p.z,h),V=poten(true).map(([a,b])=>f.p(b*s,a*s,0));zetMax(p.x,Math.min(...V.map(q=>H(q[0],q[2])))-.3,p.z,h,s,true);for(const q of V)zet({x:q[0],z:q[2],r:6.8,hoog:26},8);bezet.push([p.x,p.z,56])}
     // zittende beelden buiten de bochten en na de sprongen
-    const plek=[...track.noten.map(q=>[q.i+8,-q.s]),...track.lippen.map((l,k)=>[Math.round(l)+34,k&1?1:-1])].sort((a,b)=>a[0]-b[0]);let laatst=-60;plek.forEach(([i,m],k)=>{i=Math.min(fin-4,i);if(i-laatst<34||Math.abs(i-bi)<30)return;const s=[1.7,2.3,1.9,2.6][k&3];for(const kant of[m,-m]){const[x,z]=off(i,kant*(P[i].W+5+s*4));if(!vrij(x,z,s*4+2)||hit(x,z,2))continue;const h=P[i].h+PI-kant*.75,f=F(x,z,h),V=poten(false).map(([a,b])=>f.p(b*s,a*s,0));zetMax(x,Math.min(...V.map(q=>H(q[0],q[2])))-.1,z,h,s);zet({x,z,s:Math.sin(h),c:Math.cos(h),lx:s*2,lz:s*.95,hoog:s*4.2},s*2.3+1.2);bezet.push([x,z,s*3.6]);laatst=i;return}})}lap('maxen');
+    const plek=[...track.noten.map(q=>[q.i+8,-q.s]),...track.lippen.map((l,k)=>[Math.round(l)+34,k&1?1:-1])].sort((a,b)=>a[0]-b[0]);let laatst=-60;plek.forEach(([i,m],k)=>{i=Math.min(fin-4,i);if(i-laatst<34||Math.abs(i-bi)<44)return;/* zo groot als er past */for(const s of[[3.4,4.6,3.8,5.2][k&3],3,2.2])for(const kant of[m,-m]){const[x,z]=off(i,kant*(P[i].W+5+s*4));if(!vrij(x,z,s*4+2)||hit(x,z,2))continue;const h=P[i].h+PI-kant*.75,f=F(x,z,h),V=poten(false).map(([a,b])=>f.p(b*s,a*s,0));zetMax(x,Math.min(...V.map(q=>H(q[0],q[2])))-.1,z,h,s);zet({x,z,s:Math.sin(h),c:Math.cos(h),lx:s*2,lz:s*.95,hoog:s*4.2},s*2.3+1.2);bezet.push([x,z,s*3.6]);laatst=i;return}})}lap('maxen');
+  const drol=maakDrollen(T,maxen,H);root.add(drol.mesh);
   const vrijB=(x,z,r)=>vrij(x,z,r)&&!bezet.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r*.5);
   // ---- borden met Max ----
   zetBorden(T,{track,off,H,F,balk,vrij:vrijB,mesh,B,DK});lap('borden');
@@ -82,6 +83,6 @@ export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
   for(const[k,b]of Object.entries(bk))if(b.i.length)mesh(b.geo(T),M[k],{naam:k});
   const publiek=[];for(const[i,l,n,b]of[[14,14,14,12],[Math.round(track.grens[2]),-14,14,14],[Math.round(track.lippen[5]+12),14,24,18],[Math.round(track.lippen[8]+14),-14,20,18],[fin-8,14,24,16],[fin-6,-14,24,16]])for(let k=0;k<n;k++){const j=cl(Math.round(i+(rs()-.5)*b),0,N-1);publiek.push(off(j,l+(rs()-.5)*2.4))}
   let Q=2,lx=1e9,lz=1e9,boven=false;function quality(q){Q=q;for(const I of kruid)I.count=Math.ceil(I.userData.n*[.35,.65,1][q]);for(const I of bl[2])I.castShadow=q>0;lx=1e9}
-  function update(t,cam){M.U.uTijd.value=uTime.value=t%3600;uCam.value.copy(cam);for(const m of maxen)m.kijk(t,cam);if(Math.hypot(cam.x-lx,cam.z-lz)>9){lx=cam.x;lz=cam.z;for(const z of zwm)z.ververs(cam,boven?4:1);bos(cam.x,cam.z)}}
+  function update(t,cam){M.U.uTijd.value=uTime.value=t%3600;uCam.value.copy(cam);for(const m of maxen)m.kijk(t,cam);drol.update(t,cam);if(Math.hypot(cam.x-lx,cam.z-lz)>9){lx=cam.x;lz=cam.z;for(const z of zwm)z.ververs(cam,boven?4:1);bos(cam.x,cam.z)}}
   tijd.totaal=Math.round(performance.now()-t0);onProgress(1,'Max is er klaar voor');
   return{maxen:maxen.length,update,quality,hit,nat(v){M.nat(v)},overzicht(v){boven=v;lx=1e9},startIndex:start,finishIndex:fin,publiek,stats:{tijd,bomen:[dicht.length,ver.length]}}}
