@@ -21,7 +21,7 @@ export function step(c,k,dt,track,hit){
   const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=+k.brake,hb=!!k.hand;
   if(c.strak){const d=k.steer-c.st,m=dt*(k.steer*c.st<-.02||Math.abs(k.steer)<Math.abs(c.st)?11:7);c.st+=cl(d,-m,m);c.stV=0}else{const w0=k.steer*c.st<-.02?15:13.5-cl((spd-10)/30,0,1)*4;c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1)}
   c.hit*=Math.exp(-dt*9);c.schuur*=Math.exp(-dt*12);const stuk=Math.max(0,c.dmg-.15)/.85;// 0 = rijdt als nieuw, 1 = wrak dat nog net rijdt
-  c.land*=Math.exp(-dt*8);let a=0,A=c.strak?STRAK[c.surf][0]*(c.sup?c.surf==='grass'||c.surf==='dirt'?.88:1.1:1)*(nat?.72:1)*(1-.05*stuk):S.grip*(1-.1*stuk);
+  c.land*=Math.exp(-dt*8);let a=0,A=c.strak?STRAK[c.surf][0]*(c.sup?c.surf==='grass'||c.surf==='dirt'?.88:1.1:c.snel?1.1:1)*(nat?.72:1)*(1-.05*stuk):S.grip*(1-.1*stuk);
   if(track.haak)A*=track.haak(c,dt);// andere banen: boostvlakken en grip op de verkanting
   if(nat){const op=c.ground&&spd>17&&plas(c.i)&&Math.abs(c.lat)<3.2&&c.surf!=='grass'?cl((spd-17)/14,0,1):0;c.aqua+=(op-c.aqua)*Math.min(1,dt*(op>c.aqua?14:4));A*=1-.6*c.aqua}// aquaplaning
   // turbo: draait op met toeren en gas (turbogat onderin), valt weg bij gas los en tijdens het schakelen
@@ -29,10 +29,10 @@ export function step(c,k,dt,track,hit){
   c.shift=Math.max(0,c.shift-dt);c.gp+=(gas-c.gp)*Math.min(1,dt*(gas>c.gp?7:14));c.rem+=(brake-c.rem)*Math.min(1,dt*11);
   const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),d0=c.yaw-c.phi;let U=c.v*Math.cos(d0),R=c.v*Math.sin(d0),r=-c.w,gier=0;const om=c.om;
   if(c.strak&&c.ground){
-    const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.sup&&c.surf!=='grass'?1.2:1)*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
+    const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.surf==='grass'?1:c.snel||(c.sup?1.2:1))*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
     // drift: tik de rem (of de handrem) aan terwijl je instuurt; hij houdt zolang je blijft sturen en stopt als je het stuur recht zet
     if(!c.glijd&&U>13&&Math.abs(c.st)>.45&&(hb||brake>.3))c.glijd=Math.sign(c.st);if(c.glijd&&(U<8||c.st*c.glijd<.1&&!hb))c.glijd=0;
-    let ax=gas*(c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
+    let ax=gas*(c.snel?22:c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
     if(achter)ax=U>-9?-7*brake:0;else if(brake)ax-=Math.sign(U)*brake*Math.min(A*.95,17)*(c.glijd?.35:1);else if(!gas)ax-=cl(U,-1,1)*(1.6+Math.abs(U)*.03);
     if(U>top)ax-=Math.min(6,(U-top)*1.2);if(c.surf==='grass')ax-=cl(U,-1,1)*S.drag*.5*Math.min(1,sp/12);if(hb&&!c.glijd)ax-=cl(U,-1,1)*6;
     if(Math.abs(hf)>.4||gas||sp>2)ax+=hf;const zijMax=A;let Fy,doel;
@@ -88,8 +88,8 @@ export function step(c,k,dt,track,hit){
   if(c.ground){const m=Math.min(1,dt*(c.landT>0?11:45));c.landT=Math.max(0,(c.landT||0)-dt);c.gx+=(hx-c.gx)*m;c.gz+=(hz-c.gz)*m}
   else{c.landT=.3;const V=Math.sign(c.v)||1,ax=fx*V,az=fz*V,f=c.gx*ax+c.gz*az,l=c.gx*az-c.gz*ax,f1=f+(cl(c.vy/Math.max(Math.abs(c.v),8),-.55,.55)*.8-f)*Math.min(1,dt*1.9),l1=l*(1-Math.min(1,dt*1.5));c.gx=f1*ax+l1*az;c.gz=f1*az-l1*ax}
   // versnelling en toerental
-  const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*(c.sup?1.2:1)*.96&&sp>GEARS[c.gear]*(c.sup?1.2:1)*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*(c.sup?1.2:1)*.62){c.gear--;c.shift=.09}}}
-  const want=cl(Math.abs(wl)/(GEARS[Math.max(1,c.gear)]*(c.sup?1.2:1))+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);
+  const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.96&&sp>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*(c.snel||(c.sup?1.2:1))*.62){c.gear--;c.shift=.09}}}
+  const want=cl(Math.abs(wl)/(GEARS[Math.max(1,c.gear)]*(c.snel||(c.sup?1.2:1)))+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);
   // carrosserie: overhellen en duiken als veren
   const rT=cl(c.latA*.0052,-.08,.08),pT=cl(-c.ax*.0052,-.065,.065)+c.land*.07;
   c.rollV+=((rT-c.roll)*90-c.rollV*11)*dt;c.roll+=c.rollV*dt;c.pitchV+=((pT-c.pitch)*85-c.pitchV*10)*dt;c.pitch+=c.pitchV*dt;c.t+=dt}
