@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LICHT } from './licht.js';
+import { maakCabine } from './truck-cabine.js';
 const PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = n => LICHT ? Math.max(8, n * .55 | 0) : n;
 export const NAAM = 'BOERENSCHRIK', MAAT = { R: .84, W: .62, SB: 1.17, VA: 1.55, AA: 1.5 };
 export const LAKKEN = [{ id: 'rood', name: 'tractorrood', k: '#a3140c', b: '#ffc21a' }, { id: 'groen', name: 'gifgroen', k: '#2f7d12', b: '#f4f1e4' }, { id: 'blauw', name: 'diepblauw', k: '#0c2f86', b: '#ff8a1c' }, { id: 'zwart', name: 'nachtzwart', k: '#101114', b: '#e33a1c' }];
@@ -30,7 +31,7 @@ export function bouwTruck() {
       for (let i = 0; i < n; i++) { const v = m === 'mat' || m === 'lak' ? 1 - .16 * cl((1.9 - p.getY(i)) / .5) : 1; a.set([kl.r * v, kl.g * v, kl.b * v], i * 3); }
       g.setAttribute('color', new T.BufferAttribute(a, 3)); (per[m] ||= []).push(g);
     };
-    o.prof = (m, P, w, x, c, b = .02, smal = 0) => { const s = new T.Shape(P.map(p => new T.Vector2(...p))), d = Math.max(.002, w - 2 * b), g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: LICHT ? 1 : 4, curveSegments: 10 }); g.rotateY(-PI / 2).translate(x + d / 2, 0, 0); o.zet(m, g, c, smal); };
+    o.prof = (m, P, w, x, c, b = .02, smal = 0, dicht) => { const s = new T.Shape(P.map(p => new T.Vector2(...p))), d = Math.max(.002, w - 2 * b); let g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: LICHT ? 1 : 4, curveSegments: 10 }); g.rotateY(-PI / 2).translate(x + d / 2, 0, 0); if (dicht) { const u = g.attributes, h = []; for (let i = 0; i < u.position.count; i += 3) if (dicht([0, 1, 2].map(k => [u.position.getX(i + k), u.position.getY(i + k), u.position.getZ(i + k)]))) h.push(i, i + 1, i + 2); g = g.clone(); g.setIndex(h); } o.zet(m, g, c, smal); };
     o.doos = (m, x, y, z, a, b, d, c, rx = 0, ry = 0, rz = 0, smal = 0) => o.zet(m, new T.BoxGeometry(a, b, d).applyMatrix4(new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(1, 1, 1))), c, smal);
     o.buis = (m, a, b, r, c, r2 = r, n = 14) => { const A = V(...a), D = V(...b).sub(A), l = D.length(); o.zet(m, new T.CylinderGeometry(r2, r, l, seg(n)).applyMatrix4(new T.Matrix4().compose(A.addScaledVector(D, .5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), D.normalize()), V(1, 1, 1))), c); };
     o.pijp = (m, P, r, c, n = 28) => o.zet(m, new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p => V(...p)), false, 'centripetal'), seg(n), r, LICHT ? 6 : 10), c);
@@ -75,11 +76,12 @@ export function bouwTruck() {
   for (const z of [2.25, .5, -.4, -2.3]) { const y = Math.abs(z) > 1 ? 1.5 : 1.1; buis('staal', [-.5, y, z], [.5, y, z], .042, FRAME); }
   doos('staal', 0, 1.2, .05, .4, .32, .62, GR); buis('staal', [0, 1.12, .3], [0, .95, VA - .35], .055, ZI); buis('staal', [0, 1.12, -.2], [0, .95, -AA + .35], .055, ZI);// tussenbak en aandrijfassen
   // onderkant en binnenwerk, zodat je niet door de wielkasten heen kijkt
-  doos('mat', 0, 1.88, 1.3, 1.16, .62, 2.2, '#0d0e0f'); doos('mat', 0, 1.88, -1.35, 1.16, .55, 2.3, '#0d0e0f'); doos('mat', 0, 1.6, 0, 1.7, .06, 1.4, '#0d0e0f');
+  doos('mat', 0, 1.88, 1.69, 1.16, .62, 1.42, '#0d0e0f'); doos('mat', 0, 1.88, -1.67, 1.16, .55, 1.66, '#0d0e0f'); doos('mat', 0, 1.6, 0, 1.7, .06, 1.4, '#0d0e0f');
   const RK = 1.0, YK = .98, hoek = Math.asin((ONDER - YK) / RK), kast = z => boog(z, YK, RK, PI - hoek, hoek);
   // zijaanzicht, van voorbumper over de motorkap naar de laadbak en onderlangs met de wielkasten terug
   const lijf = [[2.5, ONDER], [2.55, 1.66], [2.55, 2.1], [2.47, 2.2], [2.3, 2.235], [.95, BELT], [-.86, BELT], [-.9, 2.25], [-2.56, 2.25], [-2.6, 2.2], [-2.6, ONDER], ...kast(-AA), ...kast(VA)];
-  prof('lak', lijf, 1.94, 0, '#fff', .055);
+  // het vlak tussen kap en laadbak blijft open: daar zit de kuip van de cabine
+  prof('lak', lijf, 1.94, 0, '#fff', .055, 0, p => !(p.every(q => q[1] > BELT - .002) && Math.max(...p.map(q => q[2])) - Math.min(...p.map(q => q[2])) > 1));
   // kaplijnen, laadbak, naden
   prof('lak', [[2.36, 2.2], [2.36, 2.255], [.98, 2.335], [.98, 2.27]], 1.18, 0, '#fff', .02);
   doos('mat', 0, 2.262, -1.74, 1.62, .02, 1.54, '#101112'); for (const s of [1, -1]) doos('mat', s * .905, 2.268, -1.74, .1, .03, 1.66, DK); for (let k = 0; k < 9; k++) doos('mat', 0, 2.275, -1.05 - k * .172, 1.58, .012, .05, '#1c1d1f');
@@ -108,9 +110,7 @@ export function bouwTruck() {
   // rolbeugel met lampenrij, twee hoge uitlaten, reservewiel
   for (const s of [1, -1]) { pijp('staal', [[s * .74, 2.25, -1.02], [s * .72, 2.85, -1.0], [s * .62, 3.03, -1.0], [0, 3.05, -1.0]], .042, DK, 26); buis('staal', [s * .7, 2.9, -1.0], [s * .74, 2.27, -2.2], .036, DK); pijp('chroom', [[s * .84, 2.2, -.98], [s * .86, 2.7, -.98], [s * .86, 3.05, -.98], [s * .9, 3.2, -1.05]], .06, ZI, 20); zet('mat', new T.CylinderGeometry(.05, .05, .01, 14).rotateX(-.5).rotateZ(-s * .3).translate(s * .902, 3.2, -1.055), '#050505'); }
   for (let k = -2; k <= 2; k++) { zet('mat', new T.CylinderGeometry(.095, .07, .09, seg(22)).rotateX(PI / 2).translate(k * .235, 3.17, -.98), DK); zet('lamp', new T.CylinderGeometry(.08, .08, .012, seg(22)).rotateX(PI / 2).translate(k * .235, 3.17, -.932), '#fff'); }
-  // dashboard en donkere binnenkant
-  doos('mat', 0, 2.312, 0, 1.78, .03, 1.62, '#131415'); for (const s of [1, -1]) doos('mat', s * .845, 2.335, .02, .07, .05, 1.6, '#1b1c1e');
-  prof('mat', [[.86, 2.18], [.86, 2.33], [.62, 2.36], [.5, 2.3], [.5, 2.1]], 1.66, 0, '#17181a', .03); doos('mat', 0, 2.0, -.5, 1.6, .75, .12, '#1b1c1e', .1);
+  const DX = .47, cabine = maakCabine(T, { B, BELT, DX, LICHT }); group.add(cabine.groep);
   B.klaar(group);
 
   /* ---- ruiten: los, want van binnenuit laten we ze weg ---- */
@@ -119,9 +119,13 @@ export function bouwTruck() {
   const ruit = G.klaar(); group.add(ruit); for (const o of ruit.children) o.renderOrder = 3;
 
   /* ---- bestuurder en stuur ---- */
-  const D = bak(), DX = .47; D.zet('mat', new T.SphereGeometry(.15, seg(28), seg(20)).scale(.92, 1.03, 1.08).translate(DX, 2.6, -.22), '#e9e4d4'); D.zet('chroom', new T.SphereGeometry(.153, 24, 14, PI * .16, PI * .68, PI * .36, PI * .24).scale(.93, 1.03, 1.09).translate(DX, 2.6, -.22), '#30343a'); D.doos('mat', DX, 2.6, -.22, .05, .322, .335, '#b01d12');
-  D.zet('mat', new T.CapsuleGeometry(.19, .3, 6, seg(20)).scale(1.12, 1, .72).translate(DX, 2.2, -.26), '#1f3b63'); for (const s of [1, -1]) { D.pijp('mat', [[DX + s * .2, 2.36, -.24], [DX + s * .28, 2.18, -.04], [DX + s * .155, 2.32, .27]], .052, '#1f3b63', 18); D.zet('mat', new T.SphereGeometry(.052, 12, 10).translate(DX + s * .155, 2.33, .3), '#161616'); }
-  const man = D.klaar(); group.add(man);
+  const D = bak(), E = bak(); D.zet('mat', new T.SphereGeometry(.15, seg(28), seg(20)).scale(.92, 1.03, 1.08).translate(DX, 2.6, -.22), '#e9e4d4'); D.zet('chroom', new T.SphereGeometry(.153, 24, 14, PI * .16, PI * .68, PI * .36, PI * .24).scale(.93, 1.03, 1.09).translate(DX, 2.6, -.22), '#30343a'); D.doos('mat', DX, 2.6, -.22, .05, .322, .335, '#b01d12');
+  D.zet('mat', new T.CapsuleGeometry(.19, .3, 6, seg(20)).scale(1.12, 1, .72).translate(DX, 2.2, -.26), '#1f3b63'); for (const s of [1, -1]) {
+    // armen aan het stuur, benen in de voetenbak; die blijven ook vanuit de cockpit zichtbaar
+    E.pijp('mat', [[DX + s * .2, 2.35, -.24], [DX + s * .25, 2.14, -.03], [DX + s * .175, 2.29, .31]], .05, '#1f3b63', 18); E.zet('mat', new T.SphereGeometry(.05, 14, 12).scale(.8, 1.05, 1).translate(DX + s * .17, 2.305, .345), '#161616'); D.pijp('mat', [[DX + s * .09, 2.40, -.17], [DX + s * .1, 2.28, -.105], [DX + s * .07, 2.05, -.11]], .02, '#c9701c', 14);
+    E.pijp('mat', [[DX + s * .09, 1.965, -.24], [DX + s * .125, 2.0, .06], [DX + s * .135, 2.03, .30], [DX + s * .12, 1.93, .47], [DX + s * .1, 1.79, .62]], .068, '#1f3b63', 26); E.zet('mat', new T.CapsuleGeometry(.046, .15, 5, 14).rotateX(1.25).translate(DX + s * .1, 1.765, .70), '#17181a');
+  }
+  const man = D.klaar(), lijfje = E.klaar(); group.add(man, lijfje);
   const st = bak(); st.zet('mat', new T.TorusGeometry(.17, .016, 10, seg(36)), '#121212'); for (const a of [0, 2.1, 4.2]) st.buis('staal', [0, 0, 0], [Math.sin(a) * .165, -Math.cos(a) * .165, 0], .012, GR); st.zet('mat', new T.CylinderGeometry(.04, .04, .02, 16).rotateX(PI / 2), '#c22'); const stuurAs = new T.Group, stuur = st.klaar(); stuurAs.position.set(DX, 2.3, .36); stuurAs.rotation.x = .62; stuurAs.add(stuur); group.add(stuurAs);
   const eye = new T.Object3D; eye.position.set(DX, 2.715, -.2); group.add(eye); const bij = new T.Object3D; group.add(bij);
 
@@ -151,8 +155,8 @@ export function bouwTruck() {
     for (let i = 0; i < 4; i++) { const w = wielen[i], v = i < 2; w.st.position.set((i & 1 ? -1 : 1) * SB, R + s.cp[i], v ? VA : -AA); w.st.rotation.set(0, -(v ? s.steer : s.achter), 0); w.sp.rotation.x = v ? rol : rolE; }
     for (let k = 0; k < 2; k++) { const l = s.cp[k * 2], r = s.cp[k * 2 + 1], g = assen[k]; g.position.set(0, R + (l + r) / 2, k ? -AA : VA); g.rotation.z = Math.atan2(l - r, 2 * SB); }
     for (const g of veren) { const u = g.userData, k = u.i >> 1, t = u.as / SB, m = (s.cp[k * 2] + s.cp[k * 2 + 1]) / 2 + (s.cp[k * 2] - s.cp[k * 2 + 1]) / 2 * t; a.set(u.as, R + m + .1, u.z + u.e); b.copy(u.boven).sub(a); const L = b.length(); g.position.copy(a); g.quaternion.setFromUnitVectors(op, b.normalize()); g.scale.set(1, L, 1); }
-    stuur.rotation.z = -s.steer * 3.2;
+    stuur.rotation.z = -s.steer * 3.2; cabine.update(s.speed, s.spin, dt);
   }
   let look = LAKKEN[0]; const setLook = id => { look = LAKKEN.find(l => l.id === id) || LAKKEN[0]; M.lak.color.set(look.k); teken(look); }; setLook('rood'); update({ speed: 0, steer: 0, achter: 0, cp: [0, 0, 0, 0] }, 0);
-  return { group, eye, eyeBij: eye, bij, hideInCockpit: [ruit, man], rijder: [man], update, setLook, looks: LAKKEN.map(({ id, name }) => ({ id, name })), pijpen: [V(.9, 3.22, -1.06), V(-.9, 3.22, -1.06)] };
+  return { group, eye, eyeBij: eye, bij, hideInCockpit: [ruit, man], rijder: [man, lijfje], update, setLook, looks: LAKKEN.map(({ id, name }) => ({ id, name })), pijpen: [V(.9, 3.22, -1.06), V(-.9, 3.22, -1.06)] };
 }
