@@ -4,7 +4,7 @@ let vorig=null;export const kiesPad=()=>{const L=[...(navigator.getGamepads?.()|
   const bezig=p=>p.buttons.some(b=>b.pressed||b.value>.2)||p.axes.slice(0,2).some(a=>Math.abs(a)>.35),b=L.filter(bezig);if(b.length&&!b.some(p=>p.index===vorig?.index))return vorig=b[0];return vorig=L.find(p=>p.index===vorig?.index)||L[0]};
 export const trek=b=>{const v=b?.value||(b?.pressed?1:0);return v<.07?0:Math.min(1,(v-.07)/.88)};// dode zone van de trekkers: een trekker die niet helemaal terugveert hield de achteruit tegen
 export function maakPadMenu(){const was={};let wacht=0,stijl=false;
-  const open=()=>['#naamv','#rang','#routes','#kaart','#pause','#card','#menu'].map(s=>document.querySelector(s)).find(e=>e&&!e.classList.contains('hide'));
+  const open=()=>['#naamv','#rang','#routes','#inst','#kaart','#pause','#card','#menu'].map(s=>document.querySelector(s)).find(e=>e&&!e.classList.contains('hide'));
   const naar=(o,dx,dy)=>{const L=[...o.querySelectorAll('button,input,a.b')].filter(e=>e.offsetParent!==null&&!e.disabled);if(!L.length)return;const nu=document.activeElement;if(!L.includes(nu))return(L.find(e=>e.classList.contains('go'))||L[0]).focus();if(!dx&&!dy)return;
     if(nu.type==='range'&&dx){nu.value=+nu.value+dx*(+nu.step||5);nu.dispatchEvent(new Event('input',{bubbles:true}));nu.dispatchEvent(new Event('change',{bubbles:true}));return}
     const m=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},[x,y]=m(nu);let b=null,bs=1e9;for(const e of L){if(e===nu)continue;const[a,c]=m(e),u=(a-x)*dx+(c-y)*dy,z=Math.abs((a-x)*dy)+Math.abs((c-y)*dx);if(u<6||dx&&z>12)continue;const s=u+z*(dy?.35:2);if(s<bs){bs=s;b=e}}
