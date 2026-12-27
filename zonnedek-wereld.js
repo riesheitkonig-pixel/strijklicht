@@ -3,9 +3,10 @@ import * as T from 'three';import{mergeGeometries}from'three/addons/utils/Buffer
 import{groundArrays,floraAtlases,rng,mix,cl,sm}from'./world-tex.js';import{B}from'./world-build.js';import{under}from'./world-flora.js';import{leafMaterial}from'./world-mat.js';import{maakBomen,schorsMaten,verMateriaal,tekenVer}from'./bomen.js';
 import{maakMat}from'./steenoven-mat.js';import{buildEvent}from'./world-build.js';
 const WIT=[1,1,1],DK=[.16,.15,.14],ROOD=[.42,.1,.06],OKER=[.62,.38,.1],KREEM=[.74,.7,.6],GROEN=[.13,.2,.14],STAAL=[.3,.32,.32],HT=[.52,.4,.29],HD=[.34,.26,.19],ST=[1.12,.8,.66],PAN=[.62,.3,.2],PI=Math.PI;
+import{laadStudio,zetStudio}from'./studio.js';
 export async function bouwZonnedek({renderer,scene,track,onProgress=()=>{}}){
   const{P,N,start,fin,lip,landing,kruin}=track,root=new T.Group;root.name='zonnedek';scene.add(root);const t0=performance.now(),pauze=()=>new Promise(r=>setTimeout(r)),tijd={};let tl=t0;const lap=n=>{const t=performance.now();tijd[n]=Math.round(t-tl);tl=t};
-  onProgress(.05,'Het land wordt neergelegd');const laad=u=>new T.TextureLoader().loadAsync(new URL(u,import.meta.url).href),[arr,atlas,bastD,bastN]=await Promise.all([(a=>a.klaar.then(()=>a))(groundArrays(T)),(a=>a.klaar.then(()=>a))(floraAtlases(T)),laad('./assets/tex/pine_bark_Diffuse.jpg'),laad('./assets/tex/pine_bark_nor_gl.jpg')]);for(const t of[bastD,bastN]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8}bastD.colorSpace=T.SRGBColorSpace;lap('texturen');
+  onProgress(.05,'Het land wordt neergelegd');const laad=u=>new T.TextureLoader().loadAsync(new URL(u,import.meta.url).href),[STU,arr,atlas,bastD,bastN]=await Promise.all([laadStudio(),(a=>a.klaar.then(()=>a))(groundArrays(T)),(a=>a.klaar.then(()=>a))(floraAtlases(T)),laad('./assets/tex/pine_bark_Diffuse.jpg'),laad('./assets/tex/pine_bark_nor_gl.jpg')]);for(const t of[bastD,bastN]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8}bastD.colorSpace=T.SRGBColorSpace;lap('texturen');
   onProgress(.4,'Het dek wordt gestort');await pauze();
   const M=maakMat(arr);M.U.uLijn.value.set(start*2,fin*2);lap('materialen');
   const bk={};for(const k of['steen','pan','hout','beton','tas','staal','lak','roest','glas'])bk[k]=new B;const rs=rng(1897);
@@ -16,7 +17,7 @@ export async function bouwZonnedek({renderer,scene,track,onProgress=()=>{}}){
   const CG=8,vak=new Map,sl=(a,b)=>a*100003+b,zet=(o,R)=>{for(let a=Math.floor((o.x-R)/CG);a<=Math.floor((o.x+R)/CG);a++)for(let b=Math.floor((o.z-R)/CG);b<=Math.floor((o.z+R)/CG);b++){const k=sl(a,b);vak.has(k)?vak.get(k).push(o):vak.set(k,[o])}};
   const cirkel=(x,z,r)=>zet({x,z,r},r+1.2),recht=(x,z,h,lx,lz)=>zet({x,z,s:Math.sin(h),c:Math.cos(h),lx,lz},Math.hypot(lx,lz)+1.2);// lx = half langs de richting h, lz = half dwars
   /* wie er overheen vliegt of er een dek boven rijdt, botst niet: geen onzichtbare muren */const overO=o=>{const y=track.autoY();return y<1e8&&y>(o.y??=H(o.x,o.z))+(o.hoog||(o.r===.36?1:o.r?7:5))};
-  function hit(x,z,r){let b=null,bd=0;for(const o of vak.get(sl(Math.floor(x/CG),Math.floor(z/CG)))||[]){if(r>.9&&overO(o))continue;const d=o.r+r-Math.hypot(x-o.x,z-o.z);if(d>bd){bd=d;b=o}}if(b)return b;if(r<.9){const q=track.nearest(x,z);if(q&&Math.abs(q.lat)<q.p.E+1)return{x,z,r:1}}return null}
+  let stu=null;function hit(x,z,r){let b=null,bd=0;if(stu&&r>.9){const y=track.autoY(),d=Math.hypot(x-stu.x,z-stu.z);if(y>stu.y-3&&y<stu.y+13&&d<12.4+r)return{x:stu.x,z:stu.z,r:12.4}}for(const o of vak.get(sl(Math.floor(x/CG),Math.floor(z/CG)))||[]){if(r>.9&&overO(o))continue;const d=o.r+r-Math.hypot(x-o.x,z-o.z);if(d>bd){bd=d;b=o}}if(b)return b;if(r<.9){const q=track.nearest(x,z);if(q&&Math.abs(q.lat)<q.p.E+1)return{x,z,r:1}}return null}
   function soort(x,z){return[0,.12+.25*sm(.5,1.5,Math.sin(x*.012+1)+Math.sin(z*.015+2)),0,0]}
   // ---- terrein: fijn raster bij de kuil, grof naar de horizon ----
   {const x0=Math.min(...P.map(p=>p.x))-130,x1=Math.max(...P.map(p=>p.x))+130,z0=Math.min(...P.map(p=>p.z))-130,z1=Math.max(...P.map(p=>p.z))+130,as_=(lo,hi)=>{const o=[];for(let v=lo;v<=hi;v+=6)o.push(v);let s=5;for(let v=hi+s;v<hi+1700;v+=s*=1.16)o.push(v);s=5;for(let v=lo-s;v>lo-1700;v-=s*=1.16)o.push(v);return o.sort((a,b)=>a-b)},A=as_(x0,x1),Z=as_(z0,z1),na=A.length,p=[],so=[],ix=[];
@@ -42,6 +43,8 @@ export async function bouwZonnedek({renderer,scene,track,onProgress=()=>{}}){
     if(p.y>40)for(let u=18;u<p.y-14;u+=22){const A=pt(i,-b),Z=pt(i,b);balk('beton',[A[0],u,A[2]],[Z[0],u,Z[2]],1.1,[.84,.82,.77],1.3)}};
   for(let i=6;i<lip-3;i+=17)paal(i);paal(lip-3);paal(landing+3);for(let i=landing+20;i<N-2;i+=17)paal(i);
   const zwm=[];
+  // ---- studio links van de start, op een eigen betonnen voet ----
+  let studio;{const i=start+20,s=4.5,[x,z]=off(i,-(P[i].E+14)),y=P[i].y+1.2,a=P[start];studio=zetStudio(STU,root,{x,y,z,h:Math.atan2(a.x-x,a.z-z),s});stu={x,y,z};buis('beton',[x,H(x,z)-1,z],[x,y-1,z],2.6,2.2,20,[.86,.84,.8]);buis('beton',[x,y-5,z],[x,y-.95,z],2.3,11.5,28,[.8,.78,.74]);cirkel(x,z,2.6)}
   // ---- lichtmasten net buiten de rand ----
   {const kop=new B;let n=0;for(let i=10;i<N;i+=26){const p=P[i];if(p.gat)continue;const m=n++%2?1:-1,A=pt(i,m*(p.E+.35),-DIK),t=pt(i,m*(p.E+.35),10),q=pt(i,m*(p.E-2.6),10.5);buis('staal',A,t,.17,.09,8,[.3,.32,.33]);buis('staal',t,q,.08,.06,6,[.3,.32,.33]);const h=pt(i,m*(p.E-3.1),10.42),fx=Math.sin(p.h),fz=Math.cos(p.h),dx=-fz*m,dz=fx*m;bk.lak.box(h,[dx*.7,0,dz*.7],[0,.09,0],[fx*.22,0,fz*.22],DK);kop.poly([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[h[0]+dx*.62*a+fx*.18*b,h[1]-.1,h[2]+dz*.62*a+fz*.18*b]),[[0,0],[1,0],[1,1],[0,1]],[2.6,2.1,1.35])}mesh(kop.geo(T),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),{cast:false,recv:false,naam:'lampen'})}
   // ---- glazen galerij boven het hoge dek ----
@@ -74,4 +77,5 @@ export async function bouwZonnedek({renderer,scene,track,onProgress=()=>{}}){
   let Q=2,lx=1e9,lz=1e9,boven=false;function quality(q){Q=q;for(const I of kruid)I.count=Math.ceil(I.userData.n*[.35,.65,1][q]);for(const I of bl[2])I.castShadow=q>0;lx=1e9}
   function update(t,cam){M.U.uTijd.value=uTime.value=t%3600;uCam.value.copy(cam);if(Math.hypot(cam.x-lx,cam.z-lz)>9){lx=cam.x;lz=cam.z;for(const z of zwm)z.ververs(cam,boven?4:1);bos(cam.x,cam.z)}}
   tijd.totaal=Math.round(performance.now()-t0);onProgress(1,'Het dek is klaar');
+  const oudUp=update;update=(t,cam)=>{oudUp(t,cam);studio.update(t,cam)};
   return{update,quality,hit,nat(v){M.nat(v)},overzicht(v){boven=v;lx=1e9},startIndex:start,finishIndex:fin,publiek,stats:{tijd,palen,bomen:[dicht.length,ver.length]}}}

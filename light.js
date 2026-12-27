@@ -11,8 +11,8 @@ if(a>0&&b>a&&c>0)T.ShaderChunk[k]=s.slice(0,c)+'float tik(sampler2D m,vec2 p,flo
  else{shadow=0.;for(int j=0;j<4;j++){vec2 q=o+vec2(0.,float(j)-1.)*ts;shadow+=dot(vec4(tik(shadowMap,q-vec2(ts.x,0.),z),tik(shadowMap,q,z),tik(shadowMap,q+vec2(ts.x,0.),z),tik(shadowMap,q+vec2(2.*ts.x,0.),z)),vec4(1.-f.x,1.,1.,f.x))*(j==0?1.-f.y:j==3?f.y:1.);}shadow*=1./9.;}
 `+s.slice(b);else console.warn('schaduw: onbekende versie van three, eigen opzoeken overgeslagen')}
 // nevelkleur van de zon af; negatief = zonder zongloed (regen, avond)
-const NV={droog:[new T.Color(.43,.525,.65),.0027],nat:[new T.Color(-.57,-.585,-.585),.0088],avond:[new T.Color(-.17,-.115,-.105),.0026],avondNat:[new T.Color(-.075,-.085,-.1),.007]};
-export async function makeLight({renderer,scene,camera,avond=false}){
+const NV={droog:[new T.Color(.43,.525,.65),.0027],nat:[new T.Color(-.57,-.585,-.585),.0088],avond:[new T.Color(-.17,-.115,-.105),.0026],avondNat:[new T.Color(-.075,-.085,-.1),.007],dag:[new T.Color(-.50,-.67,-.87),.0008]};
+export async function makeLight({renderer,scene,camera,avond=false,dag=false}){
   renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),klein=LICHT||/swiftshader|llvmpipe|basic render|intel(?!.*arc)|uhd|iris|mali|adreno|powervr/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'');
   scene.fog=new Nevel(...NV.droog);
@@ -37,14 +37,14 @@ export async function makeLight({renderer,scene,camera,avond=false}){
   // stand 2 = mooi, 1 = midden, 0 = snel
   function quality(q){stand=q;const S=[960,1024,2048][q];csm.shadowMapSize=S;for(const[i,l]of csm.lights.entries()){const s=q>1&&i>1?4096:S;l.shadow.mapSize.set(s,s);l.shadow.map?.dispose();l.shadow.map=null;l.shadow.autoUpdate=true}na.stand(q);beeld=0}
   // droog: lage zon en heldere lucht. Regen: dicht wolkendek, grijze nevel, bijna geen zon
-  function weer(w){nat=w;U.nat.value=w?1:0;const[k,d]=NV[avond?(w?'avondNat':'avond'):w?'nat':'droog'];scene.fog.color.copy(k);scene.fog.density=d;U.nevel.value.set(k.r,k.g,k.b);
+  function weer(w){nat=w;U.nat.value=w?1:0;const[k,d]=NV[avond?(w?'avondNat':'avond'):w?'nat':dag?'dag':'droog'];scene.fog.color.copy(k);scene.fog.density=d;U.nevel.value.set(k.r,k.g,k.b);
     scene.environment=w?(natEnv||=avond?avondEnv(1):licht(1)):droogEnv;scene.environmentIntensity=avond?(w?.7:.62):w?1:.95;
     hemi.intensity=avond?(w?.5:.6):w?.45:.55;/* blauw hemellicht van boven, warm teruggekaatst licht van het land */hemi.color.set(avond?0x8fa0bd:w?0xd0d2d0:0xb4c6da);hemi.groundColor.set(avond?0x5a4630:w?0x43443c:0x7a6c40);
     csm.lights.forEach(l=>{l.intensity=avond?(w?1.9:3.1):w?.2:5.8;l.color.set(avond?(w?0xf3ead8:0xffe4bd):w?0xdedfdc:0xffd6a0)});if(tegen)tegen.intensity=w?.5:.85;
-    na.set(avond?{laag:.8,hoog:1.2,doel:.16}:w?{laag:.6,hoog:1.5,doel:.215}:{laag:.55,hoog:1.5,doel:.21});na.reset()}
+    na.set(avond?{laag:.8,hoog:1.2,doel:.16}:w?{laag:.6,hoog:1.5,doel:.215}:{laag:.55,hoog:1.5,doel:.21});if(dag&&!w){/* open stadion midden op de dag: witte hoge zon, blauw licht uit de lucht */csm.lights.forEach(l=>l.color.set(0xfff3df));hemi.color.set(0xbfd8f5);hemi.intensity=1}na.reset()}
   // lichtmasten: schaduwlicht van opzij boven, tegenlicht uit de andere hoek; de lage zon blijft alleen als gloed in de lucht
-  let tegen=null;if(avond){csm.lightDirection.set(-.42,-.78,-.46).normalize();tegen=new T.DirectionalLight(0xcfdcff,1);tegen.position.set(-.7,.6,-.55);scene.add(tegen)}weer(false);
-  return{weer,csm,prepare,quality,nietVer,na,sky,NV,get dicht(){return scene.fog.density},basisDicht:w=>NV[avond?(w?'avondNat':'avond'):w?'nat':'droog'][1],grond(y){scene.fog.grond=y},reset(){na.reset();on=-1},get stand(){return stand},
+  let tegen=null;if(avond){csm.lightDirection.set(-.42,-.78,-.46).normalize();tegen=new T.DirectionalLight(0xcfdcff,1);tegen.position.set(-.7,.6,-.55);scene.add(tegen)}if(dag)csm.lightDirection.set(-.55,-.62,-.42).normalize();weer(false);
+  return{weer,csm,prepare,quality,nietVer,na,sky,NV,get dicht(){return scene.fog.density},basisDicht:w=>NV[avond?(w?'avondNat':'avond'):w?'nat':dag?'dag':'droog'][1],grond(y){scene.fog.grond=y},reset(){na.reset();on=-1},get stand(){return stand},
    // shaders alvast maken voor het doelbeeld waar straks echt in getekend wordt
    // en alvast voor een stuk van de wereld, terwijl de rest nog gebouwd wordt: de videokaart werkt dan ondertussen door
    alvast(o){prepare(o);const d=renderer.getRenderTarget();renderer.setRenderTarget(na.beeld);renderer.compile(o,camera,scene);renderer.setRenderTarget(d)},warm:q=>na.warm(q),
@@ -56,4 +56,4 @@ export async function makeLight({renderer,scene,camera,avond=false}){
    render(dt,time){sky.position.copy(camera.position);U.tijd.value=time;camera.updateMatrixWorld();csm.update();if(stand<2){// verre schaduwen om en om verversen
      csm.lights.forEach((l,i)=>{const n=[1,1,4][i];/* dichtbij elk beeld, anders loopt de schaduw achter je wagen aan */l.shadow.autoUpdate=beeld<3||(beeld+i)%n===0});beeld++}
     v.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(f);const front=f.dot(SUN),doel=front>.05?Math.min(1,(front-.05)*3):0;on=on<0?doel:on+(doel-on)*Math.min(1,dt*8);sp.set(v.x*.5+.5,v.y*.5+.5);
-    na.render(dt,{on:front>.02&&!nat?on*(avond?.42:1):0,sp,nat,lampen:avond?null:csm.lights,belichting:renderer.toneMappingExposure/.95*(stand?1:1-.3*(nat?0:on))})}}}
+    na.render(dt,{on:front>.02&&!nat&&!dag?on*(avond?.42:1):0,sp,nat,lampen:avond?null:csm.lights,belichting:renderer.toneMappingExposure/.95*(stand?1:1-.3*(nat?0:on))})}}}

@@ -13,6 +13,8 @@ export const maxStuur=(v,g,b)=>Math.min(.56,LW*g/Math.max(v*v,1)+b*(.62+.45*cl(1
 export const plas=i=>{const k=Math.floor(i/7),h=Math.abs(Math.sin(k*91.7+3.1)*4375.85)%1;return h>.86&&i%7>1&&i%7<5};
 // strak rijmodel: zelfde invoer geeft altijd dezelfde lijn. Grip per ondergrond (m/s2) en hoe goed hij optrekt.
 const STRAK={asphalt:[22,1],brick:[19,.96],yard:[17,.94],dirt:[14.5,.88],grass:[10.5,.7]};
+// alle auto's halen op de weg dezelfde topsnelheid; optrekken en grip verschillen wel per auto
+const VT=1.55;
 const GEARS=[0,11,19,28,37,46,60];
 // de rood-witte rand is gewoon baan: tot hier houd je volle grip en snelheid (op de eigen banen tot het eind van de rand)
 export const curb=q=>q.p.E>q.W?q.p.E-q.W+.3:.95;
@@ -37,7 +39,7 @@ export function step(c,k,dt,track,hit){
   if(c.bugs&&c.ground){const v0=c.v,bT=c.bugD=(c.bugD||0)+dt,/* de duw gaat in de richting van de neus: die trekt je de bocht in en bouwt vaart op, harder naarmate je langer vasthoudt en meer stuurt. Grens 400 km/u en 150 graden draai per seconde; krap insturen telt zwaarder dan optrekken */sm=Math.abs(c.st),kr=(26+Math.min(24,bT*24))*sm,dn=wrap(c.yaw-c.phi),v=Math.max(0,v0+(.68*kr*Math.max(0,Math.cos(dn))*(1-Math.min(1,v0/111)**3)-(c.gx*Math.sin(c.phi)+c.gz*Math.cos(c.phi))*G*.8)*dt),ph=c.phi+c.bugs*Math.min(2.6,1.75*kr*Math.max(0,Math.sin(dn)*c.bugs)/Math.max(v0,8))*dt,yd=cl(wrap(ph+c.bugs*1.2-c.yaw),-9*dt,9*dt);gier=-yd;r=gier/dt;const d=c.yaw+yd-ph;U=v*Math.cos(d);R=v*Math.sin(d);a=-1;c.ax*=1-dt*5;c.ay+=(-c.bugs*7-c.ay)*Math.min(1,dt*6);c.latA=c.ay;c.dl=0;for(let i=0;i<4;i++)om[i]=v*.6;c.spin+=(.8-c.spin)*Math.min(1,dt*8);
   }else if(c.uitT>0&&c.ground&&!hb&&brake<.3){/* eruit: de neus klapt terug naar voren en je houdt je vaart */c.uitT-=dt;const v=c.v,d=wrap(d0),yd=-d*Math.min(1,dt*13);gier=-yd;r=0;U=v*Math.cos(d+yd);R=v*Math.sin(d+yd);if(Math.abs(d)<.06)c.uitT=0;for(let i=0;i<4;i++)om[i]=v;
   }else if(c.strak&&c.ground){
-    const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.surf==='grass'?1:c.snel||(c.sup?1.2:1))*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
+    const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.surf==='grass'?1:VT)*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
     // drift: tik de rem (of de handrem) aan terwijl je instuurt; hij houdt zolang je blijft sturen en stopt als je het stuur recht zet
     if(!c.glijd&&U>13&&Math.abs(c.st)>.45&&(hb||brake>.3))c.glijd=Math.sign(c.st);if(c.glijd&&(U<8||c.st*c.glijd<.1&&!hb))c.glijd=0;
     let ax=gas*(c.kracht?c.kracht:c.snel?22:c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
@@ -97,8 +99,8 @@ export function step(c,k,dt,track,hit){
   if(c.ground){const m=Math.min(1,dt*(c.landT>0?11:45));c.landT=Math.max(0,(c.landT||0)-dt);c.gx+=(hx-c.gx)*m;c.gz+=(hz-c.gz)*m}
   else{const V=Math.sign(c.v)||1,ax=fx*V,az=fz*V,f=c.gx*ax+c.gz*az,l=c.gx*az-c.gz*ax,/* nosedown als gewone beweging: de voorwielen verliezen het eerst hun steun, dus de auto komt los met een klein beetje draai voorover; daarna houdt hij die vaart, en trekt de wind de neus rustig naar de vliegbaan. Airbrake dempt het draaien */f1=f+(c.nV||0)*dt,l1=l*(1-Math.min(1,dt*1.5));if(!(c.landT>=.3))c.nV=-.1*Math.min(1,Math.abs(c.v)/20);c.landT=.3;c.nV=c.nV||0;c.nV=brake>.3?c.nV*Math.exp(-dt*12):c.nV+((cl(c.vy/Math.max(Math.abs(c.v),8)-.04,-.6,.4)-f)*3.4-c.nV*1.1)*dt;c.gx=f1*ax+l1*az;c.gz=f1*az-l1*ax}
   // versnelling en toerental
-  const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.96&&sp>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*(c.snel||(c.sup?1.2:1))*.62){c.gear--;c.shift=.09}}}
-  const want=cl(Math.abs(wl)/(GEARS[Math.max(1,c.gear)]*(c.snel||(c.sup?1.2:1)))+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);
+  const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*(c.strak?VT:1)*.96&&sp>GEARS[c.gear]*(c.strak?VT:1)*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*(c.strak?VT:1)*.62){c.gear--;c.shift=.09}}}
+  const want=cl(Math.abs(wl)/(GEARS[Math.max(1,c.gear)]*(c.strak?VT:1))+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);
   // carrosserie: overhellen en duiken als veren
   const rT=cl(c.latA*.0052,-.08,.08),pT=cl(-c.ax*.0052,-.065,.065)+c.land*.07;
   c.rollV+=((rT-c.roll)*90-c.rollV*11)*dt;c.roll+=c.rollV*dt;c.pitchV+=((pT-c.pitch)*85-c.pitchV*10)*dt;c.pitch+=c.pitchV*dt;c.t+=dt}

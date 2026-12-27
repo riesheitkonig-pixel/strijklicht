@@ -3,6 +3,7 @@ import * as T from 'three';import{mergeGeometries}from'three/addons/utils/Buffer
 import{groundArrays,floraAtlases,rng,mix,cl,sm}from'./world-tex.js';import{B}from'./world-build.js';import{under}from'./world-flora.js';import{leafMaterial}from'./world-mat.js';import{maakBomen,schorsMaten,verMateriaal,tekenVer}from'./bomen.js';
 import{zwerm}from'./zwerm.js';import{maakWagens,KLEUREN}from'./wagens.js';import{maakMat,naambord}from'./steenoven-mat.js';import{buildEvent}from'./world-build.js';import{zetBorden}from'./max.js';import{maakMaxen,maakDrollen,laadMax,poten}from'./max-beeld.js';
 const WIT=[1,1,1],DK=[.16,.15,.14],ROOD=[.42,.1,.06],OKER=[.62,.38,.1],KREEM=[.74,.7,.6],GROEN=[.13,.2,.14],STAAL=[.3,.32,.32],HT=[.52,.4,.29],HD=[.34,.26,.19],ST=[1.12,.8,.66],PAN=[.62,.3,.2],PI=Math.PI;
+import{zetGokkast}from'./gok.js';
 export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
   const{P,N,start,fin,kruin}=track,root=new T.Group;root.name='hondenveld';scene.add(root);const t0=performance.now(),pauze=()=>new Promise(r=>setTimeout(r)),tijd={};let tl=t0;const lap=n=>{const t=performance.now();tijd[n]=Math.round(t-tl);tl=t};
   onProgress(.05,'Het gras wordt gemaaid');const laad=u=>new T.TextureLoader().loadAsync(new URL(u,import.meta.url).href),[MAX,arr,atlas,bastD,bastN]=await Promise.all([laadMax(),(a=>a.klaar.then(()=>a))(groundArrays(T)),(a=>a.klaar.then(()=>a))(floraAtlases(T)),laad('./assets/tex/pine_bark_Diffuse.jpg'),laad('./assets/tex/pine_bark_nor_gl.jpg')]);for(const t of[bastD,bastN]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8}bastD.colorSpace=T.SRGBColorSpace;lap('texturen');
@@ -52,6 +53,8 @@ export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
     const plek=[...track.noten.map(q=>[q.i+8,-q.s]),...track.lippen.map((l,k)=>[Math.round(l)+34,k&1?1:-1])].sort((a,b)=>a[0]-b[0]);let laatst=-60;plek.forEach(([i,m],k)=>{i=Math.min(fin-4,i);if(i-laatst<34||Math.abs(i-bi)<44)return;/* zo groot als er past */for(const s of[[3.4,4.6,3.8,5.2][k&3],3,2.2])for(const kant of[m,-m]){const[x,z]=off(i,kant*(P[i].W+5+s*4));if(!vrij(x,z,s*4+2)||hit(x,z,2))continue;const h=P[i].h+PI-kant*.75,f=F(x,z,h),V=poten(false).map(([a,b])=>f.p(b*s,a*s,0));zetMax(x,Math.min(...V.map(q=>H(q[0],q[2])))-.1,z,h,s);zet({x,z,s:Math.sin(h),c:Math.cos(h),lx:s*2,lz:s*.95,hoog:s*4.2},s*2.3+1.2);bezet.push([x,z,s*3.6]);laatst=i;return}})}lap('maxen');
   const drol=maakDrollen(T,maxen,H);root.add(drol.mesh);
   const vrijB=(x,z,r)=>vrij(x,z,r)&&!bezet.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r*.5);
+  // ---- gokmachines naast de weg, met een plaat op de baan ----
+  const gok=[];for(const f of[.13,.36,.6,.82]){const mid=Math.round(start+(fin-start)*f);zoek:for(let d=0;d<70;d++)for(const i of[mid+d,mid-d]){const p=P[i];if(!p||p.gat||track.lippen.some(l=>i>l-22&&i<l+60))continue;for(const m of[1,-1]){const l=m*(p.E+3.6),[x,z]=off(i,l);if(!vrijB(x,z,3)||hit(x,z,3))continue;const[ax,az]=off(Math.max(0,i-12),0),h=Math.atan2(ax-x,az-z),a=pt(i-3,m*p.W*.5,0);gok.push(zetGokkast(root,{x,y:H(x,z)-.15,z,h,px:a[0],py:a[1],pz:a[2]}));zet({x,z,s:Math.sin(h),c:Math.cos(h),lx:1.6,lz:2.7,hoog:7},4.5);bezet.push([x,z,4]);break zoek}}}lap('gok');
   // ---- borden met Max ----
   zetBorden(T,{track,off,H,F,balk,vrij:vrijB,mesh,B,DK});lap('borden');
   // ---- portiershok en lichtmasten ----
@@ -85,4 +88,4 @@ export async function bouwHondenveld({renderer,scene,track,onProgress=()=>{}}){
   let Q=2,lx=1e9,lz=1e9,boven=false;function quality(q){Q=q;for(const I of kruid)I.count=Math.ceil(I.userData.n*[.35,.65,1][q]);for(const I of bl[2])I.castShadow=q>0;lx=1e9}
   function update(t,cam){M.U.uTijd.value=uTime.value=t%3600;uCam.value.copy(cam);for(const m of maxen)m.kijk(t,cam);drol.update(t,cam);if(Math.hypot(cam.x-lx,cam.z-lz)>9){lx=cam.x;lz=cam.z;for(const z of zwm)z.ververs(cam,boven?4:1);bos(cam.x,cam.z)}}
   tijd.totaal=Math.round(performance.now()-t0);onProgress(1,'Max is er klaar voor');
-  return{maxen:maxen.length,update,quality,hit,nat(v){M.nat(v)},overzicht(v){boven=v;lx=1e9},startIndex:start,finishIndex:fin,publiek,stats:{tijd,bomen:[dicht.length,ver.length]}}}
+  return{gok,maxen:maxen.length,update,quality,hit,nat(v){M.nat(v)},overzicht(v){boven=v;lx=1e9},startIndex:start,finishIndex:fin,publiek,stats:{tijd,bomen:[dicht.length,ver.length]}}}
