@@ -3,13 +3,11 @@ import*as T from'three';import{cl,bak,stoffen}from'./kit.js';import{step as stap
 const PI=Math.PI,TAU=PI*2,DX=.36,ZW='#131416',ST='#b9bec2';
 const LAKKEN=[{id:'mint',name:'mintgroen',k:'#1fae8a'},{id:'koraal',name:'koraalrood',k:'#e2493b'},{id:'nacht',name:'nachtblauw',k:'#1c2f74'},{id:'room',name:'roomwit',k:'#e9e2d0'}];
 // ---- rijgedrag ----
-const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,kracht:24,greep:1.32,glijVerlies:.35,glijT:0,duw:0,luchtW:0});
-export function step(c,inp,dt,track,q){const was=c.glijd,op=c.ground;const uit=stap(c,inp,dt,track,q);
+const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,kracht:24,greep:1.32,glijVerlies:.35,glijT:0,duw:0,lucht:1.7});
+export function step(c,inp,dt,track,q){const was=c.glijd,uit=stap(c,inp,dt,track,q);
   // drift: hoe langer je hem vasthoudt, hoe harder hij wegschiet als je hem rechtzet
   if(c.glijd)c.glijT=Math.min(1.6,(c.glijT||0)+dt);else{if(was&&c.glijT>.35&&c.v>8)c.duw=.25+c.glijT*.35;c.glijT=0}
   if(c.duw>0){c.duw=Math.max(0,c.duw-dt);if(inp.gas>.3&&c.ground&&c.v<92){c.v+=9*dt;c.boost=1}}
-  // in de lucht: sturen draait de neus, remmen zet hem stil en legt hem vlak
-  if(!c.ground&&!c.inLus){if(op)c.luchtW=0;c.luchtW+=(cl(c.st,-1,1)*1.5-c.luchtW)*Math.min(1,dt*5);if(inp.brake>.2){c.luchtW*=Math.max(0,1-dt*14);const k=Math.max(0,1-dt*5);c.gx*=k;c.gz*=k}c.yaw+=c.luchtW*dt}
   return uit}
 function motor({n,S,s,l,v,A}){const t=A.currentTime,r=s.rpm,f=66+r*390;n.osc.forEach(([o,k])=>S(o.frequency,f*k*(1+.006*Math.sin(t*47))));S(n.lp.frequency,520+r*2600+s.gas*1200);S(n.eg.gain,l*(.06+s.gas*.1));for(const k of[n.tur2,n.zuig])S(k[1].gain,0);S(n.tur[0].frequency,1500+r*2600);S(n.tur[1].gain,l*(.02+s.gas*.05));S(n.wind[1].gain,l*Math.min(1,v/65)**2*.28)}
 function simulate(c,track,eind,skill){nieuw(c);const rec=[];let f=0,ml=0;while(c.i<eind&&c.t<900){step(c,pilot(c,track,skill),1/120,track,null);ml=Math.max(ml,Math.abs(c.lat));if(f++%6===0)rec.push(snap(c))}return{time:c.t,rec,maxLat:ml,end:c.i}}
@@ -40,5 +38,5 @@ export function maakStunt(){
   function update(s,dt){for(let i=0;i<4;i++){const w=wl[i];w.rol=(w.rol+(s.wiel?s.wiel[i]:s.speed+(i>1?(s.spin||0)*12:0))*dt/.345)%TAU;w.sp.rotation.x=w.rol;if(i<2)w.st.rotation.y=-s.steer*.45;w.st.position.y=.345+cl(s.susp?.[i]||0,-.04,.04)}body.rotation.z=-(s.roll||0)*.5;body.rotation.x=-(s.pitch||0)*.6;stuur.rotation.z=-s.steer*1.5;M.rem.emissiveIntensity=s.brake>.05?3.6:1;M.gloed.emissiveIntensity=.6+(s.boost||0)*1.6;duwt=Math.max(0,duwt-dt);for(const v of vlam){v.visible=duwt>0;v.scale.z=.5+Math.random()*.5}}
   const extra=(s,dt,puff,c)=>{if(c.duw>0)duwt=.06};
   const setLook=id=>{const l=LAKKEN.find(l=>l.id===id)||LAKKEN[0];M.lak.color.set(l.k)};setLook('mint');update({speed:0,steer:0},.001);
-  return{id:'stunt',open:true,plek:[0,0,.02],intro:'In de Pijlstaart door {baan}: stuntracer van ruim 300. Tik de rem aan in de bocht om te driften; zet hem recht en hij schiet weg. ',nat:'Het is nat, dus de drift duurt langer.',droog:'In de lucht kun je sturen, remmen houdt hem recht.',stap:'In de stuntracer',extra,motor,
+  return{id:'stunt',open:true,plek:[0,0,.02],intro:'In de Pijlstaart door {baan}: stuntracer van ruim 300. Tik de rem aan in de bocht om te driften; zet hem recht en hij schiet weg. ',nat:'Het is nat, dus de drift duurt langer.',droog:'In de lucht kun je sturen; remmen duwt de neus omlaag.',stap:'In de stuntracer',extra,motor,
     model:{group,body,eye,eyeBij,bij:new T.Object3D,hideInCockpit:[helm],rijder:[helm,lijf],update,setLook,looks:LAKKEN.map(({id,name})=>({id,name}))},step,pilot,snap,nieuw,simulate,pace:{}}}
