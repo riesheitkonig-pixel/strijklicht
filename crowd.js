@@ -68,4 +68,4 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
       const cd=Math.hypot(o.x-ex[12],o.z-ex[14]);let l=cd<maat[0]?0:cd<maat[1]?1:2;while(l<2&&n[l]>=MAX[l])l++;M[l].userData.zet(n[l]++,B,o.hou,o.uit)}
     M.forEach((m,i)=>m.userData.klaar(n[i]));
     snd.crowd(feest?Math.min(1.7,near/11):live?Math.min(1,near/9):0);return raak}
-  return{group,update,reset,los,all,klim,vrijePlek,get mee(){return nMee},quality(q){ver=[95,160,230][q];maat=DICHT[q];for(const m of M)m.castShadow=q>0},get rolt(){return rolt},get hits(){return hits}}}
+  return{group,update,reset,los,leeg:()=>!bezet.some(Boolean),vol:w=>{for(let i=0;i<4;i++)if(w||bezet[i]?.staat!==undefined)bezet[i]=w},all,klim,vrijePlek,get mee(){return nMee},quality(q){ver=[95,160,230][q];maat=DICHT[q];for(const m of M)m.castShadow=q>0},get rolt(){return rolt},get hits(){return hits}}}
