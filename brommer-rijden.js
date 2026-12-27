@@ -1,4 +1,4 @@
-import{curb,gasTrek}from'./physics.js';
+import{curb,gasTrek}from'./physics.js';import{onderwater}from'./onderwater.js';
 // Rijgedrag van de brommer: een echte tweewieler, los van physics.js (zelfde toestand en aanroep).
 // Romp met eigen hoogte (cy) en stampen (st, neus omhoog +), voor- en achterwiel elk met veer, demper en eigen grondcontact, 240 keer per seconde.
 // phi = rijrichting, yaw = neus (links positief), slip = yaw - phi, lean = helling (+ = rechts), los = hoe ver het achterwiel is losgebroken, gew = gewicht van de rijder (-1 achter, 1 voor).
@@ -26,6 +26,7 @@ function klaar(c, mis) {
 }
 const hobbel = (k, x, z) => { const b = BULT[k] || BULT.grass, p = 6.2832 / b[0], q = 6.2832 / b[2]; return b[1] * (Math.sin(x * p + Math.sin(z * p * .31)) * .6 + Math.sin(z * p * 1.07 + x * p * .23) * .6) + b[3] * (Math.sin(x * q + z * q * .37) * .5 + Math.sin(z * q * .93 - x * q * .29) * .5); };
 export function step(c, k, dt, track, hit) {
+  if(track.onderWater)k=onderwater(c,k,dt,track);
   const q = track.nearest(c.x, c.z, c.i); if (q) { c.i = q.i; c.lat = q.lat; c.surf = Math.abs(q.lat) < q.W + curb(q) ? q.p.kind : q.p.yd > .5 && Math.abs(q.lat) < 20 ? 'yard' : q.p.nb > .5 && Math.abs(q.lat) > 7.6 && Math.abs(q.lat) < 10.6 ? 'asphalt' : 'grass'; } else c.surf = 'grass'; if (c.surf === 'grass') c.surf = track.weg(c.x, c.z, .1) || 'grass'; if (!GROND[c.surf]) c.surf = 'grass';
   const y0 = c.y, vy0 = c.vy; let mu = grip(c); if (track.haak) mu *= track.haak(c, dt); if (c.cy !== null) { if (c.y !== y0 || Math.abs(c.y - c.oy) > .02) c.cy += c.y - c.oy; if (c.vy !== vy0) c.sq *= .3; }
   const ligt = c.val > 0, sg = GROND[c.surf], gas0 = ligt ? 0 : cl(+k.gas || 0, 0, 1), rem0 = ligt ? 0 : cl(+k.brake || 0, 0, 1), hb0 = !ligt && !!k.hand, stuur = ligt ? 0 : cl(+k.steer || 0, -1, 1);

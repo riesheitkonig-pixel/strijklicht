@@ -1,5 +1,6 @@
 // Alleen voor de richttijd en de remaanwijzingen op de weg: het oude, eenvoudige rijmodel met een rijder die de route foutloos volgt. Het spel zelf rijdt op physics.js.
 // Rijgedrag. phi = rijrichting, yaw = neus van de auto, slip = verschil daartussen.
+import{onderwater}from'./onderwater.js';
 const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),G=9.81;
 export const SURF={asphalt:{grip:14.5,drag:0,top:53,rough:.12},brick:{grip:12.5,drag:.2,top:51,rough:.4},yard:{grip:11.6,drag:.3,top:48,rough:.35},dirt:{grip:10.2,drag:.5,top:46,rough:.6},grass:{grip:6.6,drag:3.6,top:30,rough:1}};
 // natte versie: veel minder grip, vooral op klinkers en gras
@@ -11,7 +12,7 @@ export const plas=i=>{const k=Math.floor(i/7),h=Math.abs(Math.sin(k*91.7+3.1)*43
 const GEARS=[0,11,19,28,37,46,60];
 export function newCar(track,i=4,v=0){const p=track.P[i];return{x:p.x,z:p.z,y:track.ground(p.x,p.z,i),vy:0,phi:p.h,yaw:p.h,v,slip:0,st:0,stV:0,i,drift:0,bug:0,bugT:0,hbWas:false,ground:true,gear:1,shift:0,rpm:.2,hit:0,land:0,surf:'asphalt',lat:0,air:0,t:0,roll:0,pitch:0,rollV:0,pitchV:0,gx:0,gz:0,acc:0,latA:0,dmg:0,nat:0,slipV:0,glij:0,aqua:0,boost:0,spin:0,gw:0,rem:0,gasV:0,psst:0,klap:null,schuur:0,w:0}}
 // k: {steer,gas,brake,hand}; hit(x,z,r) levert een obstakel of null
-export function step(c,k,dt,track,hit){
+export function step(c,k,dt,track,hit){if(track.onderWater)k=onderwater(c,k,dt,track);
   const spd=Math.abs(c.v),q=track.nearest(c.x,c.z,c.i);if(q){c.i=q.i;c.lat=q.lat;c.surf=Math.abs(q.lat)<q.W+.35?q.p.kind:q.p.yd>.5&&Math.abs(q.lat)<20?'yard':q.p.nb>.5&&Math.abs(q.lat)>7.6&&Math.abs(q.lat)<10.6?'asphalt':'grass'}else c.surf='grass';if(c.surf==='grass')c.surf=track.weg(c.x,c.z,.3)||'grass';
   const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=+k.brake,hb=!!k.hand;
   const w0=(c.drift||k.steer*c.st<-.02?17:15-cl((spd-10)/30,0,1)*3.5);c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1);
