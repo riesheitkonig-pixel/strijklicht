@@ -1,5 +1,5 @@
 // Alles langs de route buiten het erf: borden, wegverf, haltes, lichtmasten, vangrail, koeien en spullen op de erven. Plekken komen uit de BGT (toldijk.json).
-import{vuil}from'./vuil.js';import{B}from'./world-build.js';import{rng,mix,cl,canvas}from'./world-tex.js';import{bouwDetails}from'./details.js';import{maakBorden,STRATEN}from'./borden.js';import{bouwBermspul}from'./bermspul.js';import{zwerm}from'./zwerm.js';import{maakWagens,KLEUREN}from'./wagens.js';import{maakKoeien}from'./koeien.js';import{legSpul}from'./erven.js';
+import{vuil}from'./vuil.js';import{B}from'./world-build.js';import{rng,mix,cl,canvas}from'./world-tex.js';import{bouwDetails}from'./details.js';import{maakBorden,STRATEN}from'./borden.js';import{bouwBermspul}from'./bermspul.js';import{boek}from'./omver.js';import{zwerm}from'./zwerm.js';import{maakWagens,KLEUREN}from'./wagens.js';import{maakKoeien}from'./koeien.js';import{legSpul}from'./erven.js';
 const BAK=250;// m per groep: een groep is een tekenopdracht
 export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,stro,soort,start,fin}){const BM=map.berm;/* gemeten berm (Toldijk): dan alleen wat er echt staat */const{P,N}=track,r=rng(3141),out=[],bakken=new Map,wagens=[],koeien=[];
   // platte verf altijd met de voorkant omhoog
@@ -14,7 +14,7 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
   const GAL=[.5,.52,.52],HOUT=[.36,.25,.15];
 
   // ---- borden (borden.js): f kijkt met de bestuurder mee, het bord kijkt terug; elke paal staat net iets anders ----
-  const BD=maakBorden(T),breed=STRATEN,scheef=f=>F(f.x,f.z,f.h+Math.sin(f.x*7.3+f.z*3.1)*.045),bord=(f,h,L)=>{BD.bord(scheef(f),h,L);vast(f,0,0,.12)};
+  const BD=maakBorden(T);{const b0=BD.bord;BD.bord=(f,...q)=>{const k=boek([f.m,f.s,f.k]);b0(f,...q);k([[f.x,f.z]])}}const breed=STRATEN,scheef=f=>F(f.x,f.z,f.h+Math.sin(f.x*7.3+f.z*3.1)*.045),bord=(f,h,L)=>{BD.bord(scheef(f),h,L);vast(f,0,0,.12)};
   const[n0,n1]=map.provinciaal||[0,0],xb=map.kruisBeek||n1,kom=i=>!!map.dorp&&(i>map.dorp[0]&&i<map.dorp[1]||P[i].kp);// xb = kruising met de Beekstraat, kom = bebouwde kom
   if(map.dorp){const[a,b]=map.dorp;bord(op(a,5.7),2.9,[['straat',1.9,7],['50',.7]]);bord(op(b,6.4),2.7,[['80',.8]])}
   if(n1){// ---- de N314 ----
@@ -22,7 +22,7 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
     for(const i of[n0+9,xb-14])for(const l of[11.4,-12.2])bord(op(i,l,l<0?Math.PI:0),2.4,[['fiets',.6]]);
     }for(const[i,l,k]of BM?.hm||[])bord(op(Math.round(i),l),1.5,[['km',.26,k]]);
     // handwijzer voor de kruising met de Beekstraat
-    if(!map.dorp&&!BM){const f=op(n1-30,6);for(const b of[-.75,.75]){BD.paal(f,b,2.85,.045);vast(f,0,b,.12)}[[3,2.6],[2,2.25],[0,1.9]].forEach(([n,u])=>BD.wijzer(f,[-.75,.75],u,n))}
+    if(!map.dorp&&!BM){const f=op(n1-30,6),bk=boek([f.m,f.s,f.k]);for(const b of[-.75,.75]){BD.paal(f,b,2.85,.045);vast(f,0,b,.12)}[[3,2.6],[2,2.25],[0,1.9]].forEach(([n,u])=>BD.wijzer(f,[-.75,.75],u,n));bk([-.75,.75].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}))}
     for(const[i,l,n]of[BM?[282,-6.2,0]:[n0+3,12.6,0],[xb-3,12.6,1],[xb-3,-13,1],...(map.dorp?[[n1-9,12.6,6]]:[])])bord(op(i,l,.5),2.42,[['straat',1.3,n]]);
     // witte bermpaaltjes met reflector
     // niet op verharding (zijweg, inrit): dat zegt het vlak op de kaart; de Dollemansstraat heeft eigen paaltjes (dorp-details.js)
@@ -90,6 +90,6 @@ export function buildLangs(T,{track,map,H,solid,hit,forest,blocked,clear,akker,s
 
   // ---- samenvoegen ----
   const std=o=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72,envMapIntensity:.85,...o}),mv=vuil(T,std(),.8),mg=std({roughness:.08,metalness:.1,envMapIntensity:1.5});
-  for(const b of bakken.values())for(const[m,mat,ver,sch]of[[b.v,mv,430,1],[b.g,mg,330,0],[b.s,BD.voor,380,0],[b.k,BD.metaal,380,1]]){if(!m.i.length)continue;const q=new T.Mesh(m.geo(T),mat);q.castShadow=!!sch;q.receiveShadow=true;q.userData={x:b.x,z:b.z,ver};out.push(q)}
+  for(const b of bakken.values())for(const[m,mat,ver,sch]of[[b.v,mv,430,1],[b.g,mg,330,0],[b.s,BD.voor,380,0],[b.k,BD.metaal,380,1]]){if(!m.i.length)continue;const q=m.mesh=new T.Mesh(m.geo(T),mat);q.castShadow=!!sch;q.receiveShadow=true;q.userData={x:b.x,z:b.z,ver};out.push(q)}
   out.zwermen=[];for(const[L,M,o]of[[wagens,maakWagens,{nabij:70,ver:430}],[koeien,maakKoeien,{nabij:55,ver:420}]])if(L.length){const Z=zwerm(T,L,M(T),o);out.push(...Z.meshes);out.zwermen.push(Z)}out.lijst={wagens,koeien};
   out.nPaal=map.nPaal;return out}

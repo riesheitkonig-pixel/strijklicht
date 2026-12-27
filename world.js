@@ -119,6 +119,7 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
 
   // ---------- botsingen ----------
   const CG=8,CW=SX/CG|0,grid=new Map;const solid=(x,z,r)=>{const k=((z-Z0)/CG|0)*CW+((x-X0)/CG|0),a=grid.get(k);if(a)a.push(x,z,r);else grid.set(k,[x,z,r])};
+  function losmaken(x,z){const g=grid.get(((z-Z0)/CG|0)*CW+((x-X0)/CG|0));if(g)for(let k=g.length-3;k>=0;k-=3)if(Math.abs(g[k]-x)<.02&&Math.abs(g[k+1]-z)<.02&&g[k+2]<.13)g.splice(k,3)}
   function hit(x,z,r){const a=(x-X0)/CG|0,b=(z-Z0)/CG|0;let best=null,bd=0;for(let j=b-1;j<=b+1;j++)for(let i=a-1;i<=a+1;i++){const g=grid.get(j*CW+i);if(!g)continue;for(let k=0;k<g.length;k+=3){const dx=x-g[k],dz=z-g[k+1],s=r+g[k+2],d2=dx*dx+dz*dz;if(d2<s*s){const d=s-Math.sqrt(d2);if(d>bd){bd=d;best=k;hit.g=g}}}}return best===null?null:{x:hit.g[best],z:hit.g[best+1],r:hit.g[best+2]}}
 
   // ---------- bomen ----------
@@ -272,4 +273,4 @@ export async function buildWorld({THREE:T,renderer,scene,track:baanTrack,map,onP
   for(const c of chunks)c[0].visible=true;update(0,new T.Vector3(P[startIndex].x,P[startIndex].y+1,P[startIndex].z));await arr.klaar;for(const t of[arr.col,arr.nrm,arr.slijt,atlas.trees,atlas.under,atlas.decals,barkD,barkN])renderer.initTexture(t);lap('upload');
   dF=dX=dC=null;occ.clear();for(const k in L)delete L[k];// alleen nodig bij het bouwen; scheelt tientallen MB tijdens het rijden
   tm.totaal=Math.round(performance.now()-t0);await step(1,'Klaar');
-  return{drempels:TOL,publiek:TOL?[MAN]:[],rand:[X0,Z0,X0+SX,Z0+SZ],hoogte:(x,z)=>HL(x,z)-track.dig(x,z),huizen:huizen.filter(h=>h.x>X0+30&&h.z>Z0+30&&h.x<X0+SX-30&&h.z<Z0+SZ-30),update,overzicht,hit,nat,quality,warm,startIndex,finishIndex,stats:{details:langs.tel,erven:langs.erven,riet:RIET.map(q=>q[2]),ms:tm,bomen:trees.length,langsBomen:share,langsBos:bos,driehoeken:{hi:BM.map(b=>b.hi.index.count/3),lo:BM.map(b=>b.lo.index.count/3),sch:BM.map(b=>b.sch.index.count/3),shrub:ug.shrub.index.count/3,fern:ug.fern.index.count/3,stump:stump.geo.index.count/3,log:log.geo.index.count/3,steen:rocks[0].geo.index.count/3}}}}
+  return{drempels:TOL,publiek:TOL?[MAN]:[],rand:[X0,Z0,X0+SX,Z0+SZ],hoogte:(x,z)=>HL(x,z)-track.dig(x,z),huizen:huizen.filter(h=>h.x>X0+30&&h.z>Z0+30&&h.x<X0+SX-30&&h.z<Z0+SZ-30),update,overzicht,hit,losmaken,soort:LD?.soort,nat,quality,warm,startIndex,finishIndex,stats:{details:langs.tel,erven:langs.erven,riet:RIET.map(q=>q[2]),ms:tm,bomen:trees.length,langsBomen:share,langsBos:bos,driehoeken:{hi:BM.map(b=>b.hi.index.count/3),lo:BM.map(b=>b.lo.index.count/3),sch:BM.map(b=>b.sch.index.count/3),shrub:ug.shrub.index.count/3,fern:ug.fern.index.count/3,stump:stump.geo.index.count/3,log:log.geo.index.count/3,steen:rocks[0].geo.index.count/3}}}}

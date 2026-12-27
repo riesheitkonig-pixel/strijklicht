@@ -198,6 +198,8 @@ export function houding(o,tt,s,W){const g=i=>{const q=Math.sin(o.ph*91.7+o.toon*
   if(j>.01){const klap=o.lui<.42,z=Math.sin(tt*(klap?15:8)+o.ph),hoog=o.lui>.72||g(5)<.35,m=(i,v)=>W[i]+=(v-W[i])*j;for(const k of[0,1]){const q=k*4,zz=Math.sin(tt*8+o.ph+k*2);if(klap){m(q,.95);m(q+1,.16);m(q+2,1.15+.1*z);m(q+3,-.5-.2*z)}else if(hoog||k===been){m(q,.25+.18*zz);m(q+1,2.45+.25*zz);m(q+2,.55+.4*zz);m(q+3,1.1)}else{m(q,.5+.3*zz);m(q+1,.45);m(q+2,1.7+.25*zz);m(q+3,-.1)}}
     m(18,klap?.12:g(6)<.6?2.6:.25);m(19,.45+.35*Math.sin(tt*3.1+o.ph));m(13,-.05+.03*z);m(15,.12*Math.sin(tt*4+o.ph));m(17,-.1);const v=o.lui>.5?(1-Math.abs(Math.sin(tt*6.5+o.ph)))*.55:.12+.08*z;for(const k of[8,10]){m(k,v*.5);m(k+1,v)}}
   if(boos){const f=tt*11+o.ph;ren(1);zet(4,.3+.35*Math.sin(tt*17+o.ph),2.35+.25*Math.sin(tt*21+o.ph),.75+.45*Math.sin(tt*17+o.ph),.9);W[18]=2.7;W[19]=.55+.4*Math.sin(tt*9+o.ph);W[17]=-.12}
+  else if(s.mee){// gehurkt meerijden: een hand houdt vast, de andere vuist slaat
+    const f=Math.sin(tt*9+o.ph),sl=Math.max(0,f);zet(0,.75,.35+.05*f,.35,.2);zet(4,.5+1.1*sl,1.9-1.5*sl,1.1-.5*sl,.6);W[8]=1.25;W[9]=1.75;W[10]=.75;W[11]=1.5;zet(12,.24,.3+.12*sl,.05*Math.sin(tt*2.3+o.ph),.1*f,kijk*.8,-.2,2.2,.5+.4*Math.sin(tt*8+o.ph))}
   else if(flap){// schrik, zweven, over de auto rollen: armen en benen maaien los door elkaar
     const w=(i,f)=>Math.sin(tt*f+o.ph+i*2.1)*flap;for(const k of[0,1]){const q=k*4;zet(q,.35+.8*w(k,13),1.5+.85*w(k+2,15),.6+.45*w(k+4,17),.7*w(k+1,7));W[8+k*2]=.3+.75*w(k*1.5,12);W[9+k*2]=.75+.6*w(k+3,11)}zet(12,.1+.16*Math.abs(w(1,8)),.1+.22*w(2,9),.16*w(5,8),.25*w(4,7),.3*w(1,6),-.15+.25*w(3,9),.1,.95)}
   else if(run)ren(run);

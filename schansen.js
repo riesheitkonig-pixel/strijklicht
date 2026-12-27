@@ -1,0 +1,56 @@
+// Springbulten langs de route: schuin afgezette opleggers, zandhopen en kuilbulten (gras onder zwart plastic met autobanden).
+// Ze staan naast de rijbaan op plekken waar niets in de weg staat, een tikje naar de weg gedraaid zodat je daar weer landt. De weg zelf blijft ongemoeid.
+import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';import{LICHT}from'./licht.js';
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+// L = lengte, B = halve breedte, H = hoogte van de rand waar je afspringt
+const SOORT={oplegger:{L:12.4,B:1.5,H:1.95},zand:{L:12,B:3.1,H:1.55},kuil:{L:15,B:3.3,H:1.35}},BEURT=['oplegger','zand','oplegger','kuil'],NOK={zand:8.6,kuil:9.6};
+export function maakSchansen(T,{track,world,crowd,start,fin}){
+  const L=[],group=new T.Group,basis=track.ground,P=track.P;group.name='schansen';let ref=null;
+  const plek=(d,x,z)=>{const u=x-d.x,v=z-d.z;return[u*d.s+v*d.c,-u*d.c+v*d.s]};// langs en dwars (+ = rechts)
+  const bult=(d,a,b)=>{const S=SOORT[d.k],n=NOK[d.k];if(a<=0||a>=S.L||Math.abs(b)>=S.B)return 0;const f=a<n?sm(0,1,a/n)*.35+a/n*.65:1-sm(0,1,(a-n)/(S.L-n)),e=Math.abs(b)/S.B;return S.H*f*(1-sm(d.k==='kuil'?.62:.42,1,e))};
+  // hoogte van het oppervlak op (x,z), of null als er geen schans ligt; de rand loopt onzichtbaar iets door, want de neus steekt over
+  const opp=(d,x,z,y)=>{if(Math.abs(x-d.x)>18||Math.abs(z-d.z)>18)return null;const[a,b]=plek(d,x,z),S=SOORT[d.k];if(d.k==='oplegger'){if(a<0||a>S.L+.75||Math.abs(b)>S.B+.45)return null;return Math.max(y,d.y+a*S.H/S.L)}const h=bult(d,a,b);return h>0?y+h:null};
+  const erop=(x,z,y)=>{for(const d of L){const h=opp(d,x,z,y);if(h!==null&&(ref===null||h<ref+.85))return h}return y};
+  // ---- plekken zoeken ----
+  const vrij=(k,i,s,l)=>{const p=P[i],S=SOORT[k],h=p.h+s*.085,x0=p.x-Math.cos(p.h)*l,z0=p.z+Math.sin(p.h)*l,d={k,s:Math.sin(h),c:Math.cos(h),h,x:x0,z:z0,i,l},pt=(a,b)=>[x0+d.s*a-d.c*b,z0+d.c*a+d.s*b];let lo=1e9,hi=-1e9;
+    for(let a=-9;a<=S.L+26;a+=1.5)for(const b of a<-1||a>S.L+1?[-.5,.5]:[-S.B,-S.B/2,0,S.B/2,S.B]){const[x,z]=pt(a,b);if(world.hit(x,z,a<-1||a>S.L+1?1:.75))return null;if(a>-3&&a<S.L+2){const q=track.nearest(x,z);if(!q||Math.abs(q.lat)<q.W+.35&&Math.abs(q.al)<3||track.weg(x,z,.3)||track.dig(x,z)>.12)return null;const g=world.soort?.(x,z);if(g>=4&&g<=9)return null;const y=basis(x,z);lo=Math.min(lo,y);hi=Math.max(hi,y);if(crowd.all.some(o=>Math.hypot(o.hx-x,o.hz-z)<1.2))return null}else if(a>=S.L+2&&track.dig(x,z)>.7)return null}
+    if(hi-lo>.55)return null;d.y=basis(...pt(0,0));return d};
+  {let laatst=start+20,n=0;for(let i=start+60;i<fin-70;i+=3){if(i-laatst<165||P[i].yd>.3||P[i].kp)continue;let ok=true;for(let j=0;j<24;j+=3)if(Math.abs(P[Math.min(fin,i+j)].c)>.006)ok=false;if(!ok)continue;const k=BEURT[n%BEURT.length],S=SOORT[k];let d=null;
+      zoek:for(let e=.9;e<7;e+=.45)for(const s of n%2?[1,-1]:[-1,1])if(d=vrij(k,i,s,s*(P[i].W+S.B+e)))break zoek;if(d){L.push(d);laatst=i;n++}}}
+  // ---- bouwen ----
+  const kl=new T.Color,seg=n=>LICHT?Math.max(6,n>>1):n;let z0=41;const r=()=>(z0=z0*16807%2147483647)/2147483647;
+  const ruis=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+  const hout=ruis(512,1024,g=>{for(let k=0;k<16;k++){const v=92+r()*46;g.fillStyle=`rgb(${v*1.05},${v*.93},${v*.76})`;g.fillRect(0,k*64,512,64);for(let q=0;q<70;q++){g.fillStyle=`rgba(${r()<.5?'40,32,24':'170,155,130'},${.05+r()*.16})`;g.fillRect(r()*512,k*64+r()*62,60+r()*300,1+r()*2)}g.fillStyle='rgba(12,10,8,.85)';g.fillRect(0,k*64,512,4);for(const x of[40,256,472]){g.fillStyle='rgba(30,28,26,.8)';g.beginPath();g.arc(x,k*64+34,4,0,7);g.fill()}}for(const x of[.3,.7]){const G=g.createLinearGradient((x-.13)*512,0,(x+.13)*512,0);G.addColorStop(0,'rgba(25,21,17,0)');G.addColorStop(.5,'rgba(25,21,17,.45)');G.addColorStop(1,'rgba(25,21,17,0)');g.fillStyle=G;g.fillRect(0,0,512,1024)}});
+  const aarde=ruis(512,512,g=>{g.fillStyle='#8f7350';g.fillRect(0,0,512,512);for(let k=0;k<9000;k++){const v=r();g.fillStyle=v<.45?`rgba(70,52,33,${.12+r()*.3})`:v<.85?`rgba(190,160,115,${.1+r()*.28})`:`rgba(120,116,106,${.4+r()*.5})`;const q=v>.85?1+r()*2.6:1+r()*6;g.beginPath();g.arc(r()*512,r()*512,q,0,7);g.fill()}});
+  const folie=ruis(512,512,g=>{g.fillStyle='#17181a';g.fillRect(0,0,512,512);g.lineCap='round';for(let k=0;k<240;k++){const x=r()*512,y=r()*512,a=r()*6.3,l=20+r()*90;g.strokeStyle=r()<.5?`rgba(90,95,100,${.06+r()*.16})`:`rgba(0,0,0,${.15+r()*.3})`;g.lineWidth=1+r()*4;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5+r()*16,y+Math.sin(a)*l*.5+r()*16,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}for(let k=0;k<500;k++){g.fillStyle=`rgba(120,104,74,${r()*.25})`;g.fillRect(r()*512,r()*512,1+r()*4,1+r()*3)}});
+  const M={verf:new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.25,envMapIntensity:.9,side:T.DoubleSide}),hout:new T.MeshStandardMaterial({map:hout,roughness:.9,envMapIntensity:.7}),zand:new T.MeshStandardMaterial({map:aarde,roughness:1,envMapIntensity:.6}),kuil:new T.MeshStandardMaterial({map:folie,roughness:.42,envMapIntensity:.8})};
+  const oplegger=nr=>{const S=SOORT.oplegger,G=[],hoek=Math.atan(S.H/S.L),K=['#8e2a1e','#2b4a63','#c0761a'][nr%3],GR='#26282a',zet=(g,c)=>{g=g.index?g.toNonIndexed():g;kl.set(c);const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const v=.86+.14*Math.sin(i*12.9898);a.set([kl.r*v,kl.g*v,kl.b*v],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));G.push(g)};
+    const D=S.L/Math.cos(hoek),sc=new T.Matrix4().makeRotationX(-hoek),bak=(x,y,z,w,h,l,c,scheef=true)=>{const g=new T.BoxGeometry(w,h,l).translate(x,y,z);if(scheef)g.applyMatrix4(sc);zet(g,c)},rol=(x,y,z,R,w,c,n=24)=>zet(new T.CylinderGeometry(R,R,w,seg(n)).rotateZ(Math.PI/2).translate(x,y,z),c);
+    // laadvloer van planken, randbalken, langsliggers en dwarsdragers
+    const vloer=new T.Mesh((()=>{const g=new T.BoxGeometry(2.84,.07,D-.1).translate(0,-.035,D/2).applyMatrix4(sc),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/2.84+.5,p.getZ(i)/4.2);return g})(),M.hout);
+    for(const s of[1,-1]){bak(s*1.46,-.06,D/2,.09,.17,D,K);bak(s*.5,-.3,D*.56,.14,.42,D*.84,K);bak(s*1.51,-.06,D-.3,.012,.09,.4,'#d8d6cf');for(let k=0;k<7;k++)bak(s*1.51,-.06,1+k*1.7,.012,.07,.26,k&1?'#c9221a':'#e6e4dc')}
+    for(let k=0;k<10;k++)bak(0,-.16,1.2+k*(D-1.6)/9.6,2.86,.12,.08,GR);bak(0,-.1,D-.05,3,.26,.1,K);for(let k=0;k<8;k++)bak(-1.3+k*.372,-.1,D+.005,.19,.2,.012,k&1?'#c9221a':'#e8e6de');
+    // drie assen met dubbele banden, en steunpoten onder de hoge kant
+    for(const z of[5.2,6.35,7.5]){const y=Math.min(.44,z*S.H/S.L-.35),R=Math.max(.36,y);for(const s of[1,-1]){rol(s*1.22,R,z,R,.27,'#17181a',30);rol(s*.9,R,z,R,.24,'#151617',24);rol(s*1.36,R,z,R*.56,.03,'#a7a9a6',20);rol(s*1.375,R,z,R*.2,.06,'#5b5d5e',12)}rol(0,R,z,.07,2.1,GR,10)}
+    for(const s of[1,-1]){const z=S.L-1.5,h=z*S.H/S.L-.3;zet(new T.BoxGeometry(.14,h,.14).translate(s*.95,h/2,z),'#6d7072');zet(new T.BoxGeometry(.42,.05,.42).translate(s*.95,.03,z),'#6d7072');zet(new T.BoxGeometry(.5,.12,.6).translate(s*.95,-.02,z),'#6b5236');zet(new T.BoxGeometry(.05,.05,1.9).rotateX(.62).translate(s*.95,h*.55,z-.75),GR)}zet(new T.BoxGeometry(1.9,.07,.07).translate(0,.8,S.L-1.5),GR);
+    // oprijkleppen: twee stalen platen met dwarsribbels aan de lage kant
+    for(const s of[1,-1]){bak(s*.74,.004,1.15,1.18,.03,2.4,'#5d6163');for(let k=0;k<11;k++)bak(s*.74,.022,.15+k*.21,1.14,.014,.035,'#8d9192')}
+    const g=new T.Group,v=new T.Mesh(mergeGeometries(G),M.verf);for(const m of[v,vloer]){m.castShadow=m.receiveShadow=true;g.add(m)}return g};
+  const hoop=(d,nr)=>{const S=SOORT[d.k],nl=LICHT?20:34,na=LICHT?36:64,p=[],u=[],ix=[],g=new T.Group;for(let j=0;j<=na;j++)for(let i=0;i<=nl;i++){const a=j/na*S.L,b=(i/nl*2-1)*S.B,x=d.x+d.s*a-d.c*b,z=d.z+d.c*a+d.s*b,rand=!i||!j||i===nl||j===na,h=bult(d,a,b),k=d.k==='zand'?.05:.018;p.push(x-d.x,basis(x,z)+h+(rand?-.12:.015+(Math.sin(a*3.1+b*2.3+nr)+Math.sin(a*1.7-b*4.1))*k*cl(h*3)*.5)-d.y,z-d.z);u.push(b/3,a/3)}
+    for(let j=0;j<na;j++)for(let i=0;i<nl;i++){const a=j*(nl+1)+i;ix.push(a,a+nl+1,a+1,a+1,a+nl+1,a+nl+2)}
+    const e=new T.BufferGeometry;e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setAttribute('uv',new T.Float32BufferAttribute(u,2));e.setIndex(ix);e.computeVertexNormals();if(e.attributes.normal.getY((nl+1)*8+(nl>>1))<0){for(let i=0;i<ix.length;i+=3)[ix[i+1],ix[i+2]]=[ix[i+2],ix[i+1]];e.setIndex(ix);e.computeVertexNormals()}
+    const m=new T.Mesh(e,M[d.k]);m.castShadow=m.receiveShadow=true;g.add(m);
+    const los=[],q=(geo,a,b,op,c,ry=0)=>{const x=d.x+d.s*a-d.c*b,z=d.z+d.c*a+d.s*b;geo=geo.index?geo.toNonIndexed():geo;geo.rotateY(ry);kl.set(c);const n=geo.attributes.position.count,f=new Float32Array(n*3);for(let i=0;i<n;i++)f.set([kl.r,kl.g,kl.b],i*3);geo.setAttribute('color',new T.BufferAttribute(f,3));los.push(geo.translate(x-d.x,basis(x,z)+bult(d,a,b)-d.y+op,z-d.z))};
+    if(d.k==='kuil')for(let k=0;k<22;k++){const s=k&1?1:-1,a=1.4+(k>>1)*1.22+r()*.3,b=s*(S.B*(.72+r()*.16));q(new T.TorusGeometry(.24,.085,seg(9),seg(20)).rotateX(Math.PI/2).rotateZ(-s*.42),a,b,.06,'#1f2022',d.h)}
+    else for(let k=0;k<26;k++){const s=k&1?1:-1,a=.8+r()*(S.L-1.4),R=.06+r()*r()*.2;q(new T.DodecahedronGeometry(R,0).scale(1,.7,1.2),a,s*(S.B*(.8+r()*.28)),R*.3,r()<.5?'#7b6a50':'#8c867a',r()*6)}
+    const t=new T.Mesh(mergeGeometries(los),M.verf);t.castShadow=t.receiveShadow=true;g.add(t);return g};
+  L.forEach((d,nr)=>{const g=d.k==='oplegger'?oplegger(nr):hoop(d,nr);if(d.k==='oplegger')g.rotation.y=d.h;g.position.set(d.x,d.y,d.z);g.updateMatrixWorld(true);group.add(g)});
+  // ---- rijden ----
+  if(L.length){track.ground=(x,z,h)=>erop(x,z,basis(x,z,h));const oud=track.schans;track.schans=(x,z)=>oud?.(x,z)||L.some(d=>{if(Math.abs(x-d.x)>18||Math.abs(z-d.z)>18)return false;const[a,b]=plek(d,x,z),S=SOORT[d.k];return a>.5&&a<S.L+1&&Math.abs(b)<S.B+.5})}
+  // open wereld: daar komt de grond deels van een andere kaart
+  function baan(b){const g=b.ground;b.schans=track.schans;b.ground=(x,z,h)=>{const nu=track.ground;track.ground=basis;const y=g(x,z,h);track.ground=nu;return erop(x,z,y)};return b}
+  // tegen de zijkant of de hoge kant van een oplegger; y = hoogte van het voertuig
+  function hit(x,z,R,y){for(const d of L){if(d.k!=='oplegger'||Math.abs(x-d.x)>18||Math.abs(z-d.z)>18)continue;const[a,b]=plek(d,x,z),S=SOORT[d.k],A=cl(a,0,S.L),C=cl(b,-S.B,S.B);if(d.y+A*S.H/S.L<y+.5)continue;const u=a-A,v=b-C,m=Math.hypot(u,v);if(m>=R)continue;let cu=A,cv=C;if(m>.01){cu-=u/m*.3;cv-=v/m*.3}else cv=b-Math.sign(b||1)*.3;return{x:d.x+d.s*cu-d.c*cv,z:d.z+d.c*cu+d.s*cv,r:.3}}return null}
+  // meet een sprong; geeft bij de landing de afstand in meters
+  let af=null;function sprong(c){if(af){if(c.ground&&c.air===0){const m=Math.hypot(c.x-af[0],c.z-af[1]);af=null;return m}}else if(!c.ground&&c.air>.1&&track.schans?.(c.x-Math.sin(c.phi)*c.v*c.air,c.z-Math.cos(c.phi)*c.v*c.air))af=[c.x-Math.sin(c.phi)*c.v*c.air,c.z-Math.cos(c.phi)*c.v*c.air];return 0}
+  return{group,L,hit,baan,sprong,SOORT,reset(){af=null},set ref(y){ref=y}}}

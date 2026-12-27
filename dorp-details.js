@@ -1,6 +1,6 @@
 // Extra aankleding van de Dollemansstraat-route: rotonde, middengeleiders, rode fietspaden, bermpalen en komborden.
 // Belijning en bordplekken zijn afgelezen van de PDOK-luchtfoto (8 cm), geleiders en banden komen uit de BGT (map.rand). Raakt de route zelf niet.
-import{B}from'./world-build.js';import{rng,mix,cl,sm,canvas}from'./world-tex.js';
+import{boek}from'./omver.js';import{B}from'./world-build.js';import{rng,mix,cl,sm,canvas}from'./world-tex.js';
 const hyp=Math.hypot,inR=(g,x,z)=>{let o=false;for(let i=0,j=g.length-1;i<g.length;j=i++)if((g[i][1]>z)!==(g[j][1]>z)&&x<(g[j][0]-g[i][0])*(z-g[i][1])/(g[j][1]-g[i][1])+g[i][0])o=!o;return o};
 const opp=g=>Math.abs(g.reduce((s,p,i)=>{const q=g[(i+1)%g.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2);
 // raster over vlakken: snel weten welk vlak op een plek ligt
@@ -92,13 +92,13 @@ export function verrijk({THREE:T,scene,track,map},w){const t0=performance.now(),
   const plaat=(f,b,u,w2,h,U,rondje)=>{const[x,y,X,Y]=U.map(v=>v/1024),q=e=>[f.p(e,b-w2/2,u-h/2),f.p(e,b+w2/2,u-h/2),f.p(e,b+w2/2,u+h/2),f.p(e,b-w2/2,u+h/2)];f.m.s.poly(q(-.05),[[x,1-Y],[X,1-Y],[X,1-y],[x,1-y]],[1,1,1]);if(rondje){for(let k=0;k<12;k++){const a=k*.5236,c=a+.5236,R=w2*.485;f.m.v.poly([f.p(-.043,b,u),f.p(-.043,b+Math.cos(c)*R,u+Math.sin(c)*R),f.p(-.043,b+Math.cos(a)*R,u+Math.sin(a)*R)],[[0,0],[1,0],[0,1]],[.3,.31,.31])}}else if(rondje!==0)f.m.v.poly(q(-.043).reverse(),U4,[.3,.31,.31])};
   const paal=(f,h,b=0,R=.036)=>{buis(f,[0,b,-.35],[0,b,h],R,GAL,8);const q=f.p(0,b),e=track.nearest(q[0],q[2]);/* vlak naast de rijlijn: buigpaal, geen botsing */if(!e||Math.abs(e.lat)>2.4)solid(q[0],q[2],.12)};
   // geleiderpalen met geel vlak en pijl; [x, z, rijrichting]
-  for(const[x,z,h]of[[-33.1,-354.3,NO+.12],[-25.6,-414.7,ZU+.1],[-53.4,-395.1,OO-.15],[5,-657.6,NO-.1],[10.8,-697.6,ZU]]){const f=F(x,z,h);paal(f,1.95);plaat(f,0,1.68,.6,.6,C(1),1);doos(f,-.02,0,.35,.05,.32,.85,[.85,.62,.03]);tel.paal++}
+  for(const[x,z,h]of[[-33.1,-354.3,NO+.12],[-25.6,-414.7,ZU+.1],[-53.4,-395.1,OO-.15],[5,-657.6,NO-.1],[10.8,-697.6,ZU]]){const f=F(x,z,h),bk=boek([f.m.v,f.m.s]);paal(f,1.95);plaat(f,0,1.68,.6,.6,C(1),1);doos(f,-.02,0,.35,.05,.32,.85,[.85,.62,.03]);bk([0].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}));tel.paal++}
   // hart van de rotonde: rotondebord met bochtschild voor wie eraan komt
-  for(const[x,z,h]of[[-29.2,-379.2,NO+.1],[-30.6,-389.9,ZU+.1],[-34.3,-385,OO]]){const f=F(x,z,h);for(const b of[-.8,.8])paal(f,1.35,b);plaat(f,0,1.05,2,.5,BR(2));paal(f,2.35);plaat(f,0,2.05,.64,.64,C(0),1);tel.paal++}
-  for(const[x,z,h]of[[-24.7,-363.9,NO],[-36.9,-409,ZU],[-52,-401.8,OO],[-9.8,-378.6,WE-.4]]){const f=F(x,z,h);paal(f,2.75);plaat(f,0,2.35,.8,.72,C(2),0);tel.paal++}
-  {const f=F(-18.4,-401,NO+.1);for(const b of[-.8,.8])paal(f,2.5,b,.045);plaat(f,0,2.15,2.1,.525,BR(3))}
+  for(const[x,z,h]of[[-29.2,-379.2,NO+.1],[-30.6,-389.9,ZU+.1],[-34.3,-385,OO]]){const f=F(x,z,h),bk=boek([f.m.v,f.m.s]);for(const b of[-.8,.8])paal(f,1.35,b);plaat(f,0,1.05,2,.5,BR(2));paal(f,2.35);plaat(f,0,2.05,.64,.64,C(0),1);bk([-.8,0,.8].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}));tel.paal++}
+  for(const[x,z,h]of[[-24.7,-363.9,NO],[-36.9,-409,ZU],[-52,-401.8,OO],[-9.8,-378.6,WE-.4]]){const f=F(x,z,h),bk=boek([f.m.v,f.m.s]);paal(f,2.75);plaat(f,0,2.35,.8,.72,C(2),0);bk([0].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}));tel.paal++}
+  {const f=F(-18.4,-401,NO+.1),bk=boek([f.m.v,f.m.s]);for(const b of[-.8,.8])paal(f,2.5,b,.045);plaat(f,0,2.15,2.1,.525,BR(3));bk([-.8,.8].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}));}
   // komborden aan de overkant van de weg en het einde van de kom
-  const kb=(x,z,h,n,extra)=>{const f=F(x,z,h);for(const b of[-.62,.62])paal(f,2.55,b);plaat(f,0,2.2,1.72,.43,BR(n));tel.paal++};
+  const kb=(x,z,h,n,extra)=>{const f=F(x,z,h),bk=boek([f.m.v,f.m.s]);for(const b of[-.62,.62])paal(f,2.55,b);plaat(f,0,2.2,1.72,.43,BR(n));bk([-.62,.62].map(b=>{const q=f.p(0,b);return[q[0],q[2]]}));tel.paal++};
   {const s=P[1131].h,n=P[1416].h,[a,b]=off(1131,-6.1),[c,d]=off(1417,7.2),[e,k]=off(1417,-8.9);kb(a,b,s+Math.PI,1);kb(c,d,n,1);kb(e,k,n+Math.PI,0)}
 
   // ---- bermplanken en reflectorpalen buiten de kom, om de 50 m; om de 100 m een wegnummerbordje ----
@@ -109,7 +109,7 @@ export function verrijk({THREE:T,scene,track,map},w){const t0=performance.now(),
   const ruis=(steen)=>{const[c,k]=canvas(256),q=rng(steen?8:7);k.fillStyle=steen?'#a29089':'#9c857c';k.fillRect(0,0,256,256);if(steen)for(let y=0;y<16;y++)for(let x=-1;x<8;x++){const v=.82+q()*.3;k.fillStyle=`rgb(${156*v},${130*v},${121*v})`;k.fillRect(x*32+(y&1)*16+1,y*16+1,30,14)}for(let n=0;n<7000;n++){const v=q();k.fillStyle=v<.5?'rgba(40,22,16,.2)':'rgba(225,190,172,.17)';k.fillRect(q()*256,q()*256,1+q()*2,1+q()*2)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
   const std=o=>new T.MeshStandardMaterial({vertexColors:true,roughness:.8,envMapIntensity:.8,...o}),po=(a,b)=>({polygonOffset:true,polygonOffsetFactor:a,polygonOffsetUnits:b});
   const mats={v:std({side:T.DoubleSide,roughness:.7}),s:std({map:bt,alphaTest:.5,roughness:.45}),p:std({side:T.DoubleSide,roughness:.85,...po(-5,-10)}),r:std({map:ruis(0),roughness:.92,...po(-2,-5)}),k:std({map:ruis(1),roughness:.88,...po(-1,-2)}),w:std({side:T.DoubleSide,roughness:.6})},VER={v:380,s:420,p:360,r:620,k:520,w:210},stukken=[],groep=new T.Group;groep.name='dorp-details';let tri=0;
-  for(const b of bak.values())for(const k in mats){if(!b[k].i.length)continue;const m=new T.Mesh(b[k].geo(T),mats[k]);m.castShadow=k==='v'||k==='s';m.receiveShadow=true;m.renderOrder=k==='p'?3:k==='r'?2.8:0;m.matrixAutoUpdate=false;m.userData={x:b.x,z:b.z,ver:VER[k]};if(k==='p'||k==='r'){const n=m.geometry.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0)}groep.add(m);stukken.push(m);tri+=b[k].i.length/3}
+  for(const b of bak.values())for(const k in mats){if(!b[k].i.length)continue;const m=b[k].mesh=new T.Mesh(b[k].geo(T),mats[k]);m.castShadow=k==='v'||k==='s';m.receiveShadow=true;m.renderOrder=k==='p'?3:k==='r'?2.8:0;m.matrixAutoUpdate=false;m.userData={x:b.x,z:b.z,ver:VER[k]};if(k==='p'||k==='r'){const n=m.geometry.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0)}groep.add(m);stukken.push(m);tri+=b[k].i.length/3}
   scene.add(groep);
   let LV=1,over=false,lx=1e9,lz=0;const nat0=Object.entries(mats).map(([k,m])=>[k,m,m.roughness,m.color.clone()]);
   const ververs=c=>{lx=c.x;lz=c.z;for(const m of stukken)m.visible=over||hyp(c.x-m.userData.x,c.z-m.userData.z)<m.userData.ver*LV};
