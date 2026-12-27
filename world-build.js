@@ -26,7 +26,7 @@ function rects(poly){let best;for(let i=0;i<poly.length-1;i++){const a=Math.atan
 
 export function buildBuildings(T,map,H,near,solid){const W=new B,R=new B,K=new B,D=new B,X=new B,Zon=new B,r=rng(404),r2=rng(919);
   for(const[gi,g]of map.buildings.entries()){const inf=map.buildingInfo?.[gi]||{},jr=inf.jaar||1930;if(near(g[0][0],g[0][1])>650)continue;const{out,c,s,area}=rects(g);if(!out.length)continue;
-    const w2=(u,v)=>[u*c-v*s,u*s+v*c],barn=area>420||area>210&&(inf.goot>2.9||r()<.4),shed=area<42;
+    const w2=(u,v)=>[u*c-v*s,u*s+v*c],huis=map.etages&&(inf.rij||inf.goot>3.6&&Math.min(out[0][1]-out[0][0],out[0][3]-out[0][2])<17),barn=!huis&&(area>420||area>210&&(inf.goot>2.9||r()<.4)),shed=area<42;
     const v=.82+r()*.36,br=jr<1945?(r()<.12?[1.3,1.25,1.16]:[v*1.02,v*.88,v*.8]):jr<1985?(r()<.5?[1.02*v,1.0*v,.92*v]:[.86*v,.76*v,.7*v]):r()<.4?[.72*v,.66*v,.64*v]:[1.12*v,v,.9*v],rf=(jr<1945?r()<.72:r()<.4)?[.86,.42,.28].map(x=>x*(.6+r()*.3)):barn&&jr>1955?[.5,.5,.48].map(x=>x*(.8+r()*.3)):[.3,.3,.32].map(x=>x*(.8+r()*.4)),pl=r()<.6?[.2,.24,.18]:[.13,.12,.11];
     out.forEach((q,qi)=>{let[u0,u1,v0,v1]=q;const lu=u1-u0,lv=v1-v0,turn=lv>lu,L=Math.max(lu,lv),w=Math.min(lu,lv),mu=(u0+u1)/2,mv=(v0+v1)/2;
       const P=(a,y,b)=>{const[x,z]=turn?w2(mu-b,mv+a):w2(mu+a,mv+b);return[x,y,z]};// a langs de nok, b dwars
@@ -49,7 +49,7 @@ export function buildBuildings(T,map,H,near,solid){const W=new B,R=new B,K=new B
       // ramen en deuren: cel 0 raam, 1 roederaam, 2 deur, 3 schuurdeur
       const open=(side,a,y,W2,H2,cell)=>{const o=.035,q=side<2?(x,yy)=>P((side?-1:1)*x,yy,(side?-1:1)*(w/2+o)):(x,yy)=>P((side===2?1:-1)*(L/2+o),yy,(side===2?-1:1)*x),u=cell*.25+.002,U=u+.246;D.poly([q(a-W2/2,y),q(a+W2/2,y),q(a+W2/2,y+H2),q(a-W2/2,y+H2)],[[u,0],[U,0],[U,1],[u,1]],[1,1,1]);
         if(cell<2){const p=q(a,y-.04),t=side<2?ax:az,n=side<2?az:ax;X.box(p,sc(t,W2/2+.08),[0,.04,0],sc(n,.09),[.55,.53,.5])}};
-      const cell=jr<1955?1:0;if(!shed)for(const e of[0,1]){const n=Math.floor((L-1.2)/(barn?5:2.9)),door=!barn&&qi===0&&e===0?n>>1:-1;for(let k=0;k<n;k++){const a=(k-(n-1)/2)*L/(n+.35);if(k===door)open(e,a,base+.02,1.08,Math.min(2.2,ev-.1),2);else if(barn)open(e,a,base+Math.min(1.5,ev-1.1),1.5,.8,1);else if(r()<.85)open(e,a,base+.85,1.35,Math.min(1.45,ev-1.05),cell)}}
+      const cell=jr<1955?1:0;if(!shed)for(const e of[0,1]){const n=Math.floor((L-1.2)/(barn?5:2.9)),door=!barn&&qi===0&&e===0?n>>1:-1;for(let k=0;k<n;k++){const a=(k-(n-1)/2)*L/(n+.35);if(k===door)open(e,a,base+.02,1.08,Math.min(2.2,ev-.1),2);else if(barn)open(e,a,base+Math.min(1.5,ev-1.1),1.5,.8,1);else if(r()<.85)open(e,a,base+.85,1.35,Math.min(1.45,ev-1.05),cell)}if(map.etages&&!barn)for(let f=2.9;f+2.4<ev;f+=2.9)for(let k=0;k<n;k++)open(e,(k-(n-1)/2)*L/(n+.35),base+f+.85,1.35,1.45,cell)}
       for(const e of[2,3]){if(barn){open(e,0,base+.02,Math.min(4,w*.4),Math.min(3.4,ev+pit*.15),3)}else if(shed)open(e,0,base,1.0,Math.min(2,ev-.05),2);else if(w>5){open(e,-w*.24,base+.85,1.25,1.45,cell);open(e,w*.24,base+.85,1.25,1.45,cell);if(pit>3)open(e,0,top+.35,1.15,1.25,cell)}}
       for(const[A,Bp]of[[c1,c2],[c2,c3],[c3,c4],[c4,c1]]){const l=Math.hypot(Bp[0]-A[0],Bp[2]-A[2]),n=Math.ceil(l/.9);for(let k=0;k<n;k++)solid(mix(A[0],Bp[0],k/n),mix(A[2],Bp[2],k/n),.6)}})}
   const t=buildingTextures(T),S=o=>new T.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.75,side:T.DoubleSide,...o});

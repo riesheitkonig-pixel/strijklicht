@@ -5,7 +5,7 @@ export function bouwDetails(T,{track,hit,clear,blocked,akker,stro=akker,forest,s
   const tel={plekken:0,vakken:0,mol:0,stapel:0,baal:0,tegel:0,waar:{plek:[],vak:[],stapel:[],tegel:[],mol:[]}};
 
   // ---- publiek dat met de auto kwam: rij auto's, tentje, spandoek ----
-  const ZIN=['GAS EROP!','KOM OP!','HOUD HEM RECHT',eigen?'BETUWE RALLY':'RALLY TOLDIJK','HARDER!','NIET REMMEN'],[sc,g]=canvas(1024);g.clearRect(0,0,1024,1024);
+  const ZIN=['GAS EROP!','KOM OP!','HOUD HEM RECHT',eigen?eigen.rally||'BETUWE RALLY':'RALLY TOLDIJK','HARDER!','NIET REMMEN'],[sc,g]=canvas(1024);g.clearRect(0,0,1024,1024);
   ZIN.forEach((t,n)=>{const y=n*160;g.fillStyle=['#f3efe2','#e9b23a','#f3efe2','#1f4a2c','#f3efe2','#b3271e'][n];g.fillRect(0,y,1024,156);g.fillStyle=['#a3221a','#1c1c1c','#1d3f7a','#f3efe2','#1c1c1c','#f3efe2'][n];g.font='900 104px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,512,y+82,960);g.globalAlpha=.09;g.fillStyle='#000';for(let k=0;k<9;k++)g.fillRect(k*120+20,y,10+k%3*9,156);g.globalAlpha=1});
   const st=new T.CanvasTexture(sc);st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;const doek=new B;let zin=0;
   const spandoek=(x,z,h)=>{const f=F(x,z,h),n=zin++%ZIN.length,y0=1-(n*160+156)/1024,y1=1-n*160/1024;for(const b of[-1.75,1.75]){buis(f,[0,b,-.3],[0,b,2.05],.035,HOUT,6);vast(f,0,b,.1)}

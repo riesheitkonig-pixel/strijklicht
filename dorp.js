@@ -5,14 +5,14 @@ const VAK=400;
 // Dollemansstraat: buiten de luchtfoto zijn de akkers verzonnen, daar laten we de losse huizen weg (Toldijk ongewijzigd)
 const FOTO={2:[-670,-1545,1685,1908]};
 // route = 1 (Toldijk) of 2 (Dollemansstraat): panden die daar al uitgebreid getekend zijn, slaan we over
-export async function laadDorp(route,eigen){try{const r=await fetch(new URL('./assets/'+(eigen||'dorp.json'),import.meta.url).href);if(!r.ok)return[];const{h}=await r.json(),o=[];for(let i=0;i<h.length;i+=8){if(h[i+7]&3&route)continue;const f=!eigen&&FOTO[route],hx=h[i]/10,hz=h[i+1]/10;if(f&&(hx<f[0]+12||hz<f[1]+12||hx>f[2]-12||hz>f[3]-12))continue;o.push({x:h[i]/10,z:h[i+1]/10,a:h[i+2]/100,L:h[i+3]/10,w:h[i+4]/10,goot:h[i+5]/10,nok:h[i+6]/10,jaar:1900+(h[i+7]>>2)*10})}return o}catch{return[]}}
+export async function laadDorp(route,eigen){try{const r=await fetch(new URL('./assets/'+(eigen||'dorp.json'),import.meta.url).href);if(!r.ok)return[];const{h}=await r.json(),o=[];for(let i=0;i<h.length;i+=8){if(h[i+7]&3&route)continue;const f=!eigen&&FOTO[route],hx=h[i]/10,hz=h[i+1]/10;if(f&&(hx<f[0]+12||hz<f[1]+12||hx>f[2]-12||hz>f[3]-12))continue;o.push({x:h[i]/10,z:h[i+1]/10,a:h[i+2]/100,L:h[i+3]/10,w:h[i+4]/10,goot:h[i+5]/10,nok:h[i+6]/10,rij:h[i+7]&2,jaar:1900+(h[i+7]>>2)*10})}return o}catch{return[]}}
 export const inBlok=(b,x,z,m=0)=>{const c=Math.cos(b.a),s=Math.sin(b.a),u=(x-b.x)*c+(z-b.z)*s,v=-(x-b.x)*s+(z-b.z)*c;return Math.abs(u)<b.L/2+m&&Math.abs(v)<b.w/2+m};
-export async function buildDorp(T,huizen,H,rand,delen){const bak=new Map,r=rng(606),out=[],sch={p:[],a:[],i:[]};if(!huizen.length)return out;
+export async function buildDorp(T,huizen,H,rand,delen,etages){const bak=new Map,r=rng(606),out=[],sch={p:[],a:[],i:[]};if(!huizen.length)return out;
   const[wa,wb,wc,wd]=celUV(CEL.wit),WU=[(wa+wc)/2,mix(wb,wd,.75)],DET=8,UV=(c,sp)=>{let[a,b,d,e]=celUV(c);if(sp)[a,d]=[d,a];return[[a,b],[d,b],[d,e],[a,e]]};
   for(const h of huizen){if(h.x<rand[0]+30||h.z<rand[1]+30||h.x>rand[2]-30||h.z>rand[3]-30)continue;
     const k=Math.floor(h.x/VAK)+','+Math.floor(h.z/VAK);let m=bak.get(k);if(!m){m={b:new Huid,x:(Math.floor(h.x/VAK)+.5)*VAK,z:(Math.floor(h.z/VAK)+.5)*VAK};bak.set(k,m)}
     const{b}=m,c=Math.cos(h.a),s=Math.sin(h.a),L=h.L/2,w=h.w/2,P=(u,y,v)=>[h.x+u*c-v*s,y,h.z+u*s+v*c],N=(u,y,v)=>[u*c-v*s,y,u*s+v*c];let y=1e9;for(const[u,v]of[[0,0],[L,w],[L,-w],[-L,w],[-L,-w]]){const p=P(u,0,v);y=Math.min(y,H(p[0],p[2]))}b.y0=y;
-    const schuur=h.L*h.w>300,klein=h.L*h.w<45,q=.82+r()*.34,oud=h.jaar<1945,jong=h.jaar>=1985,plaat=schuur&&h.jaar>1955,hout=klein&&r()<.6,
+    const schuur=h.L*h.w>300&&!(etages&&(h.rij||h.goot>4&&h.w<17)),klein=h.L*h.w<45,q=.82+r()*.34,oud=h.jaar<1945,jong=h.jaar>=1985,plaat=schuur&&h.jaar>1955,hout=klein&&r()<.6,
       [lg,kl]=plaat?[LAAG.staal,[[.2,.25,.21],[.33,.35,.35],[.16,.17,.18]][r()*3|0].map(v=>v*q)]:hout?[LAAG.hout,[[.06,.07,.055],[.07,.062,.055],[.17,.125,.085]][r()*3|0]]:oud?[LAAG.oud,[.27*q,.13*q,.095*q]]:[LAAG.steen,h.jaar<1985?r()<.5?[.3*q,.155*q,.11*q]:[.35*q,.265*q,.19*q]:r()<.55?[.26*q,.135*q,.1*q]:[.38*q,.3*q,.22*q]],Mw=lg===LAAG.oud?MAAT.oud:lg===LAAG.hout?MAAT.hout:lg===LAAG.staal?MAAT.staal:MAAT.steen,
       dl=plaat||klein&&r()<.4?LAAG.golf:LAAG.pan,dk=dl===LAAG.golf?[.27*q,.27*q,.26*q]:r()<(h.jaar<1960?.65:.4)?[.27*q,.115*q,.075*q]:[.085*q,.087*q,.094*q],Md=dl===LAAG.pan?MAAT.pan:MAAT.golf,
       t=y+h.goot,n=y+Math.min(h.nok,h.goot+w*1.35),o=.35,hel=(n-t)/w,z=hel*o,KZ=[.62,.6,.54],ver=LICHT;
@@ -24,7 +24,7 @@ export async function buildDorp(T,huizen,H,rand,delen){const bak=new Map,r=rng(6
       if(klein){if(gi===dz)zet(0,.02,.95,Math.min(2.02,gt-.2),CEL.plank,{deur:1})}
       else if(schuur){if(kop)zet(0,.02,Math.min(4,w*.7),Math.min(3.6,gt-.3),plaat?CEL.sectie:CEL.deel,{deur:1});else{const k=Math.floor(h.L/5);for(let i=0;i<k;i++)zet((i-(k-1)/2)*h.L/k,Math.min(1.4,gt-1),1,.7,CEL.stalraam)}}
       else if(kop){if(w>2.4)for(const u of[-w*.45,w*.45])zet(u,.78,1.25,Math.min(1.4,rand(Math.abs(u)+.63)-.95),raam);if(nk-gt>2.6)zet(0,gt+.2,1.1,1.25,raam)}
-      else{const k=Math.max(1,Math.floor(h.L/4.5)),deur=gi===0&&k>1?k>>1:-1;for(let i=0;i<k;i++){const u=(i-(k-1)/2)*h.L/k;if(i===deur)zet(u,.02,1.02,Math.min(2.2,gt-.2),oud?CEL.deurOud:CEL.deurNieuw,{deur:1});else zet(u,.78,oud?1.1:1.7,Math.min(1.4,gt-.95),raam)}}
+      else{const k=Math.max(1,Math.floor(h.L/4.5)),deur=gi===0&&k>1?k>>1:-1;for(let i=0;i<k;i++){const u=(i-(k-1)/2)*h.L/k;if(i===deur)zet(u,.02,1.02,Math.min(2.2,gt-.2),oud?CEL.deurOud:CEL.deurNieuw,{deur:1});else zet(u,.78,oud?1.1:1.7,Math.min(1.4,gt-.95),raam)}if(etages)for(let f=2.9;f+2.3<gt;f+=2.9)for(let i=0;i<k;i++)zet((i-(k-1)/2)*h.L/k,f+.78,oud?1.1:1.7,1.4,raam)}
       const om=[[-l,-.6],[l,-.6],[l,gt],...(kop?[[0,nk]]:[]),[-l,gt]].map(v=>new T.Vector2(...v)),gat=ver?[]:G.map(g=>[[g.u-g.w/2,g.y],[g.u-g.w/2,g.y+g.h],[g.u+g.w/2,g.y+g.h],[g.u+g.w/2,g.y]].map(v=>new T.Vector2(...v))),al=[...om,...gat.flat()],tri=T.ShapeUtils.triangulateShape(om,gat);
       b.vlak(al.map(v=>D(v.x,v.y)),al.map(v=>[(v.x+l+gi*.7)/Mw[0],v.y/Mw[1]]),nn,kl,lg,tri,null,al.map(v=>Math.max(0,rand(v.x)-v.y)));
       for(const g of G){const a=g.u-g.w/2,e=g.u+g.w/2,lo=g.y,hi=g.y+g.h,d=ver?.03:-.13,v=.85+r()*.2,ti=[v,v,v],tb=ti.map(q=>q*.55);vl([D(a,lo,d),D(e,lo,d),D(e,hi,d),D(a,hi,d)],nn,ver?ti:[ti,ti,tb,tb],UV(g.cel,!g.deur&&r()<.5));if(ver)continue;
