@@ -21,6 +21,11 @@ const Z={
  terug:['Twee seconden straf. Voor mij voelt het langer.','Tweede poging. Nu met kijken.'],
  netjes:['Kijk, dat was er nou eens eentje.','Hé, die bocht was gewoon netjes.','Niet slecht. Niet aan wennen.'],
  snel:['Harder kan hij niet, maar jij probeert het wel.','Zo mag ik het zien. Bijna.'],
- los:['Ik had ook gewoon thuis kunnen zitten.','Links houden. Nee, het andere links.','Heb jij dit eigenlijk wel eens eerder gedaan?','Ik zeg niks. Maar ik denk van alles.','Als ik reed, waren we er al.','Lekker weertje nog, hè.']
+ los:['Ik had ook gewoon thuis kunnen zitten.','Links houden. Nee, het andere links.','Heb jij dit eigenlijk wel eens eerder gedaan?','Ik zeg niks. Maar ik denk van alles.','Als ik reed, waren we er al.','Lekker weertje nog, hè.'],
+ // achteraan laten staan: de Pitbox telt de zinnen op volgorde
+ dief:['Hé, afblijven! Dat is mijn bier!','Rijden! Ze jatten mijn weizen!','Doe die deur nou op slot, man!','Dat was de laatste koude, vuile dief!','Omkeren. Die heeft mijn fles.']
 };
 export const ARNE=Object.entries(Z).flatMap(([soort,L])=>L.map((zin,i)=>({id:soort+(i+1),soort,zin})));
+
+// Wat de bestuurder roept als er een biertje wordt gejat. Opnames staan in hetzelfde bestand als die van Arne.
+export const JIJ=['Hé! Blijf met je poten van mijn bier!','Kom hier met die fles, boef!','Arne, hij heeft er één! Doe iets!','Godverdomme, dat was een koude!','Proost dan maar, vuile bierdief!','Ik draai om, en dan ben jij aan de beurt!','Het statiegeld wil ik wel terug, hè!','Wie trekt er nou andermans deur open? Mafkees!','Haal je eigen kratje, klaploper!','Dat was mijn laatste, godverdomme!','Rennen kun je wel, hè? Nou, ik heb een turbo!','Deur dicht, het tocht hier!'].map((zin,i)=>({id:'jij'+(i+1),soort:'jij',zin}));

@@ -202,6 +202,11 @@ export function houding(o,tt,s,W){const g=i=>{const q=Math.sin(o.ph*91.7+o.toon*
     const f=Math.sin(tt*9+o.ph),sl=Math.max(0,f);zet(0,.75,.35+.05*f,.35,.2);zet(4,.5+1.1*sl,1.9-1.5*sl,1.1-.5*sl,.6);W[8]=1.25;W[9]=1.75;W[10]=.75;W[11]=1.5;zet(12,.24,.3+.12*sl,.05*Math.sin(tt*2.3+o.ph),.1*f,kijk*.8,-.2,2.2,.5+.4*Math.sin(tt*8+o.ph))}
   else if(flap){// schrik, zweven, over de auto rollen: armen en benen maaien los door elkaar
     const w=(i,f)=>Math.sin(tt*f+o.ph+i*2.1)*flap;for(const k of[0,1]){const q=k*4;zet(q,.35+.8*w(k,13),1.5+.85*w(k+2,15),.6+.45*w(k+4,17),.7*w(k+1,7));W[8+k*2]=.3+.75*w(k*1.5,12);W[9+k*2]=.75+.6*w(k+3,11)}zet(12,.1+.16*Math.abs(w(1,8)),.1+.22*w(2,9),.16*w(5,8),.25*w(4,7),.3*w(1,6),-.15+.25*w(3,9),.1,.95)}
+  else if(s.dief&&s.dief!==.5){// aan de deur rukken, in de auto grijpen, wegrennen met de fles omhoog, opdrinken
+    if(s.dief===1){const k=s.ruk||0;for(const q of[0,4])zet(q,1.32-.1*k,.12,.25+.75*k,.1);W[8]=.55;W[9]=.5;W[10]=-.25;W[11]=.25;zet(12,.12,-.05-.28*k,0,0,0,.1,2.4,.5)}
+    else if(s.dief===2){const k=s.grijp||0;zet(0,.9,.5,.4,0);zet(4,1.0+.45*k,.1,.35-.25*k,0);W[8]=.5*k;W[9]=.4*k;W[10]=-.2*k;W[11]=.1;zet(12,.1,.62*k,0,0,0,-.3*k,k>.8?2.4:.4,.1)}
+    else if(s.dief===3){ren(1.1);if(s.fles){zet(4,.25,2.5,.15,0);W[18]=2.4}W[19]=.6}
+    else if(s.fles){const dr=Math.sin(o.t*1.7)>.1;if(dr){zet(4,.95,.35,1.95,-.5);W[17]=-.4}else zet(4,.25,2.5+.15*Math.sin(tt*9),.15,0);W[18]=2.4;W[19]=dr?.1:.6}}
   else if(run)ren(run);
   function ren(r){const f=tt*(boos?13:9)+o.ph;for(const k of[0,1]){const q=f+k*Math.PI,sw=Math.sin(q),op=Math.max(0,Math.cos(q));W[8+k*2]=(.16+.72*sw)*r;W[9+k*2]=(.22+1.35*op*op)*r;zet(k*4,-.75*sw*r+.1,.2,1.0+.5*r-.2*sw,-.25)}zet(12,.02,.1+.13*r,.03*Math.sin(f),.2*Math.sin(f)*r,0,-.08,1.4,.2)}
   if(s.lig){const k=s.lig;for(let i=0;i<20;i++)W[i]*=.6;for(const a of[0,1]){W[a*4]=.05;W[a*4+1]=.8+.7*g(7+a);W[a*4+2]=.45+.8*g(9+a);W[a*4+3]=.8;W[8+a*2]=.1+.4*g(11+a)*(o.rx<0?1:0);W[9+a*2]=.15+.8*g(13+a)}W[12]=.2;W[18]=.6;W[19]=.6}
