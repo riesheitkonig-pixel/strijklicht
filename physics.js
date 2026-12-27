@@ -21,7 +21,7 @@ export function step(c,k,dt,track,hit){
   const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=+k.brake,hb=!!k.hand;
   if(c.strak){const d=k.steer-c.st,m=dt*(k.steer*c.st<-.02||Math.abs(k.steer)<Math.abs(c.st)?11:7);c.st+=cl(d,-m,m);c.stV=0}else{const w0=k.steer*c.st<-.02?15:13.5-cl((spd-10)/30,0,1)*4;c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1)}
   c.hit*=Math.exp(-dt*9);c.schuur*=Math.exp(-dt*12);const stuk=Math.max(0,c.dmg-.15)/.85;// 0 = rijdt als nieuw, 1 = wrak dat nog net rijdt
-  c.land*=Math.exp(-dt*8);let a=0,A=c.strak?STRAK[c.surf][0]*(c.sup?c.surf==='grass'||c.surf==='dirt'?.88:1.1:c.snel?1.1:1)*(nat?.72:1)*(1-.05*stuk):S.grip*(1-.1*stuk);
+  c.land*=Math.exp(-dt*8);let a=0,A=c.strak?STRAK[c.surf][0]*(c.sup?c.surf==='grass'||c.surf==='dirt'?.88:1.1:c.greep||(c.snel?1.1:1))*(nat?.72:1)*(1-.05*stuk):S.grip*(1-.1*stuk);
   if(track.haak)A*=track.haak(c,dt);// andere banen: boostvlakken en grip op de verkanting
   if(nat){const op=c.ground&&spd>17&&plas(c.i)&&Math.abs(c.lat)<3.2&&c.surf!=='grass'?cl((spd-17)/14,0,1):0;c.aqua+=(op-c.aqua)*Math.min(1,dt*(op>c.aqua?14:4));A*=1-.6*c.aqua}// aquaplaning
   // turbo: draait op met toeren en gas (turbogat onderin), valt weg bij gas los en tijdens het schakelen
@@ -32,11 +32,11 @@ export function step(c,k,dt,track,hit){
     const [,trek]=STRAK[c.surf],top=S.top*1.07*(c.surf==='grass'?1:c.snel||(c.sup?1.2:1))*(1-.12*stuk),sp=Math.hypot(U,R),achter=brake>.05&&!gas&&U<.6,be=U>1?Math.atan2(-R,U):0,hf=-(c.gx*sy+c.gz*cy)*G*.8,hz=-(-c.gx*cy+c.gz*sy)*G*.5;
     // drift: tik de rem (of de handrem) aan terwijl je instuurt; hij houdt zolang je blijft sturen en stopt als je het stuur recht zet
     if(!c.glijd&&U>13&&Math.abs(c.st)>.45&&(hb||brake>.3))c.glijd=Math.sign(c.st);if(c.glijd&&(U<8||c.st*c.glijd<.1&&!hb))c.glijd=0;
-    let ax=gas*(c.snel?22:c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
+    let ax=gas*(c.kracht?c.kracht:c.snel?22:c.sup?17:13.5)*trek*(nat?.88:1)*(.86+.14*c.boost)*(U<0?1.6:1-Math.min(1,(Math.max(U,0)/top))**1.7)*(c.shift>0?.7:1);
     if(achter)ax=U>-9?-7*brake:0;else if(brake)ax-=Math.sign(U)*brake*Math.min(A*.95,17)*(c.glijd?.35:1);else if(!gas)ax-=cl(U,-1,1)*(1.6+Math.abs(U)*.03);
     if(U>top)ax-=Math.min(6,(U-top)*1.2);if(c.surf==='grass')ax-=cl(U,-1,1)*S.drag*.5*Math.min(1,sp/12);if(hb&&!c.glijd)ax-=cl(U,-1,1)*6;
     if(Math.abs(hf)>.4||gas||sp>2)ax+=hf;const zijMax=A;let Fy,doel;
-    if(c.glijd){const bt=cl(c.st,-1,1)*(hb?.75:.52);Fy=zijMax*1.02*cl(be/.3,-1,1);doel=Fy/Math.max(sp,6)+(bt-be)*4.5;ax-=(1.2+3.2*Math.abs(be))*Math.sign(U)}
+    if(c.glijd){const bt=cl(c.st,-1,1)*(hb?.75:.52);Fy=zijMax*1.02*cl(be/.3,-1,1);doel=Fy/Math.max(sp,6)+(bt-be)*4.5;ax-=(1.2+3.2*Math.abs(be))*(c.glijVerlies||1)*Math.sign(U)}
     else{Fy=cl(-R*12,-zijMax,zijMax);const au=Math.abs(U);doel=c.st*Math.min(au/(7.5+au*.22),.95*zijMax/Math.max(au,1))*Math.sign(U||1)-(U>3?cl(be-c.st*.08,-1,1)*(Math.abs(be)>.12?3:0):0)}
     r+=(doel-r)*Math.min(1,dt*(c.glijd?9:16));const v0=U;U+=ax*dt;if(brake&&!achter&&v0*U<0||!gas&&!brake&&Math.abs(U)<.12&&Math.abs(hf)<1.2)U=0;R+=(Fy+hz)*dt;if(R*(R-(Fy+hz)*dt)<0&&!c.glijd&&Math.abs(R)<.3)R=0;
     {const a=r*dt,C=Math.cos(a),D=Math.sin(a),u=U;U=u*C+R*D;R=R*C-u*D}gier=r*dt;a=ax;
