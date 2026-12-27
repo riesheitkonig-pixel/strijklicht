@@ -8,13 +8,14 @@ import{STEENOVEN}from'./steenoven.js';
 import{KEIENKUIL}from'./keienkuil.js';
 import{STAPELPLAATS}from'./stapelplaats.js';
 import{STUIFBERG}from'./stuifberg.js';
+import{ZONNEDEK}from'./zonnedek.js';
 import{BETUWE}from'./heteren.js';
 export const BANEN=[
   {id:'toldijk',naam:'Toldijk',sleutel:'',klaar:'Kaart van Toldijk geladen',
    tekst:nat=>'Ruim vijf kilometer tijdrit rond Toldijk, van de Muizengatweg naar de Bakermarksedijk, '+(nat?'in de stromende regen. Rem vroeg, stuur rustig en geef pas gas als de auto recht staat.':'met de lage zon in je ogen.'),
    async laad(){const{makeTrack}=await import('./track.js'),map=await(await fetch('./assets/toldijk.json')).json();return{map,track:makeTrack(map)}},
    async wereld(o){return(await import('./world.js')).buildWorld(o)}},
-  DOLLEMANSSTRAAT,BETUWE,STEENOVEN,KEIENKUIL,STAPELPLAATS,STUIFBERG,
+  DOLLEMANSSTRAAT,BETUWE,STEENOVEN,KEIENKUIL,STAPELPLAATS,STUIFBERG,ZONNEDEK,
   ];// Het Stadion (stadion*.js) is er uit; de bestanden liggen er nog
 // De keuze staat in de gewone opslag; waar die geblokkeerd is (ingesloten venster) onthoudt window.name haar over het herladen heen.
 export function gekozen(){let id=null;try{id=JSON.parse(localStorage.getItem(KEY))?.baan}catch{}if(/^heteren/.test(id))id='betuwe';if(!id&&self.name?.startsWith(VAN))id=self.name.slice(VAN.length);return BANEN.find(b=>b.id===id)||BANEN[0]}

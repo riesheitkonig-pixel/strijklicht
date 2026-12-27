@@ -82,7 +82,7 @@ export function step(c,k,dt,track,hit){
       if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}}
   const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
   const hx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e),hz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
-  const gv=cl((hx*fx+hz*fz)*c.v,-14,14),dy=c.y-g;
+  const gv=cl((hx*fx+hz*fz)*c.v,-(track.klim||14),track.klim||14),dy=c.y-g;
   if(dy<=0||(c.ground&&dy<.07&&c.vy-gv<(track.schans?.(c.x,c.z)?.02:c.strak?1.3:.9))){if(!c.ground&&c.air>.12)c.land=cl((gv-c.vy)/7,0,1);c.y=g;c.vy=gv;c.ground=true;c.air=0;c.rijs=gv>.5?(c.rijs||0)+gv*dt:(c.rijs||0)*Math.exp(-dt*10)}else{if(c.ground&&!track.haak)c.vy=Math.min(c.vy,2.2+6.5*(c.rijs||0));c.ground=false;c.air+=dt}/* een drempel gooit je minder hoog op dan een schans: de klim ervoor telt */
   // stand van de auto: op de grond volgt hij de helling, in de lucht houdt hij zijn stand en zakt de neus rustig mee met de vliegbaan
   if(c.ground){const m=Math.min(1,dt*(c.landT>0?11:45));c.landT=Math.max(0,(c.landT||0)-dt);c.gx+=(hx-c.gx)*m;c.gz+=(hz-c.gz)*m}
