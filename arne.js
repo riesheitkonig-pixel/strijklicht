@@ -1,6 +1,6 @@
 // Arne: bijrijder zonder helm. Een huid met botten (een tekenbeurt) plus zijn weizenglas. main.js haalt dit pas op als je hem kiest.
 // Assen als de auto: neus +z, links +x. x = 0 is het hart van zijn stoel. Vormen: vloeiend versmolten lichamen (zie koeien.js) met een net eromheen.
-import{bol,bot,smelt}from'./koeien.js';import{LICHT}from'./licht.js';import{ARNE}from'./arne-zinnen.js';
+import{bol,bot,smelt}from'./koeien.js';import{LICHT}from'./licht.js';import{ARNE}from'./arne-zinnen.js';import{maakKoelkast}from'./koelkast.js';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,st=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},H=Math.hypot,PI=Math.PI;
 const[STOEL,ROMP,HOOFD,HAAR,KAAK,MOND,WENK,LID,OL,OR,BL,VL,HL,BR,VR,HR]=Array(16).keys(),HK=[0,1.135,-.375],SCH=[.172,.895,-.405],LA=.285,LB=.25;
 const som=D=>(x,y,z)=>{let d=9;for(const[g,k]of D)d=smelt(d,g(x,y,z),k);return d};
@@ -149,17 +149,19 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
       dr.copy(Po).sub(S);const L=cl(dr.length(),.1,LA+LB-.004);dr.normalize();const e=(LA*LA-LB*LB+L*L)/(2*L),hh=Math.sqrt(Math.max(0,LA*LA-e*e));pl.set(s*.55,-1,-.35);pl.addScaledVector(dr,-pl.dot(dr)).normalize();El.copy(S).addScaledVector(dr,e).addScaledVector(pl,hh);if(i===2)Po.copy(S).addScaledVector(dr,L)}
     // schouder en elleboog delen dezelfde scharnieras, zodat de mouw niet wringt
     X.copy(El).sub(S).normalize();Z.copy(Po).sub(El).normalize();as.crossVectors(X,Z).normalize().negate();const zet=(d,q)=>{Y.copy(d).negate();q.setFromRotationMatrix(m4.makeBasis(as,Y,pl.crossVectors(as,Y)))};zet(X,q1);zet(Z,q2);B[b].quaternion.copy(q1);B[v].quaternion.copy(q3.copy(q1).invert().multiply(q2));B[ha].quaternion.copy(q3.copy(q2).invert().multiply(qh))}
+  // koelkast achterin; KG = waar zijn linkerhand een vol glas pakt (vanaf zijn stoel gezien)
+  const kast=maakKoelkast(T),KG=V();group.add(kast.group);const zetKast=truck=>{kast.group.position.set(...(truck?[.45,1.0,-.70]:[.36,.755,-1.14]));KG.set(...(truck?[.36,1.0,-.60]:[.33,.86,-.88]))};zetKast(false);
   /* ---- gedrag ---- */
-  let t=0,ph=0,phV=0,ro=0,roV=0,hop=0,hopV=0,haX=0,haXV=0,haZ=0,haZV=0,kijk=0,wilK=0,kijkT=1,knip=2,vast=0,vastT=0,slok=-1,slokT=9,mo=0,praatT=0,op=0,schrik=0,ks=0,ko=0,boos=0,leegT=0;const bz0=()=>cl(boos*1.4);
+  let t=0,ph=0,phV=0,ro=0,roV=0,hop=0,hopV=0,haX=0,haXV=0,haZ=0,haZV=0,kijk=0,wilK=0,kijkT=1,knip=2,vast=0,vastT=0,slok=-1,slokT=9,mo=0,praatT=0,op=0,schrik=0,ks=0,ko=0,boos=0,leegT=0,pak=-1;const bz0=()=>cl(boos*1.4);
   const RL=V(.098,.752,.0),RLd=V(.10,1,.12).normalize(),SL=V(),SLd=V(-.12,-.02,-.99).normalize(),SLu=V(0,1,-.02).normalize(),RR=V(-.118,.664,-.0),RRd=V(.96,.05,.28).normalize(),DK=V(-.142,1.286,-.13),DKd=V(.05,.12,1).normalize(),gA=V(),gB=V();
   function update(dt,c,rijdt){if(!group.visible)return;dt=Math.min(dt,.05);t+=dt;const v=Math.abs(c.v||0),ay=rijdt?cl(c.ay||0,-14,14):0,ax=rijdt?cl(c.ax||0,-14,14):0,N=Math.max(1,Math.ceil(dt*120)),e=dt/N;
     for(let i=0;i<N;i++){phV+=((cl(-ax*.016,-.1,.2)-ph)*90-phV*11)*e;ph+=phV*e;roV+=((cl(ay*.016,-.2,.2)-ro)*80-roV*10)*e;ro+=roV*e;hopV+=(-hop*420-hopV*15)*e;hop+=hopV*e;haXV+=((cl(-ax*.03+phV*-.06,-.2,.2)-haX)*150-haXV*7)*e;haX+=haXV*e;haZV+=((cl(ay*.03-roV*.06,-.2,.2)-haZ)*150-haZV*7)*e;haZ+=haZV*e}
     if(rijdt){if(c.land>.3){hopV-=c.land*.35;vastT=Math.max(vastT,1.6);schrik=1}hopV+=(Math.random()-.5)*v*(c.surf==='asphalt'?.0006:.002);if(c.ground===false&&v>8||c.inLus||c.lus)vastT=Math.max(vastT,.9);if(Math.abs(c.slip||0)>.5&&v>9)vastT=Math.max(vastT,.7)}hop=cl(hop,-.03,.022);
-    vastT-=dt;schrik=Math.max(0,schrik-dt*.8);vast+=((vastT>0?1:0)-vast)*(1-Math.exp(-dt*(vastT>0?11:3.2)));praatT-=dt;boos=Math.max(0,boos-dt*.22);druppel(dt);if(slok>.9&&slok<2.5)peil=Math.max(0,peil-dt*.07);if((c.inLus||c.lus)&&rijdt&&peil>.05&&Math.random()<dt*2.5)knoei(.35);if(peil<.05){leegT+=dt;if(leegT>30&&rijdt){peil=1;leegT=0;meld('vol')}}else leegT=0;schenk();const pr=praatT>0;
+    vastT-=dt;schrik=Math.max(0,schrik-dt*.8);vast+=((vastT>0?1:0)-vast)*(1-Math.exp(-dt*(vastT>0?11:3.2)));praatT-=dt;boos=Math.max(0,boos-dt*.22);druppel(dt);if(slok>.9&&slok<2.5)peil=Math.max(0,peil-dt*.07);if((c.inLus||c.lus)&&rijdt&&peil>.05&&Math.random()<dt*2.5)knoei(.35);nat.value=Math.max(0,nat.value-dt*.012);if(peil<.12&&pak<0){leegT+=dt;if(leegT>3&&praatT<0&&slok<0&&!c.inLus){pak=0;leegT=0}}let pk=0;if(pak>=0){pak+=dt;pk=st(0,1.1,pak)*(1-st(2.3,3.5,pak));kast.open(st(.55,1.2,pak)*(1-st(2.2,3,pak)));if(pak>1.7&&peil<.5){peil=1;if(rijdt&&praatT<0)zeg(kies('vol'))}if(pak>3.5){pak=-1;slokT=2.5+Math.random()*3}}schenk();const pr=praatT>0;
     // blik: naar de bestuurder als hij praat, anders de bocht in of wat rond
-    if((kijkT-=dt)<0){const r=Math.random();wilK=r<.27?1:r<.42?-.35:r<.55?.2:0;kijkT=wilK===1?1+Math.random()*1.4:2+Math.random()*4}const doel=vast>.5&&!pr?0:slok>=0?.05:pr?1.02:wilK===1?.98:wilK+cl(-ay*.02,-.25,.25);kijk+=(doel-kijk)*(1-Math.exp(-dt*5.5));
-    if(slok<0&&(slokT-=dt)<0&&peil>.05&&!pr&&vast<.1&&Math.abs(ay)<4&&Math.abs(ax)<5)slok=0;let sl=0;if(slok>=0){slok+=dt/(vast>.3||pr?.6:1);sl=st(0,.9,slok)*(1-st(2.5,3.4,slok));if(vast>.3||pr)slok=Math.max(slok,2.5);if(slok>3.4){slok=-1;slokT=22+Math.random()*30}}
-    const adem=Math.sin(t*1.7)*.006,R=B[ROMP];R.position.y=plek[ROMP][1]+hop*.7;R.rotation.set(ph*.75+adem-vast*.04,kijk*.13,ro*.75);R.updateMatrix();inv.copy(R.matrix).multiply(m4.makeTranslation(-plek[ROMP][0],-plek[ROMP][1],-plek[ROMP][2])).invert();
+    if((kijkT-=dt)<0){const r=Math.random();wilK=r<.27?1:r<.42?-.35:r<.55?.2:0;kijkT=wilK===1?1+Math.random()*1.4:2+Math.random()*4}const doel=pk>.1?1.35*pk:vast>.5&&!pr?0:slok>=0?.05:pr?1.02:wilK===1?.98:wilK+cl(-ay*.02,-.25,.25);kijk+=(doel-kijk)*(1-Math.exp(-dt*5.5));
+    if(slok<0&&(slokT-=dt)<0&&peil>.12&&pak<0&&!pr&&vast<.1&&Math.abs(ay)<4&&Math.abs(ax)<5)slok=0;let sl=0;if(slok>=0){slok+=dt/(vast>.3||pr?.6:1);sl=st(0,.9,slok)*(1-st(2.5,3.4,slok));if(vast>.3||pr)slok=Math.max(slok,2.5);if(slok>3.4){slok=-1;slokT=22+Math.random()*30}}
+    const adem=Math.sin(t*1.7)*.006,R=B[ROMP];R.position.y=plek[ROMP][1]+hop*.7;R.rotation.set(ph*.75+adem-vast*.04,kijk*.13+pk*.34,ro*.75-pk*.10);R.updateMatrix();inv.copy(R.matrix).multiply(m4.makeTranslation(-plek[ROMP][0],-plek[ROMP][1],-plek[ROMP][2])).invert();
     const kn=pr?Math.sin(t*5.3)*.035+Math.sin(t*3.1)*.03:0,hd=B[HOOFD];hd.rotation.set(ph*.9-sl*.20+kn+vast*.05-hop*1.5+.02,kijk*.78+(pr?Math.sin(t*8)*.10*bz0():0),ro*.9-(pr?.07:0)+Math.sin(t*.43)*.02,'YXZ');
     B[HAAR].rotation.set(cl(haX*.55+Math.sin(t*9)*Math.min(v,40)*.0003,-.12,.12),0,cl(haZ*.55,-.12,.12));B[HAAR].position.y=.115+.05-plek[HOOFD][1]+HK[1]-.115+hop*-.35;
     if((ks-=dt)<0){ks=.5+Math.random()*1.8;ko=(Math.random()-.5)*.22}const ey=cl(kijk*.24+(pr||wilK===1?0:ko),-.35,.35);for(const o of[OL,OR])B[o].rotation.set(sl*.15-.02,ey,0);
@@ -167,18 +169,18 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
     op+=((pr?.5+.5*Math.sin(t*2.3):schrik)-op)*(1-Math.exp(-dt*9));const bz=cl(boos*1.4);B[WENK].position.y=wenkY+.003+op*.004*(1-bz)-bz*.0068;B[WENK].rotation.z=.035+op*.03;
     const md=pr?cl(.25+.55*Math.abs(Math.sin(t*11.3))*(.6+.4*Math.sin(t*4.1))+.2*Math.sin(t*17)):schrik*.5+sl*.12;mo+=(md-mo)*(1-Math.exp(-dt*26));B[KAAK].rotation.x=mo*.095;B[MOND].scale.set(1-mo*.12,Math.max(.02,mo*.92),mo<.04?.02:1);B[MOND].position.y=plek[MOND][1]-plek[HOOFD][1]-mo*.0035;
     // linkerhand: flesje op zijn been, of aan de mond. Rechterhand: op zijn been, of aan de beugel boven het raam
-    hd.updateMatrix();SL.set(0,HK[1]-.066-plek[HOOFD][1],MZ+.006-plek[HOOFD][2]).applyMatrix4(hd.matrix).applyMatrix4(R.matrix);SL.addScaledVector(SLd,-.17).addScaledVector(SLu,.036);gA.copy(RL).lerp(SL,sl);gA.z+=Math.sin(sl*PI)*.07;gA.y+=hop*.5;if(vast>.01)gA.addScaledVector(gB.set(-.02,.05,.0),vast*(1-sl));gB.copy(RLd).lerp(SLd,st(.35,1,sl)).normalize();grijp(1,gA,gB);
+    hd.updateMatrix();SL.set(0,HK[1]-.066-plek[HOOFD][1],MZ+.006-plek[HOOFD][2]).applyMatrix4(hd.matrix).applyMatrix4(R.matrix);SL.addScaledVector(SLd,-.17).addScaledVector(SLu,.036);gA.copy(RL).lerp(SL,sl);gA.z+=Math.sin(sl*PI)*.07;gA.y+=hop*.5;if(vast>.01)gA.addScaledVector(gB.set(-.02,.05,.0),vast*(1-sl));if(pk>0){gA.lerp(KG,pk);gA.x+=Math.sin(pk*PI)*.10;gA.y+=Math.sin(pk*PI)*.06}gB.copy(RLd).lerp(SLd,st(.35,1,sl)).normalize();grijp(1,gA,gB);
     gA.copy(RR).lerp(DK,vast);gA.z+=Math.sin(vast*PI)*.10;gA.x-=Math.sin(vast*PI)*.0;gB.copy(RRd).lerp(DKd,vast).normalize();grijp(-1,gA,gB)}
   /* ---- commentaar ---- */
   const oud={},laatst=[];let rust=6,zegT=0,wacht=null,wachtT=0,gras=0,traag=0,stilT=0,spin=0,bocht=0,schoon=0,weg=0;
   const HARD=/^(klap|mors|vol|hek|kliko|bord|mens|dier|lus|lusval|spin|om|sprong|terug)$/;
   // ingesproken zinnen die ook zonder gemorst bier kloppen
-  const EIGENZ=ARNE.filter(z=>/^(Remmen, man|Nog één keer|Wie heeft jou|Geef mij dat|Rij toch eens)/.test(z.zin));let klapZ=-9;
+  const EIGENZ=ARNE.filter(z=>/^(Remmen, man|Nog één keer|Wie heeft jou|Geef mij dat|Rij toch eens)/.test(z.zin));const NATZ=ARNE.filter(z=>/^(Ik zit hier in|Mijn broek|Zonde van|Jij betaalt)/.test(z.zin));let klapZ=-9;
   const kies=soort=>kiesUit(ARNE.filter(z=>z.soort===soort),soort);
   function kiesUit(L,soort='eigen'){if(!L.length)return null;let V=L.filter(z=>!laatst.includes(z.id));if(!V.length)V=L.filter(z=>z.id!==oud[soort]);const z=V[Math.random()*V.length|0]||L[0];oud[soort]=z.id;laatst.push(z.id);if(laatst.length>ARNE.length*.6)laatst.shift();return z}
   // iets gebeurd: onthouden tot er ruimte is. Belangrijk mag na 13 s weer, de rest na 24 s.
   function meld(soort,kans=1){if(Math.random()>kans||rust>(HARD.test(soort)?0:-11))return;if(wacht&&HARD.test(wacht)&&!HARD.test(soort))return;wacht=soort;wachtT=3.2}
-  function zeg(z){const d=klank(z.zin)||0;praatT=d||.5+z.zin.length*.052;ondertitel('Arne: '+z.zin,Math.max(d+.5,1.6+z.zin.length*.05));rust=13+Math.random()*5;weg=0}
+  function zeg(z){const d=klank(z.zin)||0;praatT=d||.5+z.zin.length*.052;if(d)ondertitel('',0);else ondertitel('Arne: '+z.zin,1.6+z.zin.length*.05);rust=8+Math.random()*4;weg=0}
   // elke melding in beeld komt hier ook langs: daar reageert hij op, en zolang die er staat houdt hij zijn mond
   const OP=[[/^Kliko/,'kliko'],[/hek$/,'hek'],[/^(Bord|Die stond|Weer een bord|Dat wordt bellen|Paaltje)/,'bord'],[/^Looping/,'lus'],[/valt eruit/,'lusval'],[/^Verkeerde kant/,'om'],[/^Sprong/,'sprong'],[/seconden straf/,'terug'],[/^(Boe|Hihi)/,'dier'],[/^(Oei|Hij leeft|Pardon|Geen zorgen|Kijk uit, pub)/,'mens'],[/^Rijden/,'start']];
   function hoor(tekst,d){zegT=Math.max(zegT,d);for(const[r,s]of OP)if(r.test(tekst)){if(s==='start'){rust=-12;meld(s,.7)}else meld(s);break}}
@@ -188,7 +190,7 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
     gras=naast&&v>4?gras+dt:0;if(gras>.8){gras=-9;schoon=0;meld('gras')}if(v>5&&Math.abs(c.slip||0)>1.7){if(!spin)meld('spin');spin=1;schoon=0}else if(Math.abs(c.slip||0)<.4)spin=0;if(c.hit>.15)schoon=0;
     stilT=v<.8&&!c.inLus?stilT+dt:0;if(stilT>8){stilT=-20;meld('stil')}traag=!vrij&&v>2&&v<11&&!naast?traag+dt:0;if(traag>9){traag=-12;meld('traag')}
     if(Math.abs(c.ay)>6.5&&v>15&&!naast)bocht+=dt;else{if(bocht>1.4&&schoon>6)meld('netjes',.22);bocht=0}
-    if(v>38&&rust<-14)meld('snel',dt*.12);if(rust<-26)meld('los',dt*.3);
+    if(v>38&&rust<-14)meld('snel',dt*.12);if(rust<-3&&!wacht&&Math.random()<dt*.35){const q=Math.random();if(q<.6)zeg(kiesUit(nat.value>.2?[...EIGENZ,...NATZ]:EIGENZ));else{wacht='los';wachtT=3.2}}
     if(wacht){wachtT-=dt;if(zegT<-.15){const z=/^(hek|bord|kliko|spin|gras|terug|lusval)$/.test(wacht)&&Math.random()<.6?kiesUit(EIGENZ):kies(wacht);wacht=null;if(z)zeg(z)}else if(wachtT<0)wacht=null}}
-  function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;peil=1;nat.value=0;boos=leegT=0;schenk();ondertitel('',0)}
-  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('hoog'in o)RL.y=.752+o.hoog;if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
+  function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;peil=1;nat.value=0;boos=leegT=0;pak=-1;kast.open(0);schenk();ondertitel('',0)}
+  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('hoog'in o){RL.y=.752+o.hoog;zetKast(o.hoog>0)}if('peil'in o)peil=o.peil;if('pak'in o)pak=o.pak;if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
