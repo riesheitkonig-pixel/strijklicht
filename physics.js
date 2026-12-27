@@ -2,7 +2,7 @@
 // De grip bouwt op tot een piek en zakt daarna weg; driften, onderstuur en tollen volgen daaruit, er is geen aparte driftstand.
 // phi = rijrichting, yaw = neus van de auto (links positief), slip = verschil daartussen, w = draaisnelheid, om = snelheid van de bandomtrek per wiel (lv, rv, la, ra) in m/s.
 const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),G=9.81;
-export const SURF={asphalt:{grip:14.5,drag:0,top:53,rough:.12},brick:{grip:12.5,drag:.2,top:51,rough:.4},yard:{grip:11.6,drag:.3,top:48,rough:.35},dirt:{grip:10.2,drag:.5,top:46,rough:.6},grass:{grip:6.6,drag:3.6,top:30,rough:1}};
+export const SURF={asphalt:{grip:14.5,drag:0,top:53,rough:.12},brick:{grip:12.5,drag:.2,top:51,rough:.4},yard:{grip:11.6,drag:.3,top:48,rough:.35},dirt:{grip:11,drag:.5,top:46,rough:.6},grass:{grip:9,drag:3.3,top:30,rough:1}};
 // natte versie: veel minder grip, vooral op klinkers en gras
 export const NAT=Object.fromEntries(Object.entries(SURF).map(([k,s])=>[k,{...s,grip:s.grip*{asphalt:.56,brick:.48,yard:.54,dirt:.58,grass:.6}[k],drag:s.drag*(k==='grass'||k==='dirt'?1.35:1)}]));
 // plassen op vaste plekken langs de route: even geen contact met de weg
@@ -53,13 +53,13 @@ export function step(c,k,dt,track,hit){
     if(!gas&&!achter&&Math.hypot(U,R)<.3){U=R=r=0;om.fill(0)}
     const w1=cl(Math.max(om[2]-U,om[3]-U,(om[0]+om[1])/2-U)/8-.06,0,1.25);c.spin+=(w1-c.spin)*Math.min(1,dt*12);
   }else{r*=1-.2*dt;c.latA=0;c.ax*=1-dt*4;c.ay*=1-dt*4;for(let i=0;i<4;i++)om[i]=cl(om[i]+(c.gp*26-c.rem*60)*dt,0,62);c.spin+=(gas*.9-c.spin)*Math.min(1,dt*5)}
-  {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi);{const los=/grass|dirt/.test(c.surf)||q&&Math.abs(q.lat)+SB>q.W+.4,h=Math.abs(c.slip),wil=c.ground&&los&&gas>.5&&c.v>14&&!hb?cl((h-.07)/.06,0,1)*cl((.42-h)/.12,0,1):0;c.slide=(c.slide||0)+(wil-(c.slide||0))*Math.min(1,dt*6);if(c.slide>.02&&c.v>0&&c.v<62)c.v+=4.2*c.slide*dt}}else{c.v=0;c.phi=c.yaw;c.slip=0}
+  {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi);}else{c.v=0;c.phi=c.yaw;c.slip=0}
    const g=Math.abs(c.slip);c.drift=c.v>6&&g>(c.drift?.12:.19)?-Math.sign(c.slip):0;c.bug=c.drift&&c.v>11&&g>(c.bug?.6:.85)?c.drift:0}
   c.hbWas=hb;c.acc=a;
   c.vy-=G*1.15*dt;c.x+=Math.sin(c.phi)*c.v*dt;c.z+=Math.cos(c.phi)*c.v*dt;c.y+=c.vy*dt;
   for(const e of track.haak?[0]:[0,1.3,-1.3]){const hx=c.x+Math.sin(c.yaw)*e,hz=c.z+Math.cos(c.yaw)*e,RB=e?.88:.95,o=hit&&hit(hx,hz,RB);
   if(o){let nx=hx-o.x,nz=hz-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=RB+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}if(gas>.3&&o.r<1.3&&spd<4&&e>=0){const zy=Math.cos(c.yaw)*nx-Math.sin(c.yaw)*nz,s=c.wz=Math.abs(k.steer)>.2?-Math.sign(k.steer):c.t-(c.wt??-9)<1.2&&c.wz?c.wz:zy<0?-1:1;c.wt=c.t;c.x+=Math.cos(c.yaw)*s*2*dt;c.z-=Math.sin(c.yaw)*s*2*dt;c.yaw+=s*.8*dt;c.phi=wrap(c.phi+s*.8*dt)}
-    let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){const ve=1+.35*cl((-vn-1.5)/3,0,1),dr=cl((Math.abs(c.v)-1.5)/5,0,1)*cl((-vn-.4)/1.5,0,1);X-=nx*vn*ve;Z-=nz*vn*ve;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);{const da=wrap(ph-c.phi),k=Math.abs(da)>1.2?0:dr;c.yaw+=cl(da,-.5,.5)*.35*k;c.w=c.w*(1-.4*dr)+cl(da,-.6,.6)*1.6*k}c.phi=Math.hypot(X,Z)>.4?ph:c.yaw;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
+    let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){const ve=1+.35*cl((-vn-1.5)/3,0,1),dr=cl((Math.abs(c.v)-1.5)/5,0,1);X-=nx*vn*ve;Z-=nz*vn*ve;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);{const da=wrap(ph-c.phi),k=Math.abs(da)>1.2?0:dr;c.yaw+=cl(da,-.5,.5)*.35*k;c.w=c.w*(1-.4*dr)+cl(da,-.6,.6)*1.6*k}c.phi=Math.hypot(X,Z)>.4?ph:c.yaw;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
       if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}}
   const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
   c.gx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e);c.gz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
