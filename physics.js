@@ -14,11 +14,13 @@ export const plas=i=>{const k=Math.floor(i/7),h=Math.abs(Math.sin(k*91.7+3.1)*43
 // strak rijmodel: zelfde invoer geeft altijd dezelfde lijn. Grip per ondergrond (m/s2) en hoe goed hij optrekt.
 const STRAK={asphalt:[22,1],brick:[19,.96],yard:[17,.94],dirt:[14.5,.88],grass:[10.5,.7]};
 const GEARS=[0,11,19,28,37,46,60];
+// de rood-witte rand is gewoon baan: tot hier houd je volle grip en snelheid (op de eigen banen tot het eind van de rand)
+export const curb=q=>q.p.E>q.W?q.p.E-q.W+.3:.95;
 export function newCar(track,i=4,v=0){const p=track.P[i];return{x:p.x,z:p.z,y:track.ground(p.x,p.z,i),vy:0,phi:p.h,yaw:p.h,v,slip:0,st:0,stV:0,i,drift:0,bug:0,bugT:0,hbWas:false,ground:true,gear:1,shift:0,rpm:.2,hit:0,land:0,surf:'asphalt',lat:0,air:0,t:0,roll:0,pitch:0,rollV:0,pitchV:0,gx:0,gz:0,acc:0,latA:0,dmg:0,nat:0,om:[v,v,v,v],gp:0,dl:0,ax:0,ay:0,slipV:0,glij:0,aqua:0,boost:0,spin:0,gw:0,rem:0,gasV:0,psst:0,klap:null,schuur:0,w:0}}
 // k: {steer,gas,brake,hand}; hit(x,z,r) levert een obstakel of null
 export function step(c,k,dt,track,hit){
-  const spd=Math.abs(c.v),q=track.nearest(c.x,c.z,c.i);if(q){c.i=q.i;c.lat=q.lat;c.surf=Math.abs(q.lat)<q.W+.35?q.p.kind:q.p.yd>.5&&Math.abs(q.lat)<20?'yard':q.p.nb>.5&&Math.abs(q.lat)>7.6&&Math.abs(q.lat)<10.6?'asphalt':'grass'}else c.surf='grass';if(c.surf==='grass')c.surf=track.weg(c.x,c.z,.3)||'grass';
-  const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=c.ndT>0&&c.ground?0:+k.brake,hb=!!k.hand;c.ndT=Math.max(0,(c.ndT||0)-dt);/* net geland uit een nosedown: de rem telt heel even niet */
+  const spd=Math.abs(c.v),q=track.nearest(c.x,c.z,c.i);if(q){c.i=q.i;c.lat=q.lat;c.surf=Math.abs(q.lat)<q.W+curb(q)?q.p.kind:q.p.yd>.5&&Math.abs(q.lat)<20?'yard':q.p.nb>.5&&Math.abs(q.lat)>7.6&&Math.abs(q.lat)<10.6?'asphalt':'grass'}else c.surf='grass';if(c.surf==='grass')c.surf=track.weg(c.x,c.z,.3)||'grass';
+  const nat=c.nat,S=(nat?NAT:SURF)[c.surf],gas=+k.gas,brake=+k.brake,hb=!!k.hand;
   if(c.strak){const d=k.steer-c.st,m=dt*(k.steer*c.st<-.02||Math.abs(k.steer)<Math.abs(c.st)?11:7);c.st+=cl(d,-m,m);c.stV=0}else{const w0=k.steer*c.st<-.02?15:13.5-cl((spd-10)/30,0,1)*4;c.stV+=((k.steer-c.st)*w0*w0-2*w0*c.stV)*dt;c.st=cl(c.st+c.stV*dt,-1,1)}
   c.hit*=Math.exp(-dt*9);c.schuur*=Math.exp(-dt*12);const stuk=Math.max(0,c.dmg-.15)/.85;// 0 = rijdt als nieuw, 1 = wrak dat nog net rijdt
   c.land*=Math.exp(-dt*8);let a=0,A=c.strak?STRAK[c.surf][0]*(c.sup?c.surf==='grass'||c.surf==='dirt'?.88:1.1:c.greep||(c.snel?1.1:1))*(nat?.72:1)*(1-.05*stuk):S.grip*(1-.1*stuk);
@@ -47,7 +49,7 @@ export function step(c,k,dt,track,hit){
     for(let i=0;i<4;i++)om[i]=hb&&i>1?U*.3:U*(1+gas*.03);c.dl=cl(Math.atan2(R+r*VA,Math.max(Math.abs(U),2))+c.st*.05,-.6,.6);
     c.ax+=(ax-c.ax)*Math.min(1,dt*9);c.ay+=(Fy-c.ay)*Math.min(1,dt*9);c.latA=c.ay;c.gw=cl(c.ax/13,-1,1);const w1=c.glijd?.5:gas*cl(1-U/9,0,1)*.6;c.spin+=(w1-c.spin)*Math.min(1,dt*10);
   }else if(c.ground){
-    const wegkant=q&&Math.abs(q.lat)<q.W+.35,cr=q?Math.cos(c.yaw-q.p.h):1,kl=y=>wegkant&&Math.abs(q.lat+y*cr)>q.W+.4?'grass':c.surf,KS=[kl(-SB),kl(SB)],TS=nat?NAT:SURF,fA=A/S.grip,
+    const wegkant=q&&Math.abs(q.lat)<q.W+curb(q),cr=q?Math.cos(c.yaw-q.p.h):1,kl=y=>wegkant&&Math.abs(q.lat+y*cr)>q.W+curb(q)+.05?'grass':c.surf,KS=[kl(-SB),kl(SB)],TS=nat?NAT:SURF,fA=A/S.grip,
       mu=KS.map(n=>TS[n].grip*MU*fA/G),B=KS.map(n=>BAND[n]),achter=brake>.05&&!gas&&U<.6,pw=(1-.32*stuk)*(stuk>.45&&Math.sin(c.t*9.7)+Math.sin(c.t*23.3)>1.45?.25:1),top=S.top*(1-.3*stuk),
       hel=[-(c.gx*sy+c.gz*cy)*G*.9,-(-c.gx*cy+c.gz*sy)*G*.9],n=4,h=dt/n,wk=cl(1-spd/8,0,1)*(gas>.3||achter?1:0)*(!wegkant||c.surf==='grass'||Math.hypot(c.gx,c.gz)>.12?1:0),sper=hb?0:2600,Rb=achter?0:c.rem*15500,Hb=hb?11000:0;let AX=0,AY=0,draai=0;
     for(let z=0;z<n;z++){
@@ -75,7 +77,7 @@ export function step(c,k,dt,track,hit){
     a=AX;c.latA=c.ay;c.gw=cl(c.ax/13,-1,1);
     if(!gas&&!achter&&Math.hypot(U,R)<.3){U=R=r=0;om.fill(0)}
     const w1=cl(Math.max(om[2]-U,om[3]-U,(om[0]+om[1])/2-U)/8-.06,0,1.25);c.spin+=(w1-c.spin)*Math.min(1,dt*12);
-  }else{/* in de lucht: gas en stuur draaien de auto, met de handrem erbij snel, tot hij dwars staat */const z=Math.sign(c.slip),st=Math.abs(c.st)>.3&&(gas>.3||hb)&&!c.inLus?c.st:0;if(st&&brake<.3){const w=st*(hb?3.4:c.lucht||.7);r+=(w-r)*Math.min(1,dt*7);if(Math.abs(c.slip)>=Math.PI/2-.04&&r*z<0)r=0}else r*=c.strak?Math.exp(-dt*(brake>.3?9:2.2)):1-.2*dt;if(c.strak)c.glijd=0;/* de vaart houdt zijn richting terwijl de auto draait */{const w=r*dt,C=Math.cos(w),D=Math.sin(w),u=U;U=u*C+R*D;R=R*C-u*D}c.latA=0;c.ax*=1-dt*4;c.ay*=1-dt*4;for(let i=0;i<4;i++)om[i]=cl(om[i]+(c.gp*26-c.rem*60)*dt,0,62);c.spin+=(gas*.9-c.spin)*Math.min(1,dt*5)}
+  }else{/* in de lucht heb je niets te sturen en geen gas: de auto draait door zoals hij loskwam. Airbrake: rem houdt dat draaien meteen tegen en zet de neus vast */r*=Math.exp(-dt*(brake>.3?16:.7));if(c.strak)c.glijd=0;/* de vaart houdt zijn richting terwijl de auto draait */{const w=r*dt,C=Math.cos(w),D=Math.sin(w),u=U;U=u*C+R*D;R=R*C-u*D}c.latA=0;c.ax*=1-dt*4;c.ay*=1-dt*4;for(let i=0;i<4;i++)om[i]=cl(om[i]+(c.gp*26-c.rem*60)*dt,0,62);c.spin+=(gas*.9-c.spin)*Math.min(1,dt*5)}
   {const sp=Math.hypot(U,R);if(!c.ground)gier=r*dt;c.yaw-=gier;c.w=-r;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw);if(sp>.02){const vx=sy*U-cy*R,vz=cy*U+sy*R,om0=c.v<0?U<.1:U<-.45*sp;c.v=om0?-sp:sp;c.phi=om0?Math.atan2(-vx,-vz):Math.atan2(vx,vz);c.slip=wrap(c.yaw-c.phi);}else{c.v=0;c.phi=c.yaw;c.slip=0}
    const g=Math.abs(c.slip);c.drift=c.v>6&&g>(c.drift?.12:.19)?-Math.sign(c.slip):0;c.bug=c.drift&&c.v>11&&g>(c.bug?.6:.85)?c.drift:0}
   c.hbWas=hb;c.acc=a;
@@ -90,9 +92,7 @@ export function step(c,k,dt,track,hit){
   if(dy<=0||(c.ground&&dy<.07&&c.vy-gv<(track.schans?.(c.x,c.z)?.02:c.strak?1.3:.9))){if(!c.ground&&c.air>.12)c.land=cl((gv-c.vy)/7,0,1);c.y=g;c.vy=gv;c.ground=true;c.air=0;c.rijs=gv>.5?(c.rijs||0)+gv*dt:(c.rijs||0)*Math.exp(-dt*10)}else{if(c.ground&&!track.haak)c.vy=Math.min(c.vy,2.2+6.5*(c.rijs||0));c.ground=false;c.air+=dt}/* een drempel gooit je minder hoog op dan een schans: de klim ervoor telt */
   // stand van de auto: op de grond volgt hij de helling, in de lucht houdt hij zijn stand en zakt de neus rustig mee met de vliegbaan
   if(c.ground){const m=Math.min(1,dt*(c.landT>0?11:45));c.landT=Math.max(0,(c.landT||0)-dt);c.gx+=(hx-c.gx)*m;c.gz+=(hz-c.gz)*m}
-  else{c.landT=.3;const V=Math.sign(c.v)||1,ax=fx*V,az=fz*V,f=c.gx*ax+c.gz*az,l=c.gx*az-c.gz*ax,f1=f+(cl(c.vy/Math.max(Math.abs(c.v),8),-.55,.55)*.8-f)*Math.min(1,dt*1.9),l1=l*(1-Math.min(1,dt*1.5));c.gx=f1*ax+l1*az;c.gz=f1*az-l1*ax}
-  /* nosedown: rem in de lucht, dan duikt de neus omlaag en sta je eerder weer op de grond */
-  if(!c.ground&&!c.inLus&&brake>.3&&c.air>.06){const sx=Math.sin(c.yaw),cz=Math.cos(c.yaw),p=c.gx*sx+c.gz*cz,d=(-.5-p)*Math.min(1,dt*5.5);c.gx+=sx*d;c.gz+=cz*d;c.vy-=17*dt;if(!c.nd)c.ndN=1;c.nd=true}else if(c.nd&&c.ground){c.nd=false;c.ndT=.22;c.land*=.4}else if(!c.ground&&brake<.1)c.nd=false;
+  else{const V=Math.sign(c.v)||1,ax=fx*V,az=fz*V,f=c.gx*ax+c.gz*az,l=c.gx*az-c.gz*ax,/* nosedown als gewone beweging: de voorwielen verliezen het eerst hun steun, dus de auto komt los met een klein beetje draai voorover; daarna houdt hij die vaart, en trekt de wind de neus rustig naar de vliegbaan. Airbrake dempt het draaien */f1=f+(c.nV||0)*dt,l1=l*(1-Math.min(1,dt*1.5));if(!(c.landT>=.3))c.nV=-.1*Math.min(1,Math.abs(c.v)/20);c.landT=.3;c.nV=c.nV||0;c.nV=brake>.3?c.nV*Math.exp(-dt*12):c.nV+((cl(c.vy/Math.max(Math.abs(c.v),8)-.04,-.6,.4)-f)*3.4-c.nV*1.1)*dt;c.gx=f1*ax+l1*az;c.gz=f1*az-l1*ax}
   // versnelling en toerental
   const sp=Math.abs(c.v),wl=(om[0]+om[1]+om[2]+om[3])/4;if(c.v<-.5&&!gas)c.gear=-1;else{if(c.gear<1)c.gear=1;if(c.shift<=0){if(c.gear<6&&wl>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.96&&sp>GEARS[c.gear]*(c.snel||(c.sup?1.2:1))*.7&&gas){c.gear++;c.shift=.13;if(c.boost>.4)c.psst=Math.max(c.psst,c.boost*.45)}else if(c.gear>1&&sp<GEARS[c.gear-1]*(c.snel||(c.sup?1.2:1))*.62){c.gear--;c.shift=.09}}}
   const want=cl(Math.abs(wl)/(GEARS[Math.max(1,c.gear)]*(c.snel||(c.sup?1.2:1)))+(sp<3?gas*.35:0),.14,1);c.rpm+=(want-c.rpm)*Math.min(1,dt*16);

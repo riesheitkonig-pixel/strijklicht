@@ -15,8 +15,8 @@ export function makeVrij({track,world,map,zet,dicht}){
   const C=8,rooster=new Map;for(const b of world.huizen){const c=Math.cos(b.a),s=Math.sin(b.a),L=b.L/2,w=b.w/2,p=(u,v)=>{const x=b.x+u*c-v*s,z=b.z+u*s+v*c,k=Math.floor(x/C)*10007+Math.floor(z/C);rooster.has(k)?rooster.get(k).push([x,z]):rooster.set(k,[[x,z]])};
     for(const[l,f]of[[L,t=>{p(t,w-.4);p(t,.4-w)}],[w,t=>{p(L-.4,t);p(.4-L,t)}]]){const m=Math.max(.01,l-.4),n=Math.max(1,Math.ceil(2*m/.8));for(let i=0;i<=n;i++)f(-m+2*m*i/n)}}
   function hit(x,z,r){const o=world.hit(x,z,r);if(o)return o;const a=Math.floor(x/C),b=Math.floor(z/C);let best=null,bd=(r+.4)**2;for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const q of rooster.get(i*10007+j)||[]){const d=(x-q[0])**2+(z-q[1])**2;if(d<bd){bd=d;best=q}}return best&&{x:best[0],z:best[1],r:.4}}
-  // rand van de wereld: zacht tegenhouden. true = je staat ertegenaan
-  function rand(c){const x=cl(c.x,X0+RUST,X1-RUST),z=cl(c.z,Z0+RUST,Z1-RUST);if(x===c.x&&z===c.z)return false;c.x=x;c.z=z;c.v*=.9;return true}
+  // rand van de wereld: geen muur; true = je bent eraf en main.js zet je terug
+  function rand(c){const x=cl(c.x,X0+RUST,X1-RUST),z=cl(c.z,Z0+RUST,Z1-RUST);if(x===c.x&&z===c.z)return false;return true}
   const binnen=(g,x,z)=>{let o=false;for(let i=0,j=g.length-1;i<g.length;j=i++){const a=g[i],b=g[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o}return o};
   // past de auto (4 m lang) hier, met de neus in richting h?
   const past=(x,z,h)=>{if(x<X0+RUST||z<Z0+RUST||x>X1-RUST||z>Z1-RUST)return false;for(const l of[-1.5,0,1.5])if(hit(x+Math.sin(h)*l,z+Math.cos(h)*l,1.05))return false;return!map.buildings.some(b=>binnen(b,x,z))&&!world.huizen.some(b=>inBlok(b,x,z,.5))&&!map.water.some(b=>binnen(b,x,z))};

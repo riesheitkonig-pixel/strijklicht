@@ -43,9 +43,9 @@ export function maakStuifberg(){
   function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];
     // naast de schans en de landing: tegen de zichtbare betonwand bots je, je schiet er niet tegenop
     if(auto&&q.p.bt>.5&&!q.p.gat){const b=Math.abs(q.lat),E=q.p.E;if(b>E&&b-r<E&&kruin(q.p,Math.sign(q.lat)*E,q.p.y)-cy>.8){const e=E-1-b,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}}
-    if(!B)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
+    if(!B||auto&&cy<1e8&&cy>kruin(q.p,Math.sign(q.lat)*q.p.E,q.p.y)+1.05)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
     const e=(a<B+.3?B+1:B-.4)-a,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}
   const NM=[[0,'Boswachterij'],[gr(1)-6,'Eerste klim'],[gr(3)-6,'Dennenbocht'],[gr(5)-4,'Leemkuil'],[gr(7)-6,'Topbocht'],[gr(9)-6,'Lange afdaling'],[gr(11)-6,'Heidebocht'],[gr(13)-4,'Dalweg']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(j,s,g,txt)=>({i:gr(j)-2,e:gr(j+1)-2,s,g,t:'',txt}),noten=[nt(1,1,5,'Lang rechts, omhoog'),nt(3,-1,4,'Lang links, omlaag'),nt(5,1,5,'Rechts, omhoog'),nt(7,1,4,'Lang rechts over de top'),nt(9,-1,5,'Lang links, omlaag'),nt(11,-1,4,'Lang links, blijf binnen'),nt(13,1,6,'Flauw rechts, finish')];
   const mid=j=>Math.round((grens[j]+grens[j+1])/4);
-  return{P,N,step:2,poorten:[mid(2),mid(4),mid(7),mid(9),mid(11)],nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,randen:[],wand,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}
+  return{P,N,step:2,poorten:[mid(2),mid(4),mid(7),mid(9),mid(11)],nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,autoY:()=>cy,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,randen:[],wand,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}

@@ -1,3 +1,4 @@
+import{curb}from'./physics.js';
 // Rijgedrag, geluid, stof en rook van de monstertruck. main.js haalt dit pas op als hij gekozen wordt.
 // De bak hangt op vier losse veren boven vier wielen die elk hun eigen stukje grond voelen: steigeren, duiken, overhellen, springen en nastuiteren volgen daaruit.
 import * as T from 'three'; import { bouwTruck, MAAT } from './truck.js'; import { plas } from './physics.js';
@@ -8,7 +9,7 @@ const GR = { asphalt: [1.15, .05, .1], brick: [1.12, .1, .4], yard: [1.08, .15, 
 const muVan = c => GR[c.surf][0] * (c.nat ? .74 : 1) * (1 - .55 * (c.aqua || 0)), stuurMax = v => Math.min(.55, LW * .9 * G / Math.max(v * v, 1) + .15);
 export const nieuw = c => Object.assign(c, { th: 0, thV: 0, ro: 0, roV: 0, cp: [0, 0, 0, 0], g4: null, slip: 0, w: 0, gp: 0, boost: 0, drift: 0, bug: 0, om: [c.v, c.v, c.v, c.v], wh: 0, gl: 0, ax: 0, ay: 0, taai: 1 });
 export function step(c, k, dt, track, hit) {
-  if (!c.cp) nieuw(c); const q = track.nearest(c.x, c.z, c.i); if (q) { c.i = q.i; c.lat = q.lat; c.surf = Math.abs(q.lat) < q.W + .35 ? q.p.kind : q.p.yd > .5 && Math.abs(q.lat) < 20 ? 'yard' : q.p.nb > .5 && Math.abs(q.lat) > 7.6 && Math.abs(q.lat) < 10.6 ? 'asphalt' : 'grass'; } else c.surf = 'grass'; if (c.surf === 'grass') c.surf = track.weg(c.x, c.z, .3) || 'grass';
+  if (!c.cp) nieuw(c); const q = track.nearest(c.x, c.z, c.i); if (q) { c.i = q.i; c.lat = q.lat; c.surf = Math.abs(q.lat) < q.W + curb(q) ? q.p.kind : q.p.yd > .5 && Math.abs(q.lat) < 20 ? 'yard' : q.p.nb > .5 && Math.abs(q.lat) > 7.6 && Math.abs(q.lat) < 10.6 ? 'asphalt' : 'grass'; } else c.surf = 'grass'; if (c.surf === 'grass') c.surf = track.weg(c.x, c.z, .3) || 'grass';
   const gas = +k.gas, brake = +k.brake, hb = !!k.hand, spd = Math.abs(c.v), S = GR[c.surf], stuk = Math.max(0, c.dmg - .3) / .7;
   c.stV += ((k.steer - c.st) * 90 - 19 * c.stV) * dt; c.st = cl(c.st + c.stV * dt, -1, 1); c.hit *= Math.exp(-dt * 9); c.schuur *= Math.exp(-dt * 12); c.land *= Math.exp(-dt * 6); c.shift = Math.max(0, c.shift - dt); c.gp += (gas - c.gp) * Math.min(1, dt * (gas > c.gp ? 6 : 12)); c.rem += (brake - c.rem) * Math.min(1, dt * 9); c.gasN = gas;
   if (c.nat) { const op = c.ground && spd > 22 && plas(c.i) && Math.abs(c.lat) < 3.2 ? .5 : 0; c.aqua += (op - c.aqua) * Math.min(1, dt * 6); }

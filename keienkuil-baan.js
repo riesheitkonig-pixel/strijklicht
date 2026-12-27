@@ -53,8 +53,8 @@ export function maakKeienkuil(){
   function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];
     // naast de schans en de landing: tegen de zichtbare betonwand bots je, je schiet er niet tegenop
     if(auto&&q.p.bt>.5&&!q.p.gat){const b=Math.abs(q.lat),E=q.p.E;if(b>E&&b-r<E&&kruin(q.p,Math.sign(q.lat)*E,q.p.y)-cy>.8){const e=E-1-b,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}}
-    if(!B)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
+    if(!B||auto&&cy<1e8&&cy>kruin(q.p,Math.sign(q.lat)*q.p.E,q.p.y)+1.05)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;
     const e=(a<B+.3?B+1:B-.4)-a,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*e,z:z+Math.sin(q.p.h)*m*e,r:1}}
   const NM=[[0,'Weegbrug'],[gr(1)-6,'Afdaling'],[gr(3)-4,'Kiezelbocht'],[gr(5)-4,'Zeefbocht'],[LIP-34,'Bandsprong'],[LA+6,'Grindhaven']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(i,e,s,g,txt)=>({i,e,s,g,t:'',txt}),noten=[nt(gr(1)-2,gr(2)-4,1,5,'Rechts omlaag'),nt(gr(3)-6,gr(4)-2,-1,5,'Lang links, hang erin'),nt(gr(5)-4,gr(6)-4,1,5,'Rechts, verkant'),nt(LIP-6,LA+12,0,6,'Sprong, stuur recht'),nt(gr(7)-2,gr(8)-4,-1,6,'Flauw links, finish')];
-  return{P,N,step:2,poorten:[150,290,LA+36],nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,wand:rest,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],bodem:BODEM,randen:BO,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}
+  return{P,N,step:2,poorten:[150,290,LA+36],nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,autoY:()=>cy,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,wand:rest,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],bodem:BODEM,randen:BO,grens:grens.map(g=>g/2),haakN:()=>druk,get wie(){return wie}}}

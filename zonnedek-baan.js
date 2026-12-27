@@ -30,14 +30,14 @@ export function maakZonnedek(){
   // vast oppervlak voor de wereld: dek waar het dek ligt, anders het land eronder
   function hoogte(x,z,hint=-1){const q=nearest(x,z,hint);return q&&opDek(q)?dekY(q,q.lat):terrein(x,z)}
   // voor wie rijdt: van het dek af is van het dek af. Op het dek loopt het vlak onzichtbaar iets door, zodat de rand de auto niet kantelt
-  let onder=false;
+  let onder=false,cy=1e9;
   function ground(x,z,hint=-1){if(hint>=0&&P[hint]&&!P[hint].gat&&hyp(x-P[hint].x,z-P[hint].z)<.01){onder=false;return kruin(P[hint],0,P[hint].y)}
     if(onder)return terrein(x,z);const q=nearest(x,z,hint);if(!q||Math.abs(q.lat)>q.p.E+2.5||Math.abs(q.al)>4)return terrein(x,z);return dekY(q,cl(q.lat,-q.p.E,q.p.E))}
-  function haak(c){const q=nearest(c.x,c.z,c.i);onder=!q||!opDek(q)||c.y<dekY(q,q.lat)-1.5;const v=Math.abs(c.v);return cl(1+v*v*P[c.i].kv/9.81,.75,1.5)*1.2}
+  function haak(c){cy=c.y;const q=nearest(c.x,c.z,c.i);onder=!q||!opDek(q)||c.y<dekY(q,q.lat)-1.5;const v=Math.abs(c.v);return cl(1+v*v*P[c.i].kv/9.81,.75,1.5)*1.2}
   const gevallen=c=>onder&&(c.ground||c.y<P[c.i].y-13),terug=i=>i>LIP-125&&i<LA?LIP-125:i;
   const g=j=>Math.round(grens[j]/2),NM=[[0,'Startdek'],[g(1)-4,'De Slinger'],[g(8)-4,'De Afdaling'],[g(9)-14,'Eerste lange bocht'],[g(10)+4,'Het lange stuk'],[g(11)-14,'Tweede lange bocht'],[g(12)+4,'Het brede dek'],[LIP-60,'De Klim'],[LA,'Hoog dek']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(a,b,s,r,txt)=>({i:a-1,e:b+1,s,g:r,t:'',txt}),noten=[nt(g(1),g(2),1,5,'Rechts'),nt(g(3),g(6),-1,5,'Lang links'),nt(g(7),g(8),1,5,'Rechts, dan omlaag'),nt(g(9),g(10),-1,4,'Lang links'),nt(g(11),g(12),-1,4,'Lang links, wordt breed')],
     bij=(f)=>P.findIndex(f);
-  return{P,N,step:2,poorten:[bij((p,i)=>i>g(8)&&p.x>1010),bij((p,i)=>i>g(10)&&p.z<560),bij((p,i)=>i>LA&&p.x<600)],nearest,weg:()=>null,straat:()=>null,ground,muur:()=>null,hit:()=>null,hoogte,terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,gevallen,terug,klim:45,
+  return{P,N,step:2,poorten:[bij((p,i)=>i>g(8)&&p.x>1010),bij((p,i)=>i>g(10)&&p.z<560),bij((p,i)=>i>LA&&p.x<600)],nearest,weg:()=>null,straat:()=>null,ground,muur:()=>null,hit:()=>null,autoY:()=>cy,hoogte,terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,gevallen,terug,klim:45,
     // op de knik van de afdaling mag de auto loskomen
     schans:(x,z)=>x>770&&x<900&&z>900||x>764&&x<800&&z<500,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,randen:[],grens:grens.map(v=>v/2),haakN:()=>1}}

@@ -15,7 +15,8 @@ export async function bouwZonnedek({renderer,scene,track,onProgress=()=>{}}){
   const vrij=(x,z,r)=>{const q=track.nearest(x,z);return!q||Math.hypot(q.lat,Math.max(0,Math.abs(q.al)-2))>q.p.W+r};
   const CG=8,vak=new Map,sl=(a,b)=>a*100003+b,zet=(o,R)=>{for(let a=Math.floor((o.x-R)/CG);a<=Math.floor((o.x+R)/CG);a++)for(let b=Math.floor((o.z-R)/CG);b<=Math.floor((o.z+R)/CG);b++){const k=sl(a,b);vak.has(k)?vak.get(k).push(o):vak.set(k,[o])}};
   const cirkel=(x,z,r)=>zet({x,z,r},r+1.2),recht=(x,z,h,lx,lz)=>zet({x,z,s:Math.sin(h),c:Math.cos(h),lx,lz},Math.hypot(lx,lz)+1.2);// lx = half langs de richting h, lz = half dwars
-  function hit(x,z,r){let b=null,bd=0;for(const o of vak.get(sl(Math.floor(x/CG),Math.floor(z/CG)))||[]){const d=o.r+r-Math.hypot(x-o.x,z-o.z);if(d>bd){bd=d;b=o}}if(b)return b;if(r<.9){const q=track.nearest(x,z);if(q&&Math.abs(q.lat)<q.p.E+1)return{x,z,r:1}}return null}
+  /* wie er overheen vliegt of er een dek boven rijdt, botst niet: geen onzichtbare muren */const overO=o=>{const y=track.autoY();return y<1e8&&y>(o.y??=H(o.x,o.z))+(o.hoog||(o.r===.36?1:o.r?7:5))};
+  function hit(x,z,r){let b=null,bd=0;for(const o of vak.get(sl(Math.floor(x/CG),Math.floor(z/CG)))||[]){if(r>.9&&overO(o))continue;const d=o.r+r-Math.hypot(x-o.x,z-o.z);if(d>bd){bd=d;b=o}}if(b)return b;if(r<.9){const q=track.nearest(x,z);if(q&&Math.abs(q.lat)<q.p.E+1)return{x,z,r:1}}return null}
   function soort(x,z){return[0,.12+.25*sm(.5,1.5,Math.sin(x*.012+1)+Math.sin(z*.015+2)),0,0]}
   // ---- terrein: fijn raster bij de kuil, grof naar de horizon ----
   {const x0=Math.min(...P.map(p=>p.x))-130,x1=Math.max(...P.map(p=>p.x))+130,z0=Math.min(...P.map(p=>p.z))-130,z1=Math.max(...P.map(p=>p.z))+130,as_=(lo,hi)=>{const o=[];for(let v=lo;v<=hi;v+=6)o.push(v);let s=5;for(let v=hi+s;v<hi+1700;v+=s*=1.16)o.push(v);s=5;for(let v=lo-s;v>lo-1700;v-=s*=1.16)o.push(v);return o.sort((a,b)=>a-b)},A=as_(x0,x1),Z=as_(z0,z1),na=A.length,p=[],so=[],ix=[];

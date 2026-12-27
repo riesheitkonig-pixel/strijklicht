@@ -51,7 +51,7 @@ export function maakSteenoven(){
   // hoogte dwars op de baan
   const Q={y:0,v:0,t:0,W:0,E:0,bt:0};function tussen(q){const j=cl(q.i+Math.sign(q.al),0,N-1),f=cl(Math.abs(q.al)/2,0,.5),a=q.p,b=P[j];for(const m in Q)Q[m]=a[m]+(b[m]-a[m])*f;return Q}
   const kruin=(p,lat,y)=>{const a=Math.abs(lat);return y-lat*p.t-(a<p.W?.035*(a/p.W)**2:.035+.03*(a-p.W))};
-  let vlucht=false,wie=0,druk=1;
+  let vlucht=false,wie=0,druk=1,cy=1e9;
   function hoogte(x,z,hint,zweef){const q=nearest(x,z,hint);if(!q)return terrein(x,z);const g=q.p.gat,p=tussen(q),a=Math.abs(q.lat),uit=Math.abs(q.al)>3;if(a<p.E&&!uit)return kruin(p,q.lat,zweef&&q.i>LIP-8&&q.i<LA+2?p.v:p.y);
     const r=terrein(x,z);if(g)return r;const y=kruin(p,Math.sign(q.lat)*p.E,p.y),e=hyp(Math.max(0,a-p.E),uit?Math.abs(q.al)-2:0),st=mix(.42,7,sm(.45,.55,p.bt));
     const v=y>r?y-e*st:y+e*.6,o=y>r?Math.max(r,v):Math.min(r,v);// zachte voet van het talud
@@ -59,16 +59,16 @@ export function maakSteenoven(){
   const ground=(x,z,hint=-1)=>Math.max(WATER-.35,hoogte(x,z,hint,vlucht));
   // haak voor physics.js: hoe hard de auto in de baan gedrukt wordt (verkanting, kuil en kruin) bepaalt de grip
   P.forEach((p,i)=>{const a=at(i-4),b=at(i+4);p.kv=p.gat||i>LIP-5&&i<LA+5?0:(a.y+b.y-2*p.y)/64});
-  function haak(c){wie=c.i;const p=P[c.i],v=Math.abs(c.v);
+  function haak(c){wie=c.i;cy=c.y;const p=P[c.i],v=Math.abs(c.v);
     // in de lucht boven de haven: houd de houding rustig, tot de auto echt te laag komt
     if(c.i>LIP-8&&c.i<LA+2&&Math.cos(c.phi-p.h)>.5){const q=nearest(c.x,c.z,c.i),t=q&&Math.abs(q.lat)<p.E?kruin(tussen(q),q.lat,Q.v):1e9;vlucht=t<1e9&&(c.i<=LIP?v>17:vlucht&&c.y>t+.02);const s=q?q.i*2+q.al-LIPs:-9;if(vlucht&&c.ground&&s>-1.5&&s<2){c.ground=false;c.vy=OP*v;c.y+=.04}}else{vlucht=false;
       // de vering drukt de wielen op de weg: alleen de schans mag de auto laten vliegen
       if(!c.ground&&c.air<.05&&Math.abs(c.lat)<p.E){const g=hoogte(c.x,c.z,c.i,false);if(c.y-g<.2){c.y=g;c.vy=Math.min(c.vy,cl((c.gx*Math.sin(c.phi)+c.gz*Math.cos(c.phi))*c.v,-14,14));c.ground=true;c.air=0}}}
     const th=Math.abs(p.t),n=(1+v*v*(p.k*Math.sign(p.t||1)*th+p.kv)/9.81)/Math.sqrt(1+th*th);return druk=cl(n,.75,1.55)}
   // betonnen rand als gladde muur: je glijdt erlangs en blijft nergens haken. r > .9 = de auto
-  function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];if(!B)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;// wie toch achter de rand belandt, mag er gewoon weer doorheen
+  function muur(x,z,r){const auto=r>.9,q=nearest(x,z,auto?wie:-1);if(!q||Math.abs(q.al)>3)return null;const s=q.lat>0?1:0,B=q.p.B[s];if(!B||auto&&cy<1e8&&cy>kruin(q.p,Math.sign(q.lat)*q.p.E,q.p.y)+1.05)return null;const a=Math.abs(q.lat);if(a+r<B||a-r>B+.6||auto&&a>B+.3)return null;// wie toch achter de rand belandt, mag er gewoon weer doorheen
     const d=(a<B+.3?B+1:B-.4)-a,m=s?1:-1;return{x:x-Math.cos(q.p.h)*m*d,z:z+Math.sin(q.p.h)*m*d,r:1}}
   const NM=[[0,'Laadkade'],[Math.round(grens[1]/2)-6,'Ovenbocht'],[bocht[0]+4,'Kleidijk'],[LIP-34,'Havensprong'],[LA+6,'Loswal'],[B2[0]+4,'Schippersbocht'],[Math.round(grens[11]/2),'Tasveld']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(i,e,s,g,txt)=>({i,e,s,g,t:'',txt}),gr=j=>Math.round(grens[j]/2);
   const noten=[nt(gr(1)-2,gr(2)-4,-1,6,'Vol gas links'),nt(gr(3)-6,gr(6)-2,1,5,'Lang rechts, hang erin'),nt(LIP-6,LA+14,0,6,'Sprong, stuur recht'),nt(gr(9)-2,gr(10)-4,-1,5,'Links, verkant'),nt(gr(11)-2,gr(12)-4,1,6,'Flauw rechts'),nt(gr(12)-1,gr(13)-4,-1,6,'Flauw links, finish')];
-  return{P,N,step:2,nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,water,haven,plas:plas_,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],vlot,bocht,bocht2:B2,grens:grens.map(g=>g/2),G,as:[gx,gz],plek:[mx,mz],haakN:()=>druk,get wie(){return wie}}}
+  return{P,N,step:2,nearest,weg:()=>null,straat:()=>null,ground,muur,hit:muur,autoY:()=>cy,hoogte:(x,z,i=-1)=>hoogte(x,z,i,false),terrein,water,haven,plas:plas_,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,lip:LIP,landing:LA,gat:[LIPs,L1],vlot,bocht,bocht2:B2,grens:grens.map(g=>g/2),G,as:[gx,gz],plek:[mx,mz],haakN:()=>druk,get wie(){return wie}}}

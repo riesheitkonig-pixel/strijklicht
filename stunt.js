@@ -1,10 +1,16 @@
-// De Pijlstaart (eigen ontwerp en eigen rijgedrag): stuntracer met losse wielen. Veel grip, driften met een duw bij het uitkomen, en sturen in de lucht.
+// De Pijlstaart (eigen ontwerp en eigen rijgedrag): stuntracer met losse wielen. Veel grip, driften met een duw bij het uitkomen, en echte versnellingen die ertoe doen.
 import*as T from'three';import{cl,bak,stoffen}from'./kit.js';import{step as stap,pilot,snap}from'./physics.js';
 const PI=Math.PI,TAU=PI*2,DX=.36,ZW='#131416',ST='#b9bec2';
 const LAKKEN=[{id:'mint',name:'mintgroen',k:'#1fae8a'},{id:'koraal',name:'koraalrood',k:'#e2493b'},{id:'nacht',name:'nachtblauw',k:'#1c2f74'},{id:'room',name:'roomwit',k:'#e9e2d0'}];
 // ---- rijgedrag ----
-const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,kracht:24,greep:1.32,glijVerlies:.35,glijT:0,duw:0,lucht:1.7});
-export function step(c,inp,dt,track,q){const was=c.glijd,uit=stap(c,inp,dt,track,q);
+const nieuw=c=>Object.assign(c,{strak:true,snel:1.55,kracht:24,greep:1.32,glijVerlies:.35,glijT:0,duw:0,plakT:0,luT2:0});
+// eigen model: (1) elke versnelling trekt het hardst net onder het schakelpunt, laag schakelen na een fout kost dus tijd; (2) na een landing drukt hij zich even vast;
+// (3) hard remmen terwijl je stuurt schuift rechtdoor, behalve in een drift; (4) heel licht schuiven op hoge snelheid met vol gas loopt net iets harder
+const TREK=[1.28,1.2,1.1,1.02,.96,.9];
+export function step(c,inp,dt,track,q){const was=c.glijd,g=Math.max(1,c.gear)-1,rp=cl(c.rpm,0,1),vol=.8+.34*Math.sin(Math.PI*Math.min(1,.12+rp*.62));
+  c.plakT=c.ground?(c.luT2>.18?.4:Math.max(0,c.plakT-dt)):c.plakT;c.luT2=c.ground?0:c.air;
+  c.kracht=22.5*TREK[g]*vol;c.greep=1.32*(c.plakT>0?1.22:1)*(inp.brake>.3&&!c.glijd&&Math.abs(c.st)>.3?.72:1);
+  const uit=stap(c,inp,dt,track,q),sl=Math.abs(c.slip);if(c.ground&&!c.glijd&&!c.bugs&&inp.gas>.9&&c.v>50&&c.v<94&&sl>.03&&sl<.16)c.v+=2.4*dt;
   // drift: hoe langer je hem vasthoudt, hoe harder hij wegschiet als je hem rechtzet
   if(c.glijd)c.glijT=Math.min(1.6,(c.glijT||0)+dt);else{if(was&&c.glijT>.35&&c.v>8)c.duw=.25+c.glijT*.35;c.glijT=0}
   if(c.duw>0){c.duw=Math.max(0,c.duw-dt);if(inp.gas>.3&&c.ground&&c.v<92){c.v+=9*dt;c.boost=1}}
@@ -38,5 +44,5 @@ export function maakStunt(){
   function update(s,dt){for(let i=0;i<4;i++){const w=wl[i];w.rol=(w.rol+(s.wiel?s.wiel[i]:s.speed+(i>1?(s.spin||0)*12:0))*dt/.345)%TAU;w.sp.rotation.x=w.rol;if(i<2)w.st.rotation.y=-s.steer*.45;w.st.position.y=.345+cl(s.susp?.[i]||0,-.04,.04)}body.rotation.z=-(s.roll||0)*.5;body.rotation.x=-(s.pitch||0)*.6;stuur.rotation.z=-s.steer*1.5;M.rem.emissiveIntensity=s.brake>.05?3.6:1;M.gloed.emissiveIntensity=.6+(s.boost||0)*1.6;duwt=Math.max(0,duwt-dt);for(const v of vlam){v.visible=duwt>0;v.scale.z=.5+Math.random()*.5}}
   const extra=(s,dt,puff,c)=>{if(c.duw>0)duwt=.06};
   const setLook=id=>{const l=LAKKEN.find(l=>l.id===id)||LAKKEN[0];M.lak.color.set(l.k)};setLook('mint');update({speed:0,steer:0},.001);
-  return{id:'stunt',open:true,plek:[0,0,.02],intro:'In de Pijlstaart door {baan}: stuntracer van ruim 300. Tik de rem aan in de bocht om te driften; zet hem recht en hij schiet weg. ',nat:'Het is nat, dus de drift duurt langer.',droog:'In de lucht kun je sturen; remmen duwt de neus omlaag.',stap:'In de stuntracer',extra,motor,
+  return{id:'stunt',open:true,plek:[0,0,.02],intro:'In de Pijlstaart door {baan}: stuntracer van ruim 300. Tik de rem aan in de bocht om te driften; zet hem recht en hij schiet weg. ',nat:'Het is nat, dus de drift duurt langer.',droog:'Rem in de lucht houdt hem recht.',stap:'In de stuntracer',extra,motor,
     model:{group,body,eye,eyeBij,bij:new T.Object3D,hideInCockpit:[helm],rijder:[helm,lijf],update,setLook,looks:LAKKEN.map(({id,name})=>({id,name}))},step,pilot,snap,nieuw,simulate,pace:{}}}
