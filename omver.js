@@ -20,7 +20,7 @@ export function maakOmver(T,{track,world}){
     o.g=g;o.c=c;o.pt=pt;o.h=hi[1]-lo[1];o.I=Math.max(.12,(o.h**2+Math.max(hi[0]-lo[0],hi[2]-lo[2])**2)/12);o.v=new T.Vector3;o.w=new T.Vector3}
   // de vaste versie weg of terug
   const nul=new T.Matrix4().makeScale(0,0,0);
-  function draden(o,aan){const m=o.lijnM?.mesh;if(!m||!o.lijn)return;const p=m.geometry.attributes.position;m.userData.oud||=p.array.slice();for(const[a,b]of o.lijn)for(let i=a;i<b;i++)p.array[i*3+1]=aan?m.userData.oud[i*3+1]:-90;p.needsUpdate=true}
+  function draden(o,aan){const m=o.lijnM?.mesh;if(!m||!o.lijn)return;const p=m.geometry.attributes.position;m.userData.oud||=p.array.slice();for(const[a,b]of o.lijn){for(let i=a;i<b;i++)p.array[i*3+1]=aan?m.userData.oud[i*3+1]:-90;p.addUpdateRange(a*3,(b-a)*3)}p.needsUpdate=true}
   let laatst='';function vast(o,aan){draden(o,aan);if(o.inst){for(const[m,i,M]of o.inst){m.setMatrixAt(i,aan?M:nul);m.instanceMatrix.needsUpdate=true}return}
     for(const d of o.d){const p=d.b.mesh?.geometry.attributes.position;if(!p)continue;const n=(d.v1-d.v0)*3;d.oud||=p.array.slice(d.v0*3,d.v1*3);if(aan)p.array.set(d.oud,d.v0*3);else for(let i=d.v0;i<d.v1;i++){p.array[i*3]=d.oud[0];p.array[i*3+1]=-90;p.array[i*3+2]=d.oud[2]}p.addUpdateRange(d.v0*3,n);p.needsUpdate=true}}
   function reset(){for(const o of L)if(o.om){vast(o,true);o.om=false;o.g.visible=false}los.clear()}
@@ -31,10 +31,10 @@ export function maakOmver(T,{track,world}){
       for(const[x,z]of o.palen){const dx=x-A.x,dz=z-A.z,f=dx*s+dz*c,b=-dx*c+dz*s;if(Math.abs(f)>(A.lang||2.1)+.08||Math.abs(b)>(A.breed||.88)+.08)continue;
         if(!o.g){maak(o);group.add(o.g)}vast(o,false);o.om=true;o.g.visible=true;o.g.position.set(...o.c);o.g.quaternion.identity();o.tel=0;o.v.set(0,0,0);o.w.set(0,0,0);
         // de bumper raakt de paal laag: de voet schiet naar voren, het bord klapt over de motorkap
-        const k=Math.min(sp,30)*Math.sign(A.v);r.set(0,Math.max(-o.c[1]+grond(x,z)+(A.hoog||.5),-o.h*.45),0);J.set(s*k*.55-c*b*sp*.12,1.2+sp*.13,c*k*.55+s*b*sp*.12);stoot(o,r,J);o.w.clampLength(0,11);o.w.y+=(Math.random()-.5)*sp*.25;los.add(o);laatst=o.soort||'bord';raak=Math.max(raak,Math.min(1,.15+sp/30));break}}
-    for(const o of los){const p=o.g.position,n=Math.max(1,Math.ceil(dt/.009)),h=dt/n;o.tel+=dt;let rust=false;
+        const k=Math.min(sp,30)*Math.sign(A.v);r.set(0,Math.max(-o.c[1]+grond(x,z)+(A.hoog||.5),-o.h*.45),0);J.set(s*k*.55-c*b*sp*.12,1.2+sp*.13,c*k*.55+s*b*sp*.12);stoot(o,r,J);o.w.clampLength(0,11);o.w.y+=(Math.random()-.5)*sp*.25;los.add(o);if(los.size>12){const e=los.values().next().value;los.delete(e);const m=grond(e.g.position.x,e.g.position.z)+.1;if(e.g.position.y>m+.3)e.g.visible=false}laatst=o.soort||'bord';raak=Math.max(raak,Math.min(1,.15+sp/30));break}}
+    for(const o of los){const p=o.g.position,n=Math.max(1,Math.ceil(dt/.012)),h=dt/n,g0=grond(p.x,p.z),hx=(grond(p.x+.6,p.z)-g0)/.6,hz=(grond(p.x,p.z+.6)-g0)/.6,x0=p.x,z0=p.z;o.tel+=dt;let rust=false;
       for(let k=0;k<n;k++){o.v.y-=G*h;p.addScaledVector(o.v,h);const w=o.w.length();if(w>.001)o.g.quaternion.premultiply(q.setFromAxisAngle(a.copy(o.w).divideScalar(w),w*h)).normalize();
-        let diep=0,m=0;for(const l of o.pt){r.copy(l).applyQuaternion(o.g.quaternion);const d=grond(p.x+r.x,p.z+r.z)+.015-p.y-r.y;if(d<=0)continue;m++;diep=Math.max(diep,d);vp.crossVectors(o.w,r).add(o.v);
+        let diep=0,m=0;for(const l of o.pt){r.copy(l).applyQuaternion(o.g.quaternion);const d=g0+hx*(p.x+r.x-x0)+hz*(p.z+r.z-z0)+.015-p.y-r.y;if(d<=0)continue;m++;diep=Math.max(diep,d);vp.crossVectors(o.w,r).add(o.v);
           if(vp.y<0){const e=vp.y<-1.5?.28:0,jy=-(1+e)*vp.y/(1+(r.x*r.x+r.z*r.z)/o.I);const vh=Math.hypot(vp.x,vp.z)||1,f=Math.min(.55*jy,vh*.5/(1+r.lengthSq()/o.I));stoot(o,r,J.set(-vp.x/vh*f,jy,-vp.z/vh*f))}}
         if(m){p.y+=diep*.5;const x=Math.exp(-h*(m>2?5:1.6));o.w.multiplyScalar(x);if(m>2)o.v.multiplyScalar(Math.exp(-h*2));rust=m>2}}
       if(o.tel>1.2&&rust&&o.v.length()<.25&&o.w.length()<.35||o.tel>9)los.delete(o)}

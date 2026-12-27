@@ -29,14 +29,14 @@ export function step(c,k,dt,track,hit){
   if(c.ground){
     const wegkant=q&&Math.abs(q.lat)<q.W+.35,cr=q?Math.cos(c.yaw-q.p.h):1,kl=y=>wegkant&&Math.abs(q.lat+y*cr)>q.W+.4?'grass':c.surf,KS=[kl(-SB),kl(SB)],TS=nat?NAT:SURF,fA=A/S.grip,
       mu=KS.map(n=>TS[n].grip*MU*fA/G),B=KS.map(n=>BAND[n]),achter=brake>.05&&!gas&&U<.6,pw=(1-.32*stuk)*(stuk>.45&&Math.sin(c.t*9.7)+Math.sin(c.t*23.3)>1.45?.25:1),top=S.top*(1-.3*stuk),
-      hel=[-(c.gx*sy+c.gz*cy)*G*.9,-(-c.gx*cy+c.gz*sy)*G*.9],n=4,h=dt/n,sper=hb?0:2600,Rb=achter?0:c.rem*15500,Hb=hb?11000:0;let AX=0,AY=0,draai=0;
+      hel=[-(c.gx*sy+c.gz*cy)*G*.9,-(-c.gx*cy+c.gz*sy)*G*.9],n=4,h=dt/n,wk=cl(1-spd/8,0,1)*(gas>.3||achter?1:0)*(!wegkant||c.surf==='grass'||Math.hypot(c.gx,c.gz)>.12?1:0),sper=hb?0:2600,Rb=achter?0:c.rem*15500,Hb=hb?11000:0;let AX=0,AY=0,draai=0;
     for(let z=0;z<n;z++){
       const sp=Math.hypot(U,R),g=mu[0]<mu[1]?mu[1]*G:mu[0]*G;
       // naloop: de voorwielen willen vanzelf de rijrichting in, dat voel je in een echt stuur en het helpt je tegensturen
       const v0=sp>3&&U>1?cl(Math.atan2(R+r*VA,U),-.75,.75):0,vl=Math.sign(v0)*Math.max(0,Math.abs(v0)-B[0][1]*.95)*cl((sp-3)/6,0,1),dw=cl((c.st*(c.st*vl>0?1-.6*Math.min(1,Math.abs(vl)*8):1)+stuk*.05*(c.kant||1))*maxStuur(sp,g,B[0][1])+vl*.8,-.62,.62);c.dl+=(dw-c.dl)*Math.min(1,h*26);
       // motor: koppel per versnelling, begrensd door vermogen
-      const gem=(om[0]+om[1]+om[2]+om[3])/4,gt=GEARS[Math.max(1,c.gear)],rn=cl(Math.abs(gem)/gt,0,1.1),kr=(.62+.75*rn-.5*rn*rn)*(rn>1.02?0:1);
-      const door=Math.max(0,(om[2]+om[3])/2-Math.max(3,Math.abs(U)));let Fm=achter?-4200*brake*cl((7+U)/2,0,1):c.gp*pw*(.42+.58*c.boost)*Math.min(15500,PMAX/(gt*.8))*kr*(c.shift>0?.08:1)*cl(1.25-door/9,.35,1);if(U>top)Fm*=cl(1-(U-top)/5,0,1);
+      if(!z&&wk){if(achter?hel[0]>0:hel[0]<0)hel[0]*=1-.8*wk;hel[1]*=1-.6*wk}const gem=(om[0]+om[1]+om[2]+om[3])/4,gt=GEARS[Math.max(1,c.gear)],rn=cl(Math.abs(gem)/gt,0,1.1),kr=(.62+.75*rn-.5*rn*rn)*(rn>1.02?0:1);
+      const door=Math.max(0,(om[2]+om[3])/2-Math.max(3,Math.abs(U)));let Fm=achter?-4200*brake*cl((7+U)/2,0,1):c.gp*pw*(.42+.58*Math.max(c.boost,.85*wk))*Math.min(15500,PMAX/(gt*.8))*kr*(c.shift>0?.08:1)*cl(1.25-door/9,.35,1);if(U>top)Fm*=cl(1-(U-top)/5,0,1);
       if(!gas&&!achter)Fm-=cl(gem,-1,1)*(420+90*(7-gt/10)*rn);// afremmen op de motor
       const N0=M*G/4,lx=M*c.ax*HZ/LW/2,ly=M*c.ay*HZ/(2*SB),dr=.12*U*U;let FX=0,FY=0,TZ=0;const cd=Math.cos(c.dl),sd=Math.sin(c.dl),mid=((om[0]+om[1])-(om[2]+om[3]))/2;
       for(let i=0;i<4;i++){const v=i<2,j=i&1,x=v?VA:-AA,y=j?SB:-SB,b=B[j],N=Math.max(0,N0*(v?1.05:.95)+(v?-lx:lx)+(j?-ly:ly)*(v?.48:.52)*1+dr*.25);
@@ -58,8 +58,8 @@ export function step(c,k,dt,track,hit){
   c.hbWas=hb;c.acc=a;
   c.vy-=G*1.15*dt;c.x+=Math.sin(c.phi)*c.v*dt;c.z+=Math.cos(c.phi)*c.v*dt;c.y+=c.vy*dt;
   for(const e of track.haak?[0]:[0,1.3,-1.3]){const hx=c.x+Math.sin(c.yaw)*e,hz=c.z+Math.cos(c.yaw)*e,RB=e?.88:.95,o=hit&&hit(hx,hz,RB);
-  if(o){let nx=hx-o.x,nz=hz-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=RB+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}
-    let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){X-=nx*vn*1.35;Z-=nz*vn*1.35;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);c.yaw+=cl(wrap(ph-c.phi),-.5,.5)*.35;c.w=c.w*.6+cl(wrap(ph-c.phi),-.6,.6)*1.6;c.phi=ph;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
+  if(o){let nx=hx-o.x,nz=hz-o.z,d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;const push=RB+o.r-d;if(push>0){c.x+=nx*push;c.z+=nz*push}if(gas>.3&&o.r<1.3&&spd<4&&e>=0){const zy=Math.cos(c.yaw)*nx-Math.sin(c.yaw)*nz,s=c.wz=Math.abs(k.steer)>.2?-Math.sign(k.steer):c.t-(c.wt??-9)<1.2&&c.wz?c.wz:zy<0?-1:1;c.wt=c.t;c.x+=Math.cos(c.yaw)*s*2*dt;c.z-=Math.sin(c.yaw)*s*2*dt;c.yaw+=s*.8*dt;c.phi=wrap(c.phi+s*.8*dt)}
+    let X=Math.sin(c.phi)*c.v,Z=Math.cos(c.phi)*c.v;const vn=X*nx+Z*nz;if(vn<0){const ve=1+.35*cl((-vn-1.5)/3,0,1),dr=cl((Math.abs(c.v)-1.5)/5,0,1)*cl((-vn-.4)/1.5,0,1);X-=nx*vn*ve;Z-=nz*vn*ve;const nv=Math.max(0,Math.hypot(X,Z)+vn*.25),sg=c.v<0?-1:1,ph=Math.atan2(X*sg,Z*sg);{const da=wrap(ph-c.phi),k=Math.abs(da)>1.2?0:dr;c.yaw+=cl(da,-.5,.5)*.35*k;c.w=c.w*(1-.4*dr)+cl(da,-.6,.6)*1.6*k}c.phi=Math.hypot(X,Z)>.4?ph:c.yaw;c.v=nv*sg;c.hit=Math.max(c.hit,cl(-vn/16,0,1));c.drift=c.bug=0;c.schuur=Math.min(1,Math.hypot(X,Z)/25);
       if(vn<-1.3){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=cl((-vn-1.3)/19,0,1);c.klap={k,r:o.r,lx:-(nx*fz-nz*fx)*.95,lz:-(nx*fx+nz*fz)*2.2};if(c.dmg<.15&&Math.abs(c.klap.lx)>.05)c.kant=Math.sign(c.klap.lx);c.dmg=Math.min(1,c.dmg+.008+.17*k**1.25)}}}}
   const g=track.ground(c.x,c.z,c.i),e=.7,fx=Math.sin(c.phi),fz=Math.cos(c.phi);
   c.gx=(track.ground(c.x+e,c.z,c.i)-track.ground(c.x-e,c.z,c.i))/(2*e);c.gz=(track.ground(c.x,c.z+e,c.i)-track.ground(c.x,c.z-e,c.i))/(2*e);
