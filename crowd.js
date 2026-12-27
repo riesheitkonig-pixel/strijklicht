@@ -4,6 +4,8 @@ const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),wrap=a=>Math.atan2(Math.sin(a),Math.
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const JAS=[0xa8322a,0x24507e,0xc98a24,0x2f5b38,0x8c8c84,0x24262a,0x6d4a30,0x3d7480,0xd8cfb8,0x7a2d55],HUID=[0xd9a37e,0xb87a55,0x7c4c32,0xe3b795],HAAR=[0x2a1d14,0x5b3c22,0x8c6a3c,0x15130f,0x9a9488,0xb0342c,0x2b4a7a],BROEK=[0x27344c,0x3b342c,0x20211f,0x5a5648];
 const BOOS=['Hé! Ben je gek geworden?','Kom terug, jij!','Dat ga je betalen!','Kijk uit je doppen!','Mafkees!','Ik heb je nummer!','Mijn goeie jas!','Stop dan, lafbek!','Mijn broodje kroket!','Wacht maar, ik krijg je nog wel!','Heb jij je rijbewijs bij een pakje boter gekregen?','Hier blijven!'];
+// wat een bierdief roept terwijl hij er met je fles vandoor gaat
+export const DIEF=['Proost, dank je wel hè!','Gratis bier! Kom maar, jongens!','Jij moet toch nog rijden!','Lekker koud, precies goed!','Volgende keer je deur op slot doen!','Deze is voor onderweg!','Ik had toch zo\'n dorst, man!','Je krijgt het statiegeld wel terug!','Pak me dan, als je kan!','Bedankt voor het rondje!','Godverdomme, wat een lekker biertje!','Ik was hier nooit, hè!'];
 export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{},onDief=()=>false}){
   const{P}=track,group=new T.Group,r=rng(4711),all=[];group.name='publiek';
   const add=(i,lat)=>{i=cl(Math.round(i),start+2,fin+18);const p=P[i],al=(r()-.5)*2,x=p.x-Math.cos(p.h)*lat+Math.sin(p.h)*al,z=p.z+Math.sin(p.h)*lat+Math.cos(p.h)*al;if(world.hit(x,z,.45))return;
@@ -33,6 +35,7 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
   function los(){for(const o of all)if(o.zit){bezet[o.zit-1]=null;o.zit=0;Object.assign(o,{st:'terug',t:9,h:0,rx:0,rz:0,x:o.hx,z:o.hz,i:o.hi,g:track.ground(o.hx,o.hz,o.hi)})}}
   // bierdieven: lopen naar de deur, rukken hem open, grijpen een fles uit de koelkast en rennen weg. fase 0 heen, 1 trekken, 2 grijpen, 3 weg, 4 drinken
   const wordDief=(o,bs)=>{const i=bs<0?0:1;if(dZ[i])return false;dZ[i]=o;o.st='dief';o.t=0;o.fase=0;o.dief=1;o.zijde=i;o.ruk=0;o.fles=false;return true};
+  let dN=Math.floor(Math.random()*12);const diefRoep=o=>{const eig=DIEF.filter(z=>snd.isEigen?.(z)),lijst=eig.length>2?eig:DIEF,t=lijst[(dN+5)%lijst.length],e=cam0.matrixWorld.elements,dx=o.x-e[12],dz=o.z-e[14],d=Math.hypot(dx,dz);if(d>60)return true;if(snd.roep(t,1,o.toon,cl((dx*e[0]+dz*e[2])/(d+1),-.85,.85),d)===false)return false;dN+=5;roeper=o;roepT=4;if(!eig.includes(t))onRoep(t);return true};
   const diefKlaar=(o,st,t=0)=>{if(dZ[o.zijde]===o)dZ[o.zijde]=null;o.dief=0;o.fles=false;o.h=0;o.st=st;o.t=t;o.bx=undefined};
   function diefStap(o,a,dt,live,v,uit){const D=a.deur,s=o.zijde?-1:1,tr=D?.truck;uit.run=0;if(o.fase<3){if(!D||!live||!a.mat){diefKlaar(o,'terug',-.4);return}
       if(o.fase&&v>6.5){const fx=Math.sin(a.phi),fz=Math.cos(a.phi),b=a.v*.55,ux=o.x-a.x,uz=o.z-a.z,l=Math.hypot(ux,uz)||1;if(dZ[o.zijde]===o)dZ[o.zijde]=null;o.dief=0;if(o.fles){o.fles=false;onDief('raak')}else onDief('mis');o.st='vlieg';o.t=0;o.stuit=0;o.vx=fx*b+ux/l*2;o.vz=fz*b+uz/l*2;o.vy=2.4;o.sx=-4;o.sz=(r()-.5)*6;dRust=4;return}
@@ -40,7 +43,8 @@ export function makeCrowd({track,world,notes,start,fin,snd,extra=[],onRoep=()=>{
       if(o.fase===0){if(o.t>7||l>30){dRust=3;diefKlaar(o,'terug',-.4);return}o.a+=wrap(Math.atan2(dx,dz)-o.a)*Math.min(1,dt*9);const st=Math.min(l,7.4*dt);if(l>.001){o.x+=dx/l*st;o.z+=dz/l*st}uit.run=1;if(l<.32&&v<5){o.fase=1;o.t=0;onDief('trek')}}
       else{const k=Math.min(1,dt*14);o.x+=dx*Math.max(k,v>1?.6:0);o.z+=dz*Math.max(k,v>1?.6:0);o.a+=wrap(a.yaw+(s>0?-1:1)*(Math.PI/2-(o.fase===1?.55:.15))-o.a)*Math.min(1,dt*10);o.h=tr?.72*q:0;
         if(o.fase===1){o.ruk=Math.max(0,Math.sin(o.t*10.5));D.kier(o.zijde,.012+.05*o.ruk);if(Math.floor(o.t*10.5/6.283+.75)>(o.nr||0)){o.nr=(o.nr||0)+1;snd.burst(420,.05,.3,'bandpass');snd.burst(130,.1,.3)}if(o.t>1.75){o.nr=0;o.fase=2;o.t=0;D.open(o.zijde);onDief('open')}}
-        else{o.grijp=q;if(o.t>1.05&&!o.fles&&!o.mis){if(onDief('pak'))o.fles=true;else o.mis=true}if(o.t>1.7){o.mis=false;o.fase=3;o.t=0;dRust=6+r()*7;dZ[o.zijde]=null;o.h=0;WV.set(s,0,-.35-r()*.5).transformDirection(a.mat);o.va=Math.atan2(WV.x,WV.z);onDief(o.fles?'weg':'leeg')}}}}
+        else{o.grijp=q;if(o.t>1.05&&!o.fles&&!o.mis){if(onDief('pak'))o.fles=true;else o.mis=true}if(o.t>1.7){o.mis=false;o.fase=3;o.t=0;dRust=6+r()*7;dZ[o.zijde]=null;o.h=0;WV.set(s,0,-.35-r()*.5).transformDirection(a.mat);o.va=Math.atan2(WV.x,WV.z);o.roepT=o.fles?2.5:0;onDief(o.fles?'weg':'leeg')}}}}
+    else if(o.roepT>0&&o.t>.45&&((o.roepT-=dt)<=0||diefRoep(o))&&(o.roepT=0,false));
     else if(o.fase===3){if(world.hit(o.x+Math.sin(o.va)*.7,o.z+Math.cos(o.va)*.7,.4))o.va+=dt*9;o.a+=wrap(o.va-o.a)*Math.min(1,dt*9);o.x+=Math.sin(o.a)*6.6*dt;o.z+=Math.cos(o.a)*6.6*dt;uit.run=1.15;if(o.t>2.1){o.fase=4;o.t=0}}
     else{o.a+=wrap(Math.atan2(a.x-o.x,a.z-o.z)-o.a)*Math.min(1,dt*6);if(o.t>7){diefKlaar(o,'terug',0)}}
     if(o.st==='dief')o.g=track.ground(o.x,o.z,o.i)}
