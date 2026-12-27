@@ -37,7 +37,7 @@ export function step(c, k, dt, track, hit) {
   c.stV += ((stuur - c.st) * 196 - 26 * c.stV) * dt; c.st = cl(c.st + c.stV * dt, -1, 1); if (c.gear < 1) c.gear = 1;
   // de wielen: hoogte van de grond onder voor- en achterwiel, met de hobbels van de ondergrond erin
   const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw), v0 = c.v, i = c.i, pg = (x, z) => track.ground(x, z, i);
-  const kaalR = pg(c.x - sx * .6, c.z - sz * .6), kaalF = pg(c.x + sx * .6, c.z + sz * .6), gr1 = kaalR + hobbel(c.surf, c.x - sx * .6, c.z - sz * .6), gf1 = kaalF + hobbel(c.surf, c.x + sx * .6, c.z + sz * .6);
+  const kaalR = pg(c.x - sx * .6, c.z - sz * .6), kaalF = pg(c.x + sx * .6, c.z + sz * .6), hz1 = .55 / (1 + (c.v / 9) ** 2), gr1 = kaalR + hz1 * hobbel(c.surf, c.x - sx * .6, c.z - sz * .6), gf1 = kaalF + hz1 * hobbel(c.surf, c.x + sx * .6, c.z + sz * .6);/* hobbels voel je bij lage snelheid; op vaart strijkt de vering ze glad, anders stuitert hij */
   if (c.cy === null || Math.abs(c.y - (kaalR + kaalF) / 2) > 40) { c.sig = c.st2 = Math.atan((kaalF - kaalR) / L); c.cy = Math.max((kaalR + kaalF) / 2, c.y - .3) + H0; c.sq = 0; c.vy = 0; c.gR = gr1; c.gF = gf1; c.nr = N0R; c.nf = N0F; }
   const kl = Math.min(1, 27 / Math.max(1, Math.abs(c.v))) ** 1.5, grR = cl((gr1 - c.gR) / dt * kl, -14, 14), grF = cl((gf1 - c.gF) / dt * kl, -14, 14), gr0 = gr1 - grR * dt, gf0 = gf1 - grF * dt; c.gR = gr1; c.gF = gf1;
   const sigD = Math.atan((kaalF - kaalR) / L); c.sig += (sigD - c.sig) * (1 - Math.exp(-dt * (c.ground ? 30 : 4)));
@@ -86,6 +86,10 @@ export function step(c, k, dt, track, hit) {
     }
     c.vy += (c.nr + c.nf - G) * hd; if (ligt) { c.st2 += (c.sig - c.st2) * Math.min(1, hd * 8); c.sq = 0; } c.sq = cl(c.sq, -7, 7); c.cy += c.vy * hd; c.st2 += c.sq * hd;
   }
+  // niet stuiteren: na een landing veert hij niet terug, vlak boven de weg trekt hij zich weer vast, en in de lucht volgt de neus de vliegbaan
+  if (!ligt) { const op = c.nr + c.nf < .02, gem = (gr1 + gf1) / 2, gat = c.cy - H0 - gem, gv = cl((grR + grF) / 2, -30, 30), eigen = k.wheelie || Math.abs(stick) > .3; if (!op) { if (c.air > .05) c.plak = .35; } c.plak = Math.max(0, (c.plak || 0) - dt);
+    if (c.plak > 0 && c.vy > gv + .25) c.vy = gv + .25; if (op && gat > 0 && gat < .3 && c.vy - gv < 1.6) c.vy -= 32 * dt;
+    if (!eigen) { if (op) { const doel = cl(Math.atan2(c.vy, Math.max(8, Math.abs(v))), -.6, .6); c.sq += ((doel - c.st2) * 60 - c.sq * 14) * dt; } else if (c.plak > 0) c.sq += ((c.sig - c.st2) * 120 - c.sq * 20) * dt; } }
   // optrekken, top en hard remmen zoals de auto's; het steigeren hierboven blijft van de brommer zelf
   if (!ligt && !glijdt && c.nr + c.nf > .02 && c.v > -.1) { if (gas > .05 && rem < .05 && !hb && !donut && c.los < .6) { a = gasTrek(c.v, gas, c.surf, !!c.nat, 0, c.shift > 0) - G * .8 * Math.sin(c.sig); v = Math.max(0, c.v + a * dt); sp = v; } else if (rem > .05 && v > 0) { v = Math.max(0, v - rem * 7 * sm(14, 34, v) * dt); sp = v; } }
   const rel = c.st2 - c.sig; c.wh = rel;
