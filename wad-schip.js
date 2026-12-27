@@ -1,7 +1,7 @@
 // Veerboot De Slikhapper: eigen ontwerp. Drooggevallen in de geul; de baan loopt via de klep over het autodek en er aan de andere kant weer af.
 import{SCHIP,KLEP}from'./wad-baan.js';import{naambord}from'./steenoven-mat.js';
 const CR=[.8,.77,.67],GR=[.035,.17,.17],RO=[.33,.075,.045],OR=[.9,.24,.03],DK=[.05,.055,.06],DEK=[.075,.12,.105],WIT=[.85,.84,.8],GL=[.05,.085,.1],ST=[.42,.44,.44],PI=Math.PI;
-export function bouwSchip({T,track,mesh,F,B,recht,cirkel,ML}){
+export function bouwSchip({T,U,track,mesh,F,B,recht,cirkel,ML}){
   const{P,kruin}=track,mid=(SCHIP[0]+SCHIP[1])/2,p0=P[mid/2],L=(SCHIP[1]-SCHIP[0])/2,D=2.4,f=F(p0.x,p0.z,p0.h,0),b=new B,licht=new B,bb=12.2;// a vooruit, b links, u omhoog
   const doos=(a,z,u,la,lz,lu,c)=>b.box(f.p(a,z,u+lu/2),f.r(la/2,0,0),[0,lu/2,0],f.r(0,lz/2,0),c),vl=(V,c)=>b.poly(V.map(q=>f.p(...q)),V.map((_,i)=>[i&1,i>>1]),c),st=(A,Z,r,c,n=6,r1=r)=>b.cyl(f.p(...A),f.p(...Z),r,r1,n,c);
   // romp en zijwanden, met open ramen langs het autodek
@@ -34,7 +34,9 @@ export function bouwSchip({T,track,mesh,F,B,recht,cirkel,ML}){
   // relingen op het bovendek en reddingsboeien
   for(const m of[-1,1]){for(let a=-32;a<=32;a+=2)st([a,m*12,R+.2],[a,m*12,R+1.4],.035,WIT,4);for(const u of[.6,1,1.4])st([-32,m*12,R+u],[32,m*12,R+u],.03,WIT,4);for(const a of[-30,-9,10,30])for(let k=0;k<10;k++){const q=k/10*2*PI,w=(k+1)/10*2*PI;b.cyl(f.p(a+Math.cos(q)*.36,m*12.08,R+.9+Math.sin(q)*.36),f.p(a+Math.cos(w)*.36,m*12.08,R+.9+Math.sin(w)*.36),.08,.08,5,k%5<2?WIT:OR)}}
   for(const e of[-1,1]){for(let z=-12;z<=12;z+=2)st([e*32,z,R+.2],[e*32,z,R+1.4],.035,WIT,4);for(const u of[.6,1,1.4])st([e*32,-12,R+u],[e*32,12,R+u],.03,WIT,4)}
-  mesh(b.geo(T),ML,{naam:'veerboot'});mesh(licht.geo(T),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),{cast:false,recv:false,naam:'deklampen'});
+  // deinen: alleen wat boven het autodek uitsteekt beweegt, het rijdek en de romp blijven precies staan
+  const dein=m=>{m.customProgramCacheKey=()=>'wadschip'+m.type;m.onBeforeCompile=s=>{s.uniforms.uTijd=U.uTijd;s.uniforms.uPeil=U.uPeil;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTijd,uPeil;').replace('#include <begin_vertex>',`#include <begin_vertex>\n{float k=smoothstep(3.4,7.5,transformed.y)*smoothstep(-.15,.2,uPeil),a=k*.014*sin(uTijd*.75),h=transformed.y-2.4;vec2 z=vec2(${Math.cos(p0.h).toFixed(5)},${(-Math.sin(p0.h)).toFixed(5)});float d=dot(transformed.xz-vec2(${p0.x.toFixed(2)},${p0.z.toFixed(2)}),z);transformed.xz+=z*a*h;transformed.y+=-a*d+k*.11*sin(uTijd*.95+1.);}`)};return m};
+  mesh(b.geo(T),dein(ML.clone()),{naam:'veerboot'});mesh(licht.geo(T),dein(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})),{cast:false,recv:false,naam:'deklampen'});
   // geparkeerde auto's langs de wanden
   const autos=[];for(const[a,m,s]of[[-31,1,0],[-25,1,2],[-19.5,1,1],[-6,1,3],[6,1,0],[12,1,1],[-28,-1,1],[-15,-1,3],[-9.5,-1,0],[9,-1,2],[20,-1,1]]){const q=f.p(a,m*10.2,D-.26);autos.push({x:q[0],y:q[1],z:q[2],h:p0.h+(m>0?0:PI),soort:s});for(const e of[-1.35,0,1.35]){const w=f.p(a+e,m*10.2,0);cirkel(w[0],w[2],.93,1.4)}}
   return{autos,bezet:[-34,-17,0,17,34].map(a=>{const q=f.p(a,0,0);return[q[0],q[2],17]})}}

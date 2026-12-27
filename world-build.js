@@ -1,5 +1,5 @@
 // Gebouwen uit de OSM-plattegronden, start- en finishboog, toeschouwers, balen, hekken en palen.
-import{BORDEN}from'./omver.js';
+import{BORDEN,boek}from'./omver.js';
 import{rng,mix,cl,buildingTextures,bannerTexture}from'./world-tex.js';
 export class B{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
   poly(P,uv,c){const a=P[0],b=P[1],d=P[2];if(Math.abs(b[0]-a[0])+Math.abs(b[2]-a[2])>1e3||Math.abs(d[0]-a[0])+Math.abs(d[2]-a[2])>1e3)return;/* sprong tussen twee strengen */const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(n[0],n[1],n[2])||1,s=this.p.length/3,per=Array.isArray(c[0]);
@@ -55,7 +55,7 @@ export function buildBuildings(T,map,H,near,solid){const W=new B,R=new B,K=new B
   const t=buildingTextures(T),S=o=>new T.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.75,side:T.DoubleSide,...o});
   return[[W,S({map:t.brick,normalMap:t.brickN})],[R,S({map:t.roof,normalMap:t.roofN,roughness:.8})],[K,S({map:t.plank})],[D,S({map:t.detail,roughness:.22,envMapIntensity:1.1})],[X,S({side:T.DoubleSide})],[Zon,S({roughness:.12,metalness:.2,envMapIntensity:1.5,side:T.DoubleSide})]].filter(q=>q[0].i.length).map(([b,m])=>{const q=new T.Mesh(b.geo(T),m);q.castShadow=b!==D&&b!==X;q.receiveShadow=true;return q})}
 
-export function buildEvent(T,track,H,start,fin,solid,gasten){const out=[],X=new B,S=new B,r=rng(77),std=o=>new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide,...o});
+export function buildEvent(T,track,H,start,fin,solid,gasten,los){const out=[],X=new B,S=new B,r=rng(77),std=o=>new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide,...o});
   const strawC=()=>{const v=.8+r()*.3;return[.62*v,.47*v,.2*v]};
   for(const[i,word]of[[start,'START'],[fin,'FINISH']]){const p=track.P[i],f=[Math.sin(p.h),0,Math.cos(p.h)],q=[-f[2],0,f[0]],at=(l,a,y)=>[p.x+q[0]*l+f[0]*a,y,p.z+q[2]*l+f[2]*a],W=p.W+1.15,g=track.ground(p.x,p.z,i),top=g+5.3;
     // vakwerkpoten van houten balken met een doek ertussen
@@ -71,9 +71,9 @@ export function buildEvent(T,track,H,start,fin,solid,gasten){const out=[],X=new 
     // lint en toeschouwers achter de greppel
     const JC=[[.5,.12,.1],[.1,.2,.36],[.62,.42,.1],[.16,.28,.17],[.5,.5,.48],[.09,.09,.1],[.32,.2,.13],[.2,.36,.42]],SK=[[.62,.42,.32],[.5,.32,.23],[.3,.18,.12]];
     if(erf){for(const[x,z]of gasten)person(X,[x,H(x,z),z],Math.atan2(p.x-x,p.z-z)+(r()-.5)*.7,r,JC[r()*8|0],SK[r()*3|0]);continue}
-    for(const s of[-1,1]){for(let k=-8;k<=12;k+=2){const c=at(s*(p.W+4.4),k*1.6,0),y=H(c[0],c[2]);X.cyl([c[0],y-.2,c[2]],[c[0],y+1.05,c[2]],.03,.03,6,[.5,.4,.27]);if(k<12){const e=at(s*(p.W+4.4),(k+2)*1.6,0),z=H(e[0],e[2]);for(let m=0;m<8;m++){const u=t=>[mix(c[0],e[0],t),mix(y,z,t)+.98-Math.sin(t*3.14)*.08,mix(c[2],e[2],t)],a=u(m/8),b=u((m+1)/8);X.poly([a,b,[b[0],b[1]+.07,b[2]],[a[0],a[1]+.07,a[2]]],[[0,0],[1,0],[1,1],[0,1]],m&1?[.7,.68,.62]:[.6,.07,.05])}}}
+    for(const s of[-1,1]){for(let k=-8;k<=12;k+=2){const c=at(s*(p.W+4.4),k*1.6,0),y=H(c[0],c[2]),bk=los&&boek([X]);X.cyl([c[0],y-.2,c[2]],[c[0],y+1.05,c[2]],.03,.03,6,[.5,.4,.27]);if(k<12){const e=at(s*(p.W+4.4),(k+2)*1.6,0),z=H(e[0],e[2]);for(let m=0;m<8;m++){const u=t=>[mix(c[0],e[0],t),mix(y,z,t)+.98-Math.sin(t*3.14)*.08,mix(c[2],e[2],t)],a=u(m/8),b=u((m+1)/8);X.poly([a,b,[b[0],b[1]+.07,b[2]],[a[0],a[1]+.07,a[2]]],[[0,0],[1,0],[1,1],[0,1]],m&1?[.7,.68,.62]:[.6,.07,.05])}}bk&&bk([[c[0],c[2]]])}
       for(let k=0;k<17;k++){const c=at(s*(p.W+5+r()*1.7),-13+k*1.95+r()*1.1,0),y=H(c[0],c[2]);person(X,[c[0],y,c[2]],Math.atan2(-s*q[0],-s*q[2])+(r()-.5)*.9,r,JC[r()*8|0],SK[r()*3|0])}}}
-  const a=new T.Mesh(X.geo(T),std({})),b=new T.Mesh(S.geo(T),std({roughness:1,map:straw(T)}));a.castShadow=a.receiveShadow=b.castShadow=b.receiveShadow=true;out.push(a,b);return out}
+  const a=X.mesh=new T.Mesh(X.geo(T),std({})),b=new T.Mesh(S.geo(T),std({roughness:1,map:straw(T)}));a.castShadow=a.receiveShadow=b.castShadow=b.receiveShadow=true;out.push(a,b);return out}
 function straw(T){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=rng(3);g.fillStyle='#a08a5a';g.fillRect(0,0,256,256);for(let i=0;i<3400;i++){const v=120+r()*135;g.strokeStyle=`rgba(${v},${v*.9},${v*.62},.8)`;g.lineWidth=1+r()*1.5;const x=r()*256,y=r()*256,a=(r()-.5)*1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*26,y+Math.sin(a)*26);g.stroke()}g.fillStyle='rgba(50,60,40,.8)';g.fillRect(0,70,256,3);g.fillRect(0,180,256,3);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 // mens van ongeveer 150 vlakken per lichaamsdeel, met wisselende houding
 function person(X,o,h,r,jas,huid){const s=.92+r()*.14,c=Math.cos(h),n=Math.sin(h),P=(x,y,z)=>[o[0]+(x*c+z*n)*s,o[1]+y*s,o[2]+(-x*n+z*c)*s],broek=r()<.6?[.06,.08,.13]:[.16,.13,.1],st=(r()-.5)*.12;

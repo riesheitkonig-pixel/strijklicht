@@ -28,6 +28,8 @@ export function kaal(x,z){
   const b=DIJK.top-Math.max(0,z-DIJK.half)*.25,l=DIJK.top-Math.max(0,-DIJK.half-z)*.33;y+=.5*sm(70,34,z);
   if(z>-DIJK.half)y=Math.max(y,b);else y=Math.max(.9+.2*Math.sin(x*.02)*Math.sin(z*.017),l);
   y=Math.max(-1.7,y);const kr=kuil(x,z);if(kr<1.5){y=mix(Math.max(y,.42),y,sm(1.15,1.5,kr));if(kr<1.04)y=mix(-7.3+.35*Math.sin(x*.21)*Math.sin(z*.17),y,sm(.42,1.04,kr))}return y}
+// het tij: van eb naar vloed en weer terug, alleen afhankelijk van de rittijd en dus voor iedereen gelijk
+export const EB=-.36,VLOED=.38,peilOp=t=>EB+(VLOED-EB)*(.5-.5*Math.cos(Math.max(0,t||0)*2*Math.PI/150));
 export function maakWad(){
   const d=.5,tot=DEEL.reduce((a,q)=>a+q[0],0),n=Math.round(tot/d)+1,grens=[0];for(const q of DEEL)grens.push(grens.at(-1)+q[0]);
   let k=new Float32Array(n),t=new Float32Array(n);for(let i=0,j=0;i<n;i++){while(j<DEEL.length-1&&i*d>=grens[j+1])j++;k[i]=DEEL[j][1]?1/DEEL[j][1]:0;t[i]=DEEL[j][2]*Math.sign(DEEL[j][1])}
@@ -52,7 +54,9 @@ export function maakWad(){
   // rijden kan overal: in de geulen sta je op een harde bodem, hooguit een halve meter onder water
   const terrein=(x,z)=>kuil(x,z)<1.04?kaal(x,z):Math.max(-.5,kaal(x,z));
   // hoe diep zit iets onder water? Alleen de Diepe Kuil telt; door de prielen rijd je gewoon heen
-  const onderWater=(x,y,z,c)=>{if(c){cy=c.y;rij.x=c.x;rij.z=c.z;rij.y=c.y;rij.v=c.v;rij.h=c.phi;rij.grond=c.ground;rij.n++}return y>-.5||kuil(x,z)>1.04?0:sm(.5,2,-y)};
+  const onderWater=(x,y,z,c)=>{if(c){cy=c.y;rij.x=c.x;rij.z=c.z;rij.y=c.y;rij.v=c.v;rij.h=c.phi;rij.grond=c.ground;rij.n++}const w=c?peilOp(c.t):peil;return y>w-.5||kuil(x,z)>1.04?0:sm(.5,2,w-y)};
+  // laag water op de weg of het zand, 0 tot 1. Nooit een muur: zie onderwater.js
+  let peil=EB;const ondiep=c=>{const w=peilOp(c.t)-c.y;return w<.02||kuil(c.x,c.z)<1.04?0:cl(w/.4,0,1)};
   // afstand tot de weg op een grof raster
   const RR=10,xs=P.map(p=>p.x),zs=P.map(p=>p.z),X0=Math.min(...xs)-300,Z0=Math.min(...zs)-300,nx=Math.ceil((Math.max(...xs)+300-X0)/RR)+1,nz=Math.ceil((Math.max(...zs)+300-Z0)/RR)+1,AF=new Float32Array(nx*nz);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=X0+i*RR,b=Z0+j*RR;let m=1e9;for(let q=0;q<N;q+=5){const e=(P[q].x-a)**2+(P[q].z-b)**2;if(e<m)m=e}AF[j*nx+i]=Math.sqrt(m)}
@@ -80,4 +84,4 @@ export function maakWad(){
   const NM=[[0,'De zeedijk'],[gr(1),'Dijkbocht'],[gr(2)+10,'Van de dijk af'],[gr(2)+66,'Het eerste priel'],[gr(3)-4,'Mosselbocht'],[gr(4)-4,'Naar de veerboot'],[470,'Veerboot De Slikhapper'],[516,'Over de geul'],[gr(5)-4,'Zeehondenbocht'],[gr(6)-4,'Onder Max door'],[790,'De Diepe Kuil'],[gr(7)-4,'Eilandbocht'],[gr(8)-4,'De duinen'],[gr(9)-4,'Vuurtorenbocht'],[gr(10)-4,'De zandbank']];P.forEach((p,i)=>{for(const[a,nn]of NM)if(i>=a)p.road=nn});
   const nt=(j,s,g,txt)=>({i:gr(j)-2,e:gr(j+1)-2,s,g,t:'',txt}),noten=[nt(1,1,4,'Rechts, dan van de dijk af'),nt(3,-1,5,'Lang links'),nt(5,1,4,'Lang rechts, keren'),nt(7,-1,5,'Links, de duinen in'),nt(9,1,4,'Rechts, dan twee grote sprongen')];
   const mid=j=>Math.round((grens[j]+grens[j+1])/4);
-  return{P,N,step:2,klim:45,lippen:SPRONG.map(q=>q[0]/2),sprong:SPRONG,onderWater,poorten:[mid(1),mid(3),mid(5),mid(7),mid(9)],nearest,weg,straat:()=>null,ground,muur:()=>null,hit:()=>null,autoY:()=>cy,rij,hoogte:(x,z,i=-1)=>hoogte(x,z,i),terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,asf:ASF,randen:[],wand,grens:grens.map(g=>g/2),haakN:()=>druk}}
+  return{P,N,step:2,klim:45,lippen:SPRONG.map(q=>q[0]/2),sprong:SPRONG,onderWater,ondiep,get peil(){return peil},tij:t=>{peil=peilOp(t)},poorten:[mid(1),mid(3),mid(5),mid(7),mid(9)],nearest,weg,straat:()=>null,ground,muur:()=>null,hit:()=>null,autoY:()=>cy,rij,hoogte:(x,z,i=-1)=>hoogte(x,z,i),terrein,kruin,dig:()=>0,natbij:()=>false,base:terrein,haak,noten,map:{},length:(N-1)*2,start:START,fin:FIN,asf:ASF,randen:[],wand,grens:grens.map(g=>g/2),haakN:()=>druk}}

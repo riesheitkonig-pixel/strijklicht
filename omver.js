@@ -6,11 +6,11 @@ const uniek=L=>[...new Set(L.filter(b=>b?.p))];
 export function boek(bouwers,lijst=BORDEN,extra){const L=uniek(bouwers).map(b=>[b,b.p.length/3,b.i.length]);return(palen,meer)=>{const d=L.map(([b,v,i])=>({b,v0:v,v1:b.p.length/3,i0:i,i1:b.i.length})).filter(q=>q.v1>q.v0);if(d.length)lijst.push({palen,d,...extra,...meer})}}
 export function maakOmver(T,{track,world}){
   const group=new T.Group,G=9.8,q=new T.Quaternion,a=new T.Vector3,r=new T.Vector3,vp=new T.Vector3,J=new T.Vector3,t=new T.Vector3,L=[],los=new Set;group.name='omver';
-  for(const o of BORDEN){for(const[x,z]of o.palen)world.losmaken(x,z,.5);L.push({...o,om:false,g:null})}
+  for(const o of BORDEN){for(const[x,z]of o.palen)world.losmaken?.(x,z,.5);L.push({...o,om:false,g:null})}
   const grond=(x,z)=>world.hoogte?Math.max(world.hoogte(x,z),track.nearest(x,z)?track.ground(x,z):-1e9):track.ground(x,z);
   // los exemplaar: hoekpunten rond het eigen midden
   function maak(o){const g=new T.Group,S=[];const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];const zie=(x,y,z)=>{const p=[x,y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}};
-    if(o.inst){for(const[m]of o.inst.slice(0,2)){const e=m.geometry.clone().applyMatrix4(o.mat);S.push([e,m.material])}}
+    if(o.inst){for(const[m]of o.inst.slice(0,o.stuks||2)){const e=m.geometry.clone().applyMatrix4(o.mat);S.push([e,m.material])}}
     else for(const d of o.d){const m=d.b.mesh;if(!m)continue;const A=m.geometry.attributes,e=new T.BufferGeometry;for(const n of['position','normal','uv','color'])if(A[n]){const s=A[n].itemSize;e.setAttribute(n,new T.BufferAttribute(A[n].array.slice(d.v0*s,d.v1*s),s))}e.setIndex(d.b.i.slice(d.i0,d.i1).map(k=>k-d.v0));S.push([e,m.material])}
     for(const[e]of S){const p=e.attributes.position;for(let i=0;i<p.count;i++)zie(p.getX(i),p.getY(i),p.getZ(i))}
     const c=lo.map((v,k)=>(v+hi[k])/2);c[1]=lo[1]*.42+hi[1]*.58;const P=[];// de plaat maakt hem topzwaar
@@ -40,5 +40,5 @@ export function maakOmver(T,{track,world}){
       if(o.tel>1.2&&rust&&o.v.length()<.25&&o.w.length()<.35||o.tel>9)los.delete(o)}
     return raak}
   // bochtbordjes van de route: instanties [mesh, nummer, matrix]
-  function erbij(D){for(const o of D)L.push({palen:o.palen,inst:o.inst,mat:o.mat,om:false,g:null})}
+  function erbij(D){for(const o of D)L.push({stuks:o.stuks,palen:o.palen,inst:o.inst,mat:o.mat,om:false,g:null})}
   return{group,update,reset,erbij,L,los,get laatst(){return laatst}}}
