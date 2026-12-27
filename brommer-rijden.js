@@ -1,4 +1,4 @@
-import{curb}from'./physics.js';
+import{curb,gasTrek}from'./physics.js';
 // Rijgedrag van de brommer: een echte tweewieler, los van physics.js (zelfde toestand en aanroep).
 // Romp met eigen hoogte (cy) en stampen (st, neus omhoog +), voor- en achterwiel elk met veer, demper en eigen grondcontact, 240 keer per seconde.
 // phi = rijrichting, yaw = neus (links positief), slip = yaw - phi, lean = helling (+ = rechts), los = hoe ver het achterwiel is losgebroken, gew = gewicht van de rijder (-1 achter, 1 voor).
@@ -8,8 +8,8 @@ export const GROND = { asphalt: [.98, .12, 0, .1], brick: [.88, .18, 0, .55], ya
 const NAT = { asphalt: .7, brick: .6, yard: .64, dirt: .72, grass: .68 };
 // echte hobbels in meters: [golflengte, hoogte] kort en lang
 const BULT = { asphalt: [1.9, .0012, 7, .004], brick: [.62, .0035, 3.1, .007], yard: [.9, .005, 3.4, .01], dirt: [1.25, .007, 4.6, .022], grass: [1.55, .010, 5.2, .034] };
-// zwaar opgevoerd: acht versnellingen, net zo hard als de rallyauto. TREK = trekkracht per versnelling
-const V5 = [0, 6.4, 11, 16.5, 22, 27.6, 36, 46, 55.4], TREK = [0, 5.15, 5.15, 4.2, 3.6, 3.9, 4.5, 4.9, 5.2], KMAX = 1 / 2.5, R = .42;
+// zwaar opgevoerd: acht versnellingen. Optrekken en top zijn gelijk aan elke auto (gasTrek in physics.js); TREK = trekkracht per versnelling, die bepaalt alleen nog het steigeren
+const V5 = [0, 6.4, 11, 16.5, 26, 38, 52, 68, 88.5], TREK = [0, 5.15, 5.15, 4.2, 3.6, 3.9, 4.5, 4.9, 5.2], KMAX = 1 / 2.5, R = .42;
 // wielbasis, wielstraal, zwaartepunt voor het achterwiel en boven de grond, traagheid van het stampen, veer, demper
 const L = 1.2, WR = .29, B0 = .56, H0 = .78, HH = H0 - WR, IP = .23, KV = 125, DV = 9.5, N0R = G * (L - B0) / L, N0F = G * B0 / L, KANTEL = .86;
 export const nieuw = c => Object.assign(c, { lean: 0, leanV: 0, slipV: 0, los: 0, wh: 0, val: 0, kant: 1, naar: c.yaw, wegX: 0, wegZ: 0, dmg: 0, boost: 0, gasN: 0, remN: 0, slot: 0,
@@ -28,7 +28,10 @@ const hobbel = (k, x, z) => { const b = BULT[k] || BULT.grass, p = 6.2832 / b[0]
 export function step(c, k, dt, track, hit) {
   const q = track.nearest(c.x, c.z, c.i); if (q) { c.i = q.i; c.lat = q.lat; c.surf = Math.abs(q.lat) < q.W + curb(q) ? q.p.kind : q.p.yd > .5 && Math.abs(q.lat) < 20 ? 'yard' : q.p.nb > .5 && Math.abs(q.lat) > 7.6 && Math.abs(q.lat) < 10.6 ? 'asphalt' : 'grass'; } else c.surf = 'grass'; if (c.surf === 'grass') c.surf = track.weg(c.x, c.z, .1) || 'grass'; if (!GROND[c.surf]) c.surf = 'grass';
   const y0 = c.y, vy0 = c.vy; let mu = grip(c); if (track.haak) mu *= track.haak(c, dt); if (c.cy !== null) { if (c.y !== y0 || Math.abs(c.y - c.oy) > .02) c.cy += c.y - c.oy; if (c.vy !== vy0) c.sq *= .3; }
-  const ligt = c.val > 0, sg = GROND[c.surf], gas = ligt ? 0 : cl(+k.gas || 0, 0, 1), rem = ligt ? 0 : cl(+k.brake || 0, 0, 1), hb = !ligt && !!k.hand, stuur = ligt ? 0 : cl(+k.steer || 0, -1, 1);
+  const ligt = c.val > 0, sg = GROND[c.surf], gas0 = ligt ? 0 : cl(+k.gas || 0, 0, 1), rem0 = ligt ? 0 : cl(+k.brake || 0, 0, 1), hb0 = !ligt && !!k.hand, stuur = ligt ? 0 : cl(+k.steer || 0, -1, 1);
+  // bugslide, net als de auto's: gas en stuur vol en de rem vasthouden; rem los en de neus klapt terug
+  { const wil = !ligt && (rem0 > .3 || hb0) && gas0 > .3 && c.v > (c.bugs ? 9 : 11) && Math.abs(c.st) > (c.bugs ? .15 : .5) && !k.wheelie; c.bugIn = wil && c.ground ? (c.bugIn || 0) + dt : 0; if (!c.bugs && c.bugIn > .3) { c.bugs = -Math.sign(c.st); c.bugD = 0; } else if (c.bugs && (!wil || c.st * c.bugs > 0)) { c.bugs = 0; if (!ligt) c.uitT = .4; } c.bug = c.bugs || 0; }
+  const glijdt = !ligt && (c.bugs || c.uitT > 0), gas = c.bugs ? .3 : gas0, rem = glijdt ? 0 : rem0, hb = !glijdt && hb0;
   c.dmg = 0; c.boost = 0; c.psst = 0; c.aqua = 0; c.gasN = gas; c.remN = rem; c.hit *= Math.exp(-dt * 9); c.schuur *= Math.exp(-dt * 12); c.land *= Math.exp(-dt * 8); c.shift = Math.max(0, c.shift - dt); c.trek *= Math.exp(-dt * 7); c.popW = Math.max(0, c.popW - dt); c.pop = Math.max(0, c.pop - dt);
   c.stV += ((stuur - c.st) * 196 - 26 * c.stV) * dt; c.st = cl(c.st + c.stV * dt, -1, 1); if (c.gear < 1) c.gear = 1;
   // de wielen: hoogte van de grond onder voor- en achterwiel, met de hobbels van de ondergrond erin
@@ -82,18 +85,25 @@ export function step(c, k, dt, track, hit) {
     }
     c.vy += (c.nr + c.nf - G) * hd; if (ligt) { c.st2 += (c.sig - c.st2) * Math.min(1, hd * 8); c.sq = 0; } c.sq = cl(c.sq, -7, 7); c.cy += c.vy * hd; c.st2 += c.sq * hd;
   }
+  // optrekken, top en hard remmen zoals de auto's; het steigeren hierboven blijft van de brommer zelf
+  if (!ligt && !glijdt && c.nr + c.nf > .02 && c.v > -.1) { if (gas > .05 && rem < .05 && !hb && !donut && c.los < .6) { a = gasTrek(c.v, gas, c.surf, !!c.nat, 0, c.shift > 0) - G * .8 * Math.sin(c.sig); v = Math.max(0, c.v + a * dt); sp = v; } else if (rem > .05 && v > 0) { v = Math.max(0, v - rem * 7 * sm(14, 34, v) * dt); sp = v; } }
   const rel = c.st2 - c.sig; c.wh = rel;
   // hulp raakt langzaam op als je alleen maar vol gas vasthoudt, doseren houdt hem op peil; met het wiel op de grond is hij zo terug
   if (c.nf <= .02 && c.nr > .02 && rel > .2 || c.nr <= .02 && c.nf > .02) { c.opT = Math.max(0, (c.opT || 0) + (gas < .55 && rel > 0 ? -3 : 1) * dt); c.hulp = 1 - .75 * sm(2.4, 4.6, c.opT); } else { c.opT = Math.max(0, (c.opT || 0) - dt * 4); c.hulp = Math.min(1, c.hulp + dt * 2); }
-  if (!ligt && (rel > 1.2 || rel < -1.05)) { c.over = rel > 0 ? 1 : -1; val(c, c.lean < 0 ? -1 : 1); }
+  if (!ligt && !k.wheelie && Math.abs(rel) > .8) { c.st2 = c.sig + Math.sign(rel) * .8; c.sq *= .2; } else if (!ligt && (rel > 1.2 || rel < -1.05)) { c.over = rel > 0 ? 1 : -1; val(c, c.lean < 0 ? -1 : 1); }
   const grond = c.nr + c.nf > .02;
   // hoe hoog je komt hangt af van hoe ver je omhoog reed: een drempel is een hupje, een oplegger een sprong
   if (grond) { const g = (grR + grF) / 2; c.rijs = g > .5 ? (c.rijs || 0) + g * dt : (c.rijs || 0) * Math.exp(-dt * 10); } if (!track.haak && (!grond || c.air > 0 || c.vy > 3)) { const top = 2 + 6.5 * (c.rijs || 0); if (c.vy > top) { c.vy = top; c.sq *= .6; } }
-  if (grond && c.air > .1) { c.land = cl(landing / 6, 0, 1); if (c.air > .28) c.trucs.push(['sprong', c.air, c.av * c.air]); c.leanV += c.lean * landing * .4; if (!ligt && (Math.abs(rel) > .85 || Math.abs(c.lean) > 1 || Math.abs(c.slip) > 1.1)) val(c, c.lean < 0 ? -1 : 1); }
+  if (grond && c.air > .1) { c.land = cl(landing / 6, 0, 1); if (c.air > .28) c.trucs.push(['sprong', c.air, c.av * c.air]); c.leanV += c.lean * landing * .4; if (!ligt && !glijdt) { c.lean = cl(c.lean, -.8, .8); c.slip = cl(c.slip, -.6, .6); c.yaw = c.phi + c.slip; } }
   c.ground = grond || c.air < .03 && !grond && c.vy < .6; if (grond) { c.air = 0; c.av = sp; } else c.air += dt;
   // ---- dwars: overhellen, sturen en glijden ----
   const n = (c.nr + c.nf) / G; c.gladM += (cl(n, .1, 1.3) - c.gladM) * Math.min(1, dt * 22); const muN = mu * c.gladM, wiel = c.nf <= .02 && c.nr > .02;
-  if (!ligt && c.ground) {
+  if (glijdt && c.ground) {
+    if (c.bugs) { const d = c.bugD += dt, s1 = Math.abs(c.st), kr1 = (26 + Math.min(24, d * 24)) * s1, dn = wrap(c.yaw - c.phi); v = Math.max(0, c.v + (.68 * kr1 * Math.max(0, Math.cos(dn)) * (1 - Math.min(1, c.v / 111) ** 3) - G * .8 * Math.sin(c.sig)) * dt);
+      c.phi += c.bugs * Math.min(2.6, 1.75 * kr1 * Math.max(0, Math.sin(dn) * c.bugs) / Math.max(c.v, 8)) * dt; const yd = cl(wrap(c.phi + c.bugs * 1.2 - c.yaw), -9 * dt, 9 * dt); c.yaw += yd; c.w = yd / dt; }
+    else { c.uitT -= dt; const d = wrap(c.yaw - c.phi); v = c.v; c.yaw -= d * Math.min(1, dt * 13); if (Math.abs(d) < .06) c.uitT = 0; }
+    sp = v; c.slip = wrap(c.yaw - c.phi); c.slipV = 0; c.los = c.bugs ? .3 : 0; c.glad = 0; c.latF = 0; c.lean += ((c.bugs ? c.st * .75 : 0) - c.lean) * Math.min(1, dt * 9); c.leanV = 0; c.spin += ((c.bugs ? .8 : 0) - c.spin) * Math.min(1, dt * 8);
+  } else if (!ligt && c.ground) {
     const vol = mu < .72 ? 1.2 : mu < .84 ? 1.04 : 1, rm = Math.max(rem * (1 - c.wh * 2), hb ? .25 : 0), M = maxZij(c, sp, mu) * vol * Math.sqrt(Math.max(.25, 1 - (rm * .72) ** 2)) * (wiel ? .42 : 1), traag = 1 - sm(1.5, 4.5, sp), glij = Math.sign(c.slip) * c.los * sm(.06, .3, Math.abs(c.slip));
     const wil = cl(c.st * Math.min(M, v * v * KMAX) * (1 - .45 * sm(.38, .8, c.los)) - glij * mu * G * .45 * Math.min(1, sp / 8), -M, M), tl = Math.atan(wil / G) / KANTEL, w = 8.6 - 2.6 * cl((sp - 8) / 18, 0, 1), la = (tl - c.lean) * w * w - 1.36 * w * c.leanV;
     // stapvoets wiebelt hij, en de uitlaatklap en hobbels trekken aan het stuur
@@ -101,17 +111,17 @@ export function step(c, k, dt, track, hit) {
     c.leanV += (la + wieb * (Math.sin(c.t * 3.1) + Math.sin(c.t * 5.3 + 1)) * 1.6 + c.trek * Math.sin(c.t * 41) * 5 + ruk * Math.sin(c.t * 17)) * dt; c.lean = cl(c.lean + c.leanV * dt, -1.02, 1.02);
     // tegensturen zit erin: het wiel stuurt eerst onder de brommer uit voor hij omvalt naar de goede kant
     let zij = G * Math.tan(c.lean * KANTEL) - la * .16; const houdt = muN * G * 1.02, te = Math.abs(zij) / Math.max(.5, houdt), vast = Math.abs(G * Math.tan(c.lean * KANTEL)) / Math.max(.5, mu * G * Math.sqrt(1 - Math.min(.5, (rm * .72) ** 2)));
-    if (te > 1) zij = Math.sign(zij) * houdt; c.latF = zij; c.glad = cl(c.glad + (vast > 1.01 && sp > 5 && c.los < .5 ? (vast - .9) * 5 : -1.1) * dt, 0, 1.2); if (c.glad >= 1) { val(c, Math.sign(c.lean) || 1); c.glad = 0; }
+    if (te > 1) zij = Math.sign(zij) * houdt; c.latF = zij; c.glad = cl(c.glad + (vast > 1.01 && sp > 5 && c.los < .5 ? (vast - .9) * 5 : -1.1) * dt, 0, 1.2); c.glad = Math.min(c.glad, .9);
     if (Math.abs(c.lean) > .78 && sp > 4 && mu > .6) c.schraap = Math.sign(c.lean) * sm(.77, .85, Math.abs(c.lean));
-    const kb = cl(zij / Math.max(v * v, 1), -KMAX, KMAX) * (1 - traag) + c.st * KMAX * traag * (wiel ? .25 : 1);
+    const kb = cl(zij * (1 + 1.1 * sm(18, 45, sp)) / Math.max(v * v, 1), -KMAX, KMAX) * (1 - traag) + c.st * KMAX * traag * (wiel ? .25 : 1);
     // achterwiel los: handrem of te veel gas breekt hem uit, met gas en tegenstuur houd je hem dwars
     c.hbT = hb && sp > 3 ? c.hbT + dt : 0; const as = Math.abs(c.slip), hou = as > .14 && gas > .3 && sp > 3 && !wiel ? .5 + .4 * gas : 0, uit = Math.max(hb && sp > 2.5 ? 1 : 0, hou, sm(.3, .95, c.spin) * .75 * cl(Math.abs(c.lean) * 2.2 + Math.abs(c.st) * .4, 0, 1) * Math.min(1, sp / 3), c.glad * .5), oud = c.los; c.los += (uit - c.los) * (1 - Math.exp(-dt * (uit > c.los ? 9 : 4.2)));
     const kant = as > .1 ? Math.sign(c.slip) : -Math.sign(Math.abs(c.st) > .08 ? c.st : c.lean) || 0, lz2 = sm(0, .85, c.los), K = 95 + (11 - 95) * lz2, D = 14 + (5.4 - 14) * lz2, st4 = Math.min(1, sp / 4);
     const duw = c.los * st4 * (-c.st * (hb ? 10 : 4.8) + kant * ((hb ? 1.2 : 0) + gas * sm(.3, .8, c.los) * 5 + Math.max(0, c.hbT - 1.1) * 7)) - Math.sign(c.slip) * (c.hbT > 1.1 ? 0 : 46) * Math.max(0, as - .66); c.slipV += (duw - K * c.slip - D * c.slipV) * dt;
     // hij hapt ineens weer grip terwijl je nog flink dwars staat: highside, alleen als je het gas dichtgooit
-    if (oud > .42 && c.los <= .42 && as > .3 && sp > 9 && mu > .75) { c.leanV += Math.sign(c.slip) * as * 7; c.sq += .5; c.trek = 1; if (as > .6 && gas < .15) val(c, Math.sign(c.slip)); }
+    if (oud > .42 && c.los <= .42 && as > .3 && sp > 9 && mu > .75) { c.leanV += Math.sign(c.slip) * as * 7; c.sq += .5; c.trek = 1; }
     const s2 = c.slip + c.slipV * dt, dr = s2 * c.los * Math.min(1.7, muN * G * 1.15 / Math.max(sp, 3)); if (donut) { const w = -c.st * gas * 3.4, x = Math.sin(c.yaw), z = Math.cos(c.yaw); c.w += (w - c.w) * Math.min(1, dt * 5); c.phi = c.yaw = c.yaw + c.w * dt; c.x += .6 * (x - Math.sin(c.yaw)); c.z += .6 * (z - Math.cos(c.yaw)); c.spin += (.95 - c.spin) * Math.min(1, dt * 8); c.slip = c.slipV = 0; }
-    else { c.phi += -kb * v * dt + dr * dt; c.yaw = c.phi + s2; c.slip = wrap(s2); c.w = kb * v - dr; } if (Math.abs(c.slip) > 1.05 && sp > 6) val(c, Math.sign(c.lean) || 1);
+    else { c.phi += -kb * v * dt + dr * dt; c.yaw = c.phi + s2; c.slip = wrap(s2); c.w = kb * v - dr; } if (Math.abs(c.slip) > 1 && sp > 6 && !donut) { c.slip = Math.sign(c.slip); c.slipV = 0; c.yaw = c.phi + c.slip; }
   } else if (!ligt) { c.leanV += ((c.st * .45 - c.lean) * 14 - c.leanV * 4) * dt; c.lean += c.leanV * dt; c.slip += c.slipV * dt; c.slipV *= 1 - dt * .8; c.yaw = c.phi + c.slip; c.latF = 0; }
   c.phi = wrap(c.phi); c.yaw = wrap(c.yaw); if (!ligt) c.v = v; c.acc = a; c.ax = a * .5; c.ay = 0; c.latA = 0; c.x += Math.sin(c.phi) * c.v * dt; c.z += Math.cos(c.phi) * c.v * dt;
   // ---- trucjes bijhouden ----
