@@ -26,7 +26,7 @@ function strokes(g,n,r,fn){for(let i=0;i<n;i++){const x=r()*S,y=r()*S;g.beginPat
 // De zware teken- en rekenklussen staan los van three.js en lopen in rekendraden naast het bouwen van de wereld (tex-werker.js).
 // Mag of kan dat ergens niet, dan gebeurt precies hetzelfde gewoon hier.
 export const KLUS={grond:grondData,flora:floraData,slijt:slijtData};
-export function reken(klus){let w;const hier=async()=>klus==='koeien'?(await import('./koeien.js')).koeData():KLUS[klus]();return new Promise((goed,fout)=>{const zelf=()=>{w?.terminate();w=null;hier().then(goed,fout)};
+export function reken(klus){let w;const hier=async()=>klus==='koeien'?(await import('./koeien.js')).koeData():klus==='paarden'?(await import('./paarden.js')).paardData():KLUS[klus]();return new Promise((goed,fout)=>{const zelf=()=>{w?.terminate();w=null;hier().then(goed,fout)};
   try{w=new Worker(new URL('./tex-werker.js',import.meta.url),{type:'module'});w.onmessage=e=>{const d=e.data;if(d.fout){console.warn('rekendraad:',d.fout);zelf()}else{w.terminate();goed(d.uit)}};w.onerror=e=>{e.preventDefault?.();zelf()};w.postMessage(klus)}catch{zelf()}})}
 async function grondData(){
   const L=7,col=new Uint8Array(S*S*4*L),nrm=new Uint8Array(S*S*4*L),[c,g]=canvas(S);

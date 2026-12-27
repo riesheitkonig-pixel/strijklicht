@@ -7,20 +7,20 @@ const PLEK={auto:[0,1.43,-.5],truck:[0,2.29,-1.92]},MAAT={auto:[2.3,.95],truck:[
 const dak=(D,b)=>{if(b>=D[0][0])return D[0][1];for(let i=1;i<D.length;i++)if(b>=D[i][0]){const p=D[i-1],q=D[i];return mix(q[1],p[1],(b-q[0])/(p[0]-q[0]))}return D.at(-1)[1]};
 export function maakKoeLos(T,{track,world,crowd,snd}){
   const group=new T.Group,K=world.kudde,L=K?.L||[],bezig=new Set,nul=new T.Matrix4().makeScale(0,0,0),M=new T.Matrix4,N=new T.Matrix4,q=new T.Quaternion,q2=new T.Quaternion,a=new T.Vector3,v=new T.Vector3,een=new T.Vector3(1,1,1),Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0),Z=new T.Vector3(0,0,1);
-  let mee=null,soort='';group.name='koe-los';
+  let mee=null,soort='',dier='Koe';group.name='koe-los';
   const grond=(x,z)=>world.hoogte?Math.max(world.hoogte(x,z),track.nearest(x,z)?track.ground(x,z):-1e9):track.ground(x,z);
-  const mesh=(o,k)=>{const S=K.soorten()[k],g=new T.BufferGeometry;for(const n in S.fijn.attributes)g.setAttribute(n,S.fijn.attributes[n]);g.setIndex(S.fijn.index);g.setAttribute('aEigen',new T.InstancedBufferAttribute(new Float32Array(o.eigen),3));const m=new T.InstancedMesh(g,S.mat,1);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.visible=false;group.add(m);return m};
-  function weg(o){o.thuis||={m:o.m,x:o.x,z:o.z};o.m=nul;K.vers()}
-  function thuis(o){if(!o.thuis)return;if(o.staat==='sta')world.losmaken(o.x,o.z,.8);if(o.st)world.solid(o.thuis.x,o.thuis.z,.75);Object.assign(o,{m:o.thuis.m,x:o.thuis.x,z:o.thuis.z,st:''});o.staat='';if(o.lig){o.lig.visible=o.op.visible=false}K.vers()}
+  const mesh=(o,k)=>{const S=K.soorten(o)[k],g=new T.BufferGeometry;for(const n in S.fijn.attributes)g.setAttribute(n,S.fijn.attributes[n]);g.setIndex(S.fijn.index);g.setAttribute('aEigen',new T.InstancedBufferAttribute(new Float32Array(o.eigen),3));const m=new T.InstancedMesh(g,S.mat,1);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.visible=false;group.add(m);return m};
+  function weg(o){o.thuis||={m:o.m,x:o.x,z:o.z};o.m=nul;K.vers(o)}
+  function thuis(o){if(!o.thuis)return;if(o.staat==='sta')world.losmaken(o.x,o.z,.8);if(o.st)world.solid(o.thuis.x,o.thuis.z,.75);Object.assign(o,{m:o.thuis.m,x:o.thuis.x,z:o.thuis.z,st:''});o.staat='';if(o.lig){o.lig.visible=o.op.visible=false}K.vers(o)}
   function reset(){for(const o of bezig)thuis(o);if(mee)crowd.vol(null);bezig.clear();mee=null}
   // auto {x,y,z,yaw,phi,v,soort}; geeft de kracht van de klap (0 = niets geraakt)
   function stoot(A){const B=MAAT[A.soort];if(!B||!L.length)return null;const sp=Math.abs(A.v);if(sp<6)return null;const s=Math.sin(A.yaw),c=Math.cos(A.yaw);
     for(const o of L){if(Math.abs(o.x-A.x)>5||Math.abs(o.z-A.z)>5||o.st&&o.staat!=='sta')continue;const dx=o.x-A.x,dz=o.z-A.z,f=dx*s+dz*c,b=dx*c-dz*s;// b: links +
-      if(Math.abs(f)>B[0]+.55||Math.abs(b)>B[1]+.55)continue;
+      if(Math.abs(f)>B[0]+1.05||Math.abs(b)>B[1]+.55)continue;
       world.losmaken(o.x,o.z,.8);weg(o);o.lig||=mesh(o,2);o.op||=mesh(o,0);o.op.visible=false;o.lig.visible=true;bezig.add(o);o.st='1';o.t=0;o.q||=new T.Quaternion;o.p||=new T.Vector3;o.v||=new T.Vector3;o.w||=new T.Vector3;
       if(A.v>0&&f>B[0]*.45&&Math.abs(b)<B[1]){o.staat='rol';o.f0=Math.min(f,B[0]+.3);o.b0=b;o.duur=cl((A.soort==='truck'?22:17)/sp,.7,1.4);o.plof=0;o.kant=Math.sign(b)||1;o.blijf=!mee&&crowd.leeg()&&(A.soort==='truck'||sp<32&&Math.random()<.75);if(o.blijf){mee=o;crowd.vol(o)}}
       else{o.staat='vlieg';o.stuit=0;const k=Math.sign(b)||1;o.p.set(o.x,grond(o.x,o.z)+.8,o.z);q.setFromAxisAngle(Y,o.h);o.q.copy(q);o.v.set(Math.sin(A.phi)*A.v*.45+c*k*3,3+sp*.08,Math.cos(A.phi)*A.v*.45-s*k*3);o.w.set((Math.random()-.5)*4,(Math.random()-.5)*4,-k*3).applyQuaternion(q)}
-      snd.koe?.(.9);snd.botsing(.7,'mens');return{b,k:Math.min(1,sp/30),rol:o.staat==='rol'}}return null}
+      if(o.paard)snd.paard?.(.9);else snd.koe?.(.9);dier=o.paard?'Paard':'Koe';snd.botsing(.7,'mens');return{b,dier,k:Math.min(1,sp/30),rol:o.staat==='rol'}}return null}
   function valt(o,A,zij){o.staat='vlieg';o.t=0;o.stuit=0;const s=Math.sin(A.yaw),c=Math.cos(A.yaw);o.v.set(Math.sin(A.phi)*A.v*.6+c*zij,1.8,Math.cos(A.phi)*A.v*.6-s*zij);o.w.copy(a.set(-1.5,0,-Math.sign(zij)*2.5).applyAxisAngle(Y,A.yaw));if(mee===o){mee=null;crowd.vol(null)}}
   // A: ook mat (stand van de auto), ay, klap, land
   function update(dt,A,live){let nieuws='';if(A.soort!==soort){if(mee||bezig.size)reset();soort=A.soort}
@@ -43,4 +43,4 @@ export function maakKoeLos(T,{track,world,crowd,snd}){
       const S=o.schaal||1;if(o.staat==='sta'){const e=cl(o.t/.5),y=grond(o.x,o.z);a.set(o.x,y-.55*(1-e)**2,o.z);o.op.setMatrixAt(0,M.compose(a,q.setFromAxisAngle(Y,o.h2),v.set(S,S,S)));o.op.instanceMatrix.needsUpdate=true}
       else{M.compose(o.p,o.q,v.set(S,S,S)).multiply(N.makeTranslation(0,-HART,-.15));o.lig.setMatrixAt(0,M);o.lig.instanceMatrix.needsUpdate=true}}
     return nieuws}
-  return{group,stoot,update,reset,L,bezig,get mee(){return mee}}}
+  return{group,stoot,update,reset,L,bezig,get mee(){return mee},get dier(){return dier}}}
