@@ -1,4 +1,4 @@
-// Arne: bijrijder zonder helm. Een huid met botten (een tekenbeurt) plus het glas van zijn flesje. main.js haalt dit pas op als je hem kiest.
+// Arne: bijrijder zonder helm. Een huid met botten (een tekenbeurt) plus zijn weizenglas. main.js haalt dit pas op als je hem kiest.
 // Assen als de auto: neus +z, links +x. x = 0 is het hart van zijn stoel. Vormen: vloeiend versmolten lichamen (zie koeien.js) met een net eromheen.
 import{bol,bot,smelt}from'./koeien.js';import{LICHT}from'./licht.js';import{ARNE}from'./arne-zinnen.js';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,st=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},H=Math.hypot,PI=Math.PI;
@@ -36,6 +36,8 @@ const schoen=(()=>{const f=som([[bot([.102,.40,.545],[.10,.345,.57],.047,.045),.
 const E=[SCH[0],SCH[1]-LA,SCH[2]],P=[SCH[0],SCH[1]-LA-LB,SCH[2]];// elleboog en pols in de rusthouding: arm recht omlaag
 const mouwV=(()=>{const f=som([[bot([SCH[0]-.02,SCH[1]+.004,SCH[2]],[...SCH],.06,.064),.04],[bot(SCH,E,.063,.053),.04],[bot(E,[E[0],E[1]-.045,E[2]],.053,.05),.03],[bol([E[0],E[1]-.036,E[2]],[.058,.018,.058]),.012],[bol([E[0],E[1]-.062,E[2]],[.0535,.0135,.0535]),.008]]);return(x,y,z)=>f(x,y,z)+.0036*Math.sin(y*74+Math.sin(x*30+z*22)*1.8)*st(.86,.72,y)+.002*Math.sin(y*140+x*60)})();
 // hand om een greep: u = langs de vingers, v = duimkant, w = rug van de hand; de greep staat op u=.078, w=-.034
+// binnenmaat van het glas op hoogte y (0 = midden van zijn hand)
+const WY=[[-.09,.0285],[-.05,.0262],[0,.0275],[.05,.0335],[.10,.0415],[.135,.0432],[.17,.0398]],wijd=y=>{for(let i=1;i<WY.length;i++)if(y<=WY[i][0]){const a=WY[i-1],b=WY[i];return mix(a[1],b[1],st(a[0],b[0],y))}return .0398};
 const GREEP=[-.034,-.078,0],hp=(u,v,w)=>[P[0]+w,P[1]-u,P[2]+v];
 const handV=los=>{const D=[],v=(f,k)=>D.push([f,k]);v(bot([E[0],E[1]-.03,E[2]],[P[0],P[1]+.12,P[2]],.0415,.0375),.03);v(bot([P[0],P[1]+.12,P[2]],P,.0375,.0262),.03);v(bot(hp(.0,0,0),hp(.03,.004,.0),.0255,.026),.02);
   v(bot(hp(.035,.018,.0),hp(.072,.022,.004),.0165,.0135),.02);v(bot(hp(.035,-.014,.0),hp(.07,-.02,.003),.0165,.0125),.02);v(bot(hp(.03,.002,-.002),hp(.07,.0,.004),.019,.0145),.02);
@@ -98,13 +100,13 @@ export function maakArne(T,{klank=()=>0,ondertitel=()=>{}}={}){
     const A=[[.20,.47,-.42],[.165,.55,-.30],[.09,.585,-.24],[.02,.60,-.23]].map((q,i)=>i?duw(lf,[q[0]*s,q[1],q[2]],.0095):[q[0]*s,q[1],q[2]]);streng(A,(t,c)=>helling(lf,...c),()=>.0235,()=>.0018,8,4,{kl:OKER,soort:6,w:rw});
     const b=lijn(G,.62),m=helling(lf,...b);streng([[b[0]-.028,b[1],b[2]+m[2]*.004],[b[0]+.028,b[1],b[2]+m[2]*.004]],()=>m,()=>.016,()=>.0045,1,8,{kl:C('#aeb1b1'),soort:7,w:rw})}
   {const c=duw(lf,[0,.60,-.23],.004);streng([c,[c[0],c[1],c[2]+.014]],()=>[0,1,0],()=>.031,()=>.031,1,14,{kl:C('#8d9090'),soort:7,w:rw});streng([[0,c[1],c[2]+.012],[0,c[1],c[2]+.0155]],()=>[0,1,0],t=>t?.001:.031,t=>t?.001:.031,1,14,{kl:C('#8d9090'),soort:7,w:rw})}
-  // cola in het flesje: staat langs de duimkant van zijn linkerhand
-  const FL=[P[0]+GREEP[0],P[1]+GREEP[1],P[2]],draai=(pr,N)=>{const g=new T.LatheGeometry(pr.map(([r,y])=>new T.Vector2(r,y)),N);return g.rotateX(PI/2)},NF=LICHT?10:14;
-  {const g=draai([[0,-.071],[.027,-.071],[.0272,.018],[.0272,.048],[0,.048]],NF),q=g.attributes.position,m=g.attributes.normal,o=p.length/3;for(let i=0;i<q.count;i++)punt([q.getX(i)+FL[0],q.getY(i)+FL[1],q.getZ(i)+FL[2]],[m.getX(i),m.getY(i),m.getZ(i)],[.075,.022,.007],5,0,1,[[HL,1]]);for(const i of g.index.array)ix.push(o+i)}
+  // weizenglas van een halve liter: slank onderin, daar zit zijn hand omheen; bier en schuim volgen de stand van vulling
+  const draai=(pr,N)=>{const g=new T.LatheGeometry(pr.map(([r,y])=>new T.Vector2(r,y)),N);return g.rotateX(PI/2)},NF=LICHT?10:14;
   /* ---- materiaal ---- */
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aA;varying vec3 vA,vPl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvA=aA;vPl=position;');
+  const nat={value:0};
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});mat.onBeforeCompile=s=>{s.uniforms.uNat=nat;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aA;varying vec3 vA,vPl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvA=aA;vPl=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vA,vPl;float aRuw=.8,aMet=0.,aStr=0.;
+uniform float uNat;varying vec3 vA,vPl;float aRuw=.8,aMet=0.,aStr=0.;
 float ah(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ah(i),ah(i+vec3(1,0,0)),f.x),mix(ah(i+vec3(0,1,0)),ah(i+vec3(1,1,0)),f.x),f.y),mix(mix(ah(i+vec3(0,0,1)),ah(i+vec3(1,0,1)),f.x),mix(ah(i+vec3(0,1,1)),ah(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
@@ -116,7 +118,8 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
  else if(so<4.5){float l=an(vec3(vA.y*7.,vA.y*.5,1.))*.6+an(vec3(vA.y*19.,3.,2.))*.4;aStr=l;diffuseColor.rgb*=.45+1.15*l;aRuw=.40+.25*l;}
  else if(so<5.5){aRuw=.07;}
  else if(so<6.5){diffuseColor.rgb*=.85+.3*an(q*.6);aRuw=.75;}
- else{aRuw=.32;aMet=.95;}}`)
+ else{aRuw=.32;aMet=.95;}
+ if(so>.5&&so<2.5){float n=smoothstep(.05,.45,uNat*1.15-length((vPl-vec3(.03,.66,-.2))*vec3(1.5,1.,.8))*1.5+.25*(an(vPl*24.)-.5));n*=step(.01,uNat);diffuseColor.rgb*=1.-.52*n;aRuw=mix(aRuw,.42,n);}}`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=aRuw;').replace('#include <metalnessmap_fragment>','float metalnessFactor=aMet;')
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {float so=vA.x;if(so>3.5&&so<4.5){vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float hx=dFdx(aStr),hy=dFdy(aStr);normal=normalize(normal+clamp((normalize(dx)*hx+normalize(dy)*hy)*1.1,-.45,.45));}
@@ -129,7 +132,15 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
   const ouder=[-1,0,1,2,2,2,2,2,2,2,ROMP,BL,VL,ROMP,BR,VR],B=plek.map(()=>new T.Bone);B.forEach((b,i)=>{const o=ouder[i];if(o<0)b.position.set(...plek[i]);else{b.position.set(...plek[i].map((v,j)=>v-plek[o][j]));B[o].add(b)}});
   const mesh=new T.SkinnedMesh(g,mat);mesh.add(B[0]);group.add(mesh);group.updateMatrixWorld(true);mesh.bind(new T.Skeleton(B));mesh.castShadow=mesh.receiveShadow=true;mesh.boundingSphere=new T.Sphere(V(0,.8,-.05),.95);mesh.boundingBox=new T.Box3(V(-.5,.2,-.7),V(.5,1.5,.85));mesh.name='arne';
   const GM=new T.MeshStandardMaterial({color:'#1f2523',roughness:.05,transparent:true,opacity:.22,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});GM.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=totalDiffuse*opacity+totalSpecular;\n#include <opaque_fragment>')};GM.customProgramCacheKey=()=>'arneglas';
-  const glas=new T.Mesh(draai([[0,-.0745],[.027,-.0745],[.0295,-.071],[.0295,.045],[.0275,.056],[.0165,.082],[.0125,.10],[.0122,.122],[.0138,.123],[.0138,.129],[.0112,.130]],NF+4),GM);glas.position.set(...GREEP);glas.name='arne:glas';B[HL].add(glas);
+  const glas=new T.Mesh(draai([[0,-.088],[.031,-.088],[.032,-.084],...Array.from({length:13},(_,i)=>{const y=-.076+i*.02;return[wijd(y)+.0016,y]}),[.0415,.166],[.0395,.166]],NF+8),GM);glas.position.set(...GREEP);glas.name='arne:glas';B[HL].add(glas);glas.renderOrder=2;
+  // bier (onder) en schuim (boven) als een draaivorm; bij knoeien en drinken zakt de rand mee
+  const RI=9;let peil=1,peilV=-1;const bier=(()=>{const g=draai([[0,-.078],...Array.from({length:RI},(_,i)=>[.03,i*.01]),[.03,.1],...Array.from({length:4},(_,i)=>[.03,.1+i*.01]),[0,.14]],NF+4),n=g.attributes.position.count,k=new Float32Array(n*3),per=RI+7;for(let i=0;i<n;i++){const s=(i%per)>RI;k.set(s?[.93,.86,.68]:[.78,.33,.035].map(v=>v*(.75+.5*(i%per)/RI)),i*3)}g.setAttribute('color',new T.BufferAttribute(k,3));const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.3,emissive:'#7a3503',emissiveIntensity:.16}));m.position.set(...GREEP);m.name='arne:bier';B[HL].add(m);m.userData.per=per;return m})();
+  function schenk(){if(Math.abs(peil-peilV)<.002)return;peilV=peil;const q=bier.geometry.attributes.position,per=bier.userData.per,top=-.076+.205*peil,sch=.024*Math.min(1,peil*3);for(let i=0;i<q.count;i++){const j=i%per,seg=(i/per|0)/(NF+4)*PI*2;let y,r;if(j===0){y=-.078;r=0}else if(j<=RI){y=mix(-.076,top,(j-1)/(RI-1));r=wijd(y)-.0012}else if(j<per-1){y=top+sch*(j-RI-1)/4;r=wijd(y)-.001}else{y=top+sch*1.12;r=0}q.setXYZ(i,r*Math.sin(seg),-r*Math.cos(seg),y)}q.needsUpdate=true;bier.geometry.computeVertexNormals();bier.visible=peil>.015}
+  // druppels die uit het glas vliegen
+  const ND=LICHT?16:36,drup=new T.InstancedMesh(new T.IcosahedronGeometry(.0036,1),new T.MeshStandardMaterial({color:'#e9a63c',roughness:.15,emissive:'#6a3000',emissiveIntensity:.2}),ND),DR=Array.from({length:ND},()=>({p:V(),v:V(),l:0})),M0=new T.Matrix4;drup.frustumCulled=false;drup.visible=false;group.add(drup);let drupT=0;
+  function knoei(k){const weg=Math.min(peil,.16+k*.55);if(peil<.04)return false;peil-=weg;nat.value=Math.min(1,nat.value+weg*1.3);bier.updateWorldMatrix(true,false);group.updateWorldMatrix(true,false);const o=V(0,0,.14).applyMatrix4(bier.matrixWorld);group.worldToLocal(o);const n=Math.ceil(ND*Math.min(1,.4+k));for(let i=0;i<n;i++){const d=DR[i];d.p.copy(o).add(V((Math.random()-.5)*.07,Math.random()*.03,(Math.random()-.5)*.07));d.v.set((Math.random()-.5)*1.3,.7+Math.random()*(1+k),(Math.random()-.25)*1.5);d.l=.35+Math.random()*.45}drupT=.9;drup.visible=true;return true}
+  function druppel(dt){if(!drup.visible)return;drupT-=dt;for(let i=0;i<ND;i++){const d=DR[i];d.l-=dt;if(d.l>0){d.v.y-=9.8*dt;d.p.addScaledVector(d.v,dt)}const s=d.l>0?.6+(i%5)*.22:0;drup.setMatrixAt(i,M0.makeScale(s,s*1.3,s).setPosition(d.p))}drup.instanceMatrix.needsUpdate=true;if(drupT<0)drup.visible=false}
+  schenk();
   const wenkY=B[WENK].position.y;
   /* ---- armen: twee botten, hand om een greep ---- */
   const Q=()=>new T.Quaternion,m4=new T.Matrix4,inv=new T.Matrix4,X=V(),Y=V(),Z=V(),q1=Q(),q2=Q(),q3=Q(),qh=Q(),Gr=V(),As=V(),Sv=V(),El=V(),Po=V(),dr=V(),pl=V(),as=V();
@@ -139,28 +150,28 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
     // schouder en elleboog delen dezelfde scharnieras, zodat de mouw niet wringt
     X.copy(El).sub(S).normalize();Z.copy(Po).sub(El).normalize();as.crossVectors(X,Z).normalize().negate();const zet=(d,q)=>{Y.copy(d).negate();q.setFromRotationMatrix(m4.makeBasis(as,Y,pl.crossVectors(as,Y)))};zet(X,q1);zet(Z,q2);B[b].quaternion.copy(q1);B[v].quaternion.copy(q3.copy(q1).invert().multiply(q2));B[ha].quaternion.copy(q3.copy(q2).invert().multiply(qh))}
   /* ---- gedrag ---- */
-  let t=0,ph=0,phV=0,ro=0,roV=0,hop=0,hopV=0,haX=0,haXV=0,haZ=0,haZV=0,kijk=0,wilK=0,kijkT=1,knip=2,vast=0,vastT=0,slok=-1,slokT=9,mo=0,praatT=0,op=0,schrik=0,ks=0,ko=0;
-  const RL=V(.098,.752,.0),RLd=V(.10,1,.12).normalize(),SL=V(),SLd=V(-.2,-.34,-.92).normalize(),RR=V(-.118,.664,-.0),RRd=V(.96,.05,.28).normalize(),DK=V(-.142,1.286,-.13),DKd=V(.05,.12,1).normalize(),gA=V(),gB=V();
+  let t=0,ph=0,phV=0,ro=0,roV=0,hop=0,hopV=0,haX=0,haXV=0,haZ=0,haZV=0,kijk=0,wilK=0,kijkT=1,knip=2,vast=0,vastT=0,slok=-1,slokT=9,mo=0,praatT=0,op=0,schrik=0,ks=0,ko=0,boos=0,leegT=0;const bz0=()=>cl(boos*1.4);
+  const RL=V(.098,.752,.0),RLd=V(.10,1,.12).normalize(),SL=V(),SLd=V(-.12,-.02,-.99).normalize(),SLu=V(0,1,-.02).normalize(),RR=V(-.118,.664,-.0),RRd=V(.96,.05,.28).normalize(),DK=V(-.142,1.286,-.13),DKd=V(.05,.12,1).normalize(),gA=V(),gB=V();
   function update(dt,c,rijdt){if(!group.visible)return;dt=Math.min(dt,.05);t+=dt;const v=Math.abs(c.v||0),ay=rijdt?cl(c.ay||0,-14,14):0,ax=rijdt?cl(c.ax||0,-14,14):0,N=Math.max(1,Math.ceil(dt*120)),e=dt/N;
     for(let i=0;i<N;i++){phV+=((cl(-ax*.016,-.1,.2)-ph)*90-phV*11)*e;ph+=phV*e;roV+=((cl(ay*.016,-.2,.2)-ro)*80-roV*10)*e;ro+=roV*e;hopV+=(-hop*420-hopV*15)*e;hop+=hopV*e;haXV+=((cl(-ax*.03+phV*-.06,-.2,.2)-haX)*150-haXV*7)*e;haX+=haXV*e;haZV+=((cl(ay*.03-roV*.06,-.2,.2)-haZ)*150-haZV*7)*e;haZ+=haZV*e}
     if(rijdt){if(c.land>.3){hopV-=c.land*.35;vastT=Math.max(vastT,1.6);schrik=1}hopV+=(Math.random()-.5)*v*(c.surf==='asphalt'?.0006:.002);if(c.ground===false&&v>8||c.inLus||c.lus)vastT=Math.max(vastT,.9);if(Math.abs(c.slip||0)>.5&&v>9)vastT=Math.max(vastT,.7)}hop=cl(hop,-.03,.022);
-    vastT-=dt;schrik=Math.max(0,schrik-dt*.8);vast+=((vastT>0?1:0)-vast)*(1-Math.exp(-dt*(vastT>0?11:3.2)));praatT-=dt;const pr=praatT>0;
+    vastT-=dt;schrik=Math.max(0,schrik-dt*.8);vast+=((vastT>0?1:0)-vast)*(1-Math.exp(-dt*(vastT>0?11:3.2)));praatT-=dt;boos=Math.max(0,boos-dt*.22);druppel(dt);if(slok>.9&&slok<2.5)peil=Math.max(0,peil-dt*.07);if((c.inLus||c.lus)&&rijdt&&peil>.05&&Math.random()<dt*2.5)knoei(.35);if(peil<.05){leegT+=dt;if(leegT>30&&rijdt){peil=1;leegT=0;meld('vol')}}else leegT=0;schenk();const pr=praatT>0;
     // blik: naar de bestuurder als hij praat, anders de bocht in of wat rond
     if((kijkT-=dt)<0){const r=Math.random();wilK=r<.27?1:r<.42?-.35:r<.55?.2:0;kijkT=wilK===1?1+Math.random()*1.4:2+Math.random()*4}const doel=vast>.5&&!pr?0:slok>=0?.05:pr?1.02:wilK===1?.98:wilK+cl(-ay*.02,-.25,.25);kijk+=(doel-kijk)*(1-Math.exp(-dt*5.5));
-    if(slok<0&&(slokT-=dt)<0&&!pr&&vast<.1&&Math.abs(ay)<4&&Math.abs(ax)<5)slok=0;let sl=0;if(slok>=0){slok+=dt/(vast>.3||pr?.6:1);sl=st(0,.9,slok)*(1-st(2.5,3.4,slok));if(vast>.3||pr)slok=Math.max(slok,2.5);if(slok>3.4){slok=-1;slokT=22+Math.random()*30}}
+    if(slok<0&&(slokT-=dt)<0&&peil>.05&&!pr&&vast<.1&&Math.abs(ay)<4&&Math.abs(ax)<5)slok=0;let sl=0;if(slok>=0){slok+=dt/(vast>.3||pr?.6:1);sl=st(0,.9,slok)*(1-st(2.5,3.4,slok));if(vast>.3||pr)slok=Math.max(slok,2.5);if(slok>3.4){slok=-1;slokT=22+Math.random()*30}}
     const adem=Math.sin(t*1.7)*.006,R=B[ROMP];R.position.y=plek[ROMP][1]+hop*.7;R.rotation.set(ph*.75+adem-vast*.04,kijk*.13,ro*.75);R.updateMatrix();inv.copy(R.matrix).multiply(m4.makeTranslation(-plek[ROMP][0],-plek[ROMP][1],-plek[ROMP][2])).invert();
-    const kn=pr?Math.sin(t*5.3)*.035+Math.sin(t*3.1)*.03:0,hd=B[HOOFD];hd.rotation.set(ph*.9-sl*.20+kn+vast*.05-hop*1.5+.02,kijk*.78,ro*.9-(pr?.07:0)+Math.sin(t*.43)*.02,'YXZ');
+    const kn=pr?Math.sin(t*5.3)*.035+Math.sin(t*3.1)*.03:0,hd=B[HOOFD];hd.rotation.set(ph*.9-sl*.20+kn+vast*.05-hop*1.5+.02,kijk*.78+(pr?Math.sin(t*8)*.10*bz0():0),ro*.9-(pr?.07:0)+Math.sin(t*.43)*.02,'YXZ');
     B[HAAR].rotation.set(cl(haX*.55+Math.sin(t*9)*Math.min(v,40)*.0003,-.12,.12),0,cl(haZ*.55,-.12,.12));B[HAAR].position.y=.115+.05-plek[HOOFD][1]+HK[1]-.115+hop*-.35;
     if((ks-=dt)<0){ks=.5+Math.random()*1.8;ko=(Math.random()-.5)*.22}const ey=cl(kijk*.24+(pr||wilK===1?0:ko),-.35,.35);for(const o of[OL,OR])B[o].rotation.set(sl*.15-.02,ey,0);
     if((knip-=dt)<-.13)knip=1.8+Math.random()*3.6;const di=knip<0?Math.sin(cl(-knip/.13)*PI):0;B[LID].rotation.x=mix(.02-.16*Math.max(schrik,pr?.35*Math.max(0,Math.sin(t*2.3)):0)+sl*.22,.76,di);
-    op+=((pr?.5+.5*Math.sin(t*2.3):schrik)-op)*(1-Math.exp(-dt*9));B[WENK].position.y=wenkY+.003+op*.004;B[WENK].rotation.z=.035+op*.03;
+    op+=((pr?.5+.5*Math.sin(t*2.3):schrik)-op)*(1-Math.exp(-dt*9));const bz=cl(boos*1.4);B[WENK].position.y=wenkY+.003+op*.004*(1-bz)-bz*.0068;B[WENK].rotation.z=.035+op*.03;
     const md=pr?cl(.25+.55*Math.abs(Math.sin(t*11.3))*(.6+.4*Math.sin(t*4.1))+.2*Math.sin(t*17)):schrik*.5+sl*.12;mo+=(md-mo)*(1-Math.exp(-dt*26));B[KAAK].rotation.x=mo*.095;B[MOND].scale.set(1-mo*.12,Math.max(.02,mo*.92),mo<.04?.02:1);B[MOND].position.y=plek[MOND][1]-plek[HOOFD][1]-mo*.0035;
     // linkerhand: flesje op zijn been, of aan de mond. Rechterhand: op zijn been, of aan de beugel boven het raam
-    hd.updateMatrix();SL.set(0,HK[1]-.066-plek[HOOFD][1],MZ+.006-plek[HOOFD][2]).applyMatrix4(hd.matrix).applyMatrix4(R.matrix);SL.addScaledVector(SLd,-.129);gA.copy(RL).lerp(SL,sl);gA.z+=Math.sin(sl*PI)*.07;gA.y+=hop*.5;if(vast>.01)gA.addScaledVector(gB.set(-.02,.05,.0),vast*(1-sl));gB.copy(RLd).lerp(SLd,st(.35,1,sl)).normalize();grijp(1,gA,gB);
+    hd.updateMatrix();SL.set(0,HK[1]-.066-plek[HOOFD][1],MZ+.006-plek[HOOFD][2]).applyMatrix4(hd.matrix).applyMatrix4(R.matrix);SL.addScaledVector(SLd,-.17).addScaledVector(SLu,.036);gA.copy(RL).lerp(SL,sl);gA.z+=Math.sin(sl*PI)*.07;gA.y+=hop*.5;if(vast>.01)gA.addScaledVector(gB.set(-.02,.05,.0),vast*(1-sl));gB.copy(RLd).lerp(SLd,st(.35,1,sl)).normalize();grijp(1,gA,gB);
     gA.copy(RR).lerp(DK,vast);gA.z+=Math.sin(vast*PI)*.10;gA.x-=Math.sin(vast*PI)*.0;gB.copy(RRd).lerp(DKd,vast).normalize();grijp(-1,gA,gB)}
   /* ---- commentaar ---- */
   const oud={},laatst=[];let rust=6,zegT=0,wacht=null,wachtT=0,gras=0,traag=0,stilT=0,spin=0,bocht=0,schoon=0,weg=0;
-  const HARD=/^(klap|hek|kliko|bord|mens|dier|lus|lusval|spin|om|sprong|terug)$/;
+  const HARD=/^(klap|mors|vol|hek|kliko|bord|mens|dier|lus|lusval|spin|om|sprong|terug)$/;
   function kies(soort){const L=ARNE.filter(z=>z.soort===soort);if(!L.length)return null;let V=L.filter(z=>!laatst.includes(z.id));if(!V.length)V=L.filter(z=>z.id!==oud[soort]);const z=V[Math.random()*V.length|0]||L[0];oud[soort]=z.id;laatst.push(z.id);if(laatst.length>ARNE.length*.6)laatst.shift();return z}
   // iets gebeurd: onthouden tot er ruimte is. Belangrijk mag na 13 s weer, de rest na 24 s.
   function meld(soort,kans=1){if(Math.random()>kans||rust>(HARD.test(soort)?0:-11))return;if(wacht&&HARD.test(wacht)&&!HARD.test(soort))return;wacht=soort;wachtT=3.2}
@@ -168,7 +179,7 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
   // elke melding in beeld komt hier ook langs: daar reageert hij op, en zolang die er staat houdt hij zijn mond
   const OP=[[/^Kliko/,'kliko'],[/hek$/,'hek'],[/^(Bord|Die stond|Weer een bord|Dat wordt bellen|Paaltje)/,'bord'],[/^Looping/,'lus'],[/valt eruit/,'lusval'],[/^Verkeerde kant/,'om'],[/^Sprong/,'sprong'],[/seconden straf/,'terug'],[/^(Boe|Hihi)/,'dier'],[/^(Oei|Hij leeft|Pardon|Geen zorgen|Kijk uit, pub)/,'mens'],[/^Rijden/,'start']];
   function hoor(tekst,d){zegT=Math.max(zegT,d);for(const[r,s]of OP)if(r.test(tekst)){if(s==='start'){rust=-12;meld(s,.7)}else meld(s);break}}
-  function klap(k){if(k>.1){vastT=Math.max(vastT,1.2+k*2);schrik=1;hopV-=k*.25}if(k>.3)meld('klap')}
+  function klap(k){if(k>.1){vastT=Math.max(vastT,1.2+k*2);schrik=1;hopV-=k*.25}let m=false;if(k>.12){boos=1;m=knoei(k);if(m||k>.3){if(rust<8.5&&k>.2)rust=Math.min(rust,0);meld(m?'mors':'klap')}}return m}
   function let_op(dt,c,vrij,W){// alleen tijdens het rijden
     rust-=dt;zegT-=dt;const v=Math.abs(c.v),naast=c.surf==='grass'&&!vrij&&Math.abs(c.lat||0)>W;schoon+=dt;
     gras=naast&&v>4?gras+dt:0;if(gras>.8){gras=-9;schoon=0;meld('gras')}if(v>5&&Math.abs(c.slip||0)>1.7){if(!spin)meld('spin');spin=1;schoon=0}else if(Math.abs(c.slip||0)<.4)spin=0;if(c.hit>.15)schoon=0;
@@ -176,5 +187,5 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
     if(Math.abs(c.ay)>6.5&&v>15&&!naast)bocht+=dt;else{if(bocht>1.4&&schoon>6)meld('netjes',.22);bocht=0}
     if(v>38&&rust<-14)meld('snel',dt*.12);if(rust<-26)meld('los',dt*.3);
     if(wacht){wachtT-=dt;if(zegT<-.15){const z=kies(wacht);wacht=null;if(z)zeg(z)}else if(wachtT<0)wacht=null}}
-  function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;ondertitel('',0)}
-  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,zet:o=>{if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
+  function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;peil=1;nat.value=0;boos=leegT=0;schenk();ondertitel('',0)}
+  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
