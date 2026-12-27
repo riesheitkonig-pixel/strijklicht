@@ -188,4 +188,4 @@ float an(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(a
     if(v>38&&rust<-14)meld('snel',dt*.12);if(rust<-26)meld('los',dt*.3);
     if(wacht){wachtT-=dt;if(zegT<-.15){const z=kies(wacht);wacht=null;if(z)zeg(z)}else if(wachtT<0)wacht=null}}
   function opnieuw(){wacht=null;praatT=0;rust=3;gras=traag=stilT=bocht=spin=0;vastT=0;peil=1;nat.value=0;boos=leegT=0;schenk();ondertitel('',0)}
-  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
+  return{group,mesh,B,update,klap,hoor,let_op,opnieuw,zeg,kies,driehoeken:ix.length/3+glas.geometry.index.count/3,get peil(){return peil},zet:o=>{if('hoog'in o)RL.y=.752+o.hoog;if('boos'in o)boos=o.boos;if('kijk'in o)kijk=wilK=o.kijk,kijkT=9;if('praat'in o)praatT=o.praat;if('vast'in o)vast=o.vast,vastT=o.vast?9:0;if('slok'in o)slok=o.slok;if('knip'in o)knip=o.knip}}}
