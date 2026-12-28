@@ -1,11 +1,11 @@
-// Baan Wapenveld-Zwolle: van de Petruskerk in Wapenveld langs Hattem en over de oude IJsselbrug naar de singel bij de Sassenpoort in Zwolle.
+// Baan Wapenveld-Zwolle: van de Ossenkampweg in Wapenveld langs de Petruskerk, Hattem en over de oude IJsselbrug naar de singel bij de Sassenpoort in Zwolle.
 // Kaart uit OpenStreetMap en PDOK (BGT, BAG, AHN, BRP, luchtfoto), gemaakt met gereedschap/zwolle-haal.mjs en zwolle-bouw.mjs.
 const STRATEN=['Klapperdijk','Groteweg','Apeldoornseweg','Nieuweweg','Geldersedijk','Zuiderzeestraatweg','Spoolderbergweg','Nieuwe Veerallee'];
 const mix=(a,b,t)=>a+(b-a)*t;
 // hoogtes: verschil met de buurman in stappen van 2 cm, als ingepakte 16-bits getallen (zelfde inpakking als de Betuwe)
 async function hoogtes(z,n){const r=Uint8Array.from(atob(z),c=>c.charCodeAt(0)),b=new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),nx=n.nx,cm=new Array(nx*n.nz);for(let i=0;i<cm.length;i++){const d=((b[i]|b[cm.length+i]<<8)<<16>>16)*2;cm[i]=d+(i%nx?cm[i-1]:i?cm[i-nx]:0)}return cm}
-export const ZWOLLE={id:'zwolle',naam:'Wapenveld-Zwolle',sleutel:'@zwolle',klaar:'Kaart van Wapenveld en Zwolle geladen',
-  tekst:nat=>'Twaalf kilometer van de kerk in Wapenveld, langs Hattem en over de oude IJsselbrug, naar de singel bij de Sassenpoort in Zwolle, '+(nat?'in de stromende regen. Rem vroeg, stuur rustig en geef pas gas als de auto recht staat.':'met de lage zon in je ogen.'),
+export const ZWOLLE={id:'zwolle',naam:'Wapenveld-Zwolle',sleutel:'@zwolle2',/* nieuwe start: oude tijden tellen niet meer */klaar:'Kaart van Wapenveld en Zwolle geladen',
+  tekst:nat=>'Dertien kilometer van de Ossenkampweg in Wapenveld, langs de kerk en Hattem en over de oude IJsselbrug, naar de singel bij de Sassenpoort in Zwolle, '+(nat?'in de stromende regen. Rem vroeg, stuur rustig en geef pas gas als de auto recht staat.':'met de lage zon in je ogen.'),
   async laad(){const{makeTrack}=await import('./track.js'),map=await(await fetch('./assets/zwolle.json')).json();map.height.cm=await hoogtes(map.hoogte,map.height);delete map.hoogte;
     map.eigen={px:2.5,rand:1250,land:'zwolle-land.json',lucht:'zwolle-lucht.jpg',bodem:'zwolle-bodem.webp',dorp:'zwolle-dorp.json',straten:STRATEN,rally:'RALLY ZWOLLE'};
     // de brugdekken; de uiteinden lopen vloeiend over in de weg
@@ -18,7 +18,7 @@ export const ZWOLLE={id:'zwolle',naam:'Wapenveld-Zwolle',sleutel:'@zwolle',klaar
     // tekenen in vakken van 500 m, zodat wat ver weg ligt niet meetelt
     const VK=new Map,vak=(x,z)=>{const k=Math.floor(x/500)+','+Math.floor(z/500);return VK.get(k)||VK.set(k,new B).get(k)};
     // ---- de twee bruggen waar je overheen rijdt: dek, randen en leuningen op de gemeten breedte ----
-    for(const{a,b,pijler,rand}of BR){for(let i=a;i<b;i++){if(P[i].brug-laag(P[i].x,P[i].z)<=1.1)continue;const X=vak(P[i].x,P[i].z),q=(A,c)=>X.poly(A,U4,c);
+    for(const{a,b,pijler,rand}of BR){for(let i=a;i<b;i++){if(P[i].brug-laag(P[i].x,P[i].z)<=(b-a<40?.4:1.1))continue;const X=vak(P[i].x,P[i].z),q=(A,c)=>X.poly(A,U4,c);
       for(const s of[-1,1]){const R=rand[s<0?0:1],W0=P[i].W+1,W1=P[i+1].W+1,om=A=>s>0?A:A.reverse();
         // fietspad of stoep tussen rijbaan en leuning
         q(om([pt(i,s*W0,.02),pt(i+1,s*W1,.02),pt(i+1,s*(R-.3),.03),pt(i,s*(R-.3),.03)]).reverse(),map.boog&&a<map.boog.a&&b>map.boog.a?PAD:BET);

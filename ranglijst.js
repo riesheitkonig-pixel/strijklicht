@@ -1,7 +1,7 @@
 // Online ranglijst: beste tijd per speler, per baan, voertuig en weer. Elke speler heeft een eigen document met zijn tijden; namen worden niet bewaard maar opgezocht.
 // Buiten de ingelogde speellink bestaat de opslag niet: dan blijven de knoppen verborgen.
 import{BANEN}from'./banen.js';import{pakIn,pakUit}from'./ghosts.js';
-const VERSIE={toldijk:1,dollemansstraat:1,betuwe:1,zwolle:1,steenoven:1,keienkuil:1,stapelplaats:1,stuifberg:1,zonnedek:1,hondenveld:1,psas:1,wad:4},// ophogen als een baan verandert: oude tijden tellen dan niet meer
+const VERSIE={toldijk:1,dollemansstraat:1,betuwe:1,zwolle:2,steenoven:1,keienkuil:1,stapelplaats:1,stuifberg:1,zonnedek:1,hondenveld:1,psas:1,wad:5},// ophogen als een baan verandert: oude tijden tellen dan niet meer
  VT=[['strak','Rallyauto',''],['auto','Rallyauto, simulatie','~sim'],['super','Supercar','~super'],['stunt','Stuntracer','~stunt'],['brommer','Brommer','~brommer'],['truck','Monstertruck','~truck'],['bbq','Bbq-auto','~bbq'],['kameel','Kameel','~kameel'],['tapijt','Vliegend tapijt','~tapijt'],['paard','Paard op man','~paard']],sleutel=(b,v,n)=>[b,VERSIE[b]||1,v,n?'nat':'droog'].join('_'),geldig=s=>typeof s==='number'&&s>5&&s<3600;
 export function maakRanglijst({baan,store,save,fmt,nu,kijk,nieuw=()=>{}}){
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},$=q=>document.querySelector(q);
