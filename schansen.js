@@ -5,7 +5,7 @@ const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));r
 // L = lengte, B = halve breedte, H = hoogte van de rand waar je afspringt
 const SOORT={oplegger:{L:12.4,B:1.5,H:1.95},zand:{L:12,B:3.1,H:1.55},kuil:{L:15,B:3.3,H:1.35}},BEURT=['oplegger','zand','oplegger','kuil'],NOK={zand:8.6,kuil:9.6};
 export function maakSchansen(T,{track,world,crowd,start,fin}){
-  const L=[],group=new T.Group,basis=track.ground,P=track.P;group.name='schansen';let ref=null;
+  const beurt=world.stad?['oplegger','zand']:BEURT/* geen kuilbulten in de stad */,L=[],group=new T.Group,basis=track.ground,P=track.P;group.name='schansen';let ref=null;
   const plek=(d,x,z)=>{const u=x-d.x,v=z-d.z;return[u*d.s+v*d.c,-u*d.c+v*d.s]};// langs en dwars (+ = rechts)
   const bult=(d,a,b)=>{const S=SOORT[d.k],n=NOK[d.k];if(a<=0||a>=S.L||Math.abs(b)>=S.B)return 0;const f=a<n?sm(0,1,a/n)*.35+a/n*.65:1-sm(0,1,(a-n)/(S.L-n)),e=Math.abs(b)/S.B;return S.H*f*(1-sm(d.k==='kuil'?.62:.42,1,e))};
   // hoogte van het oppervlak op (x,z), of null als er geen schans ligt; de rand loopt onzichtbaar iets door, want de neus steekt over
@@ -17,7 +17,7 @@ export function maakSchansen(T,{track,world,crowd,start,fin}){
   const vrij=(k,i,s,l)=>{const p=P[i],S=SOORT[k],h=p.h+s*.085,x0=p.x-Math.cos(p.h)*l,z0=p.z+Math.sin(p.h)*l,d={k,s:Math.sin(h),c:Math.cos(h),h,x:x0,z:z0,i,l},pt=(a,b)=>[x0+d.s*a-d.c*b,z0+d.c*a+d.s*b];let lo=1e9,hi=-1e9;
     for(let a=-9;a<=S.L+26;a+=1.5)for(const b of a<-1||a>S.L+1?[-.5,.5]:[-S.B,-S.B/2,0,S.B/2,S.B]){const[x,z]=pt(a,b);if(world.hit(x,z,a<-1||a>S.L+1?1:.75))return null;if(a>-3&&a<S.L+2){const q=track.nearest(x,z);if(!q||Math.abs(q.lat)<q.W+.35&&Math.abs(q.al)<3||track.weg(x,z,.3)||track.dig(x,z)>.12)return null;const g=world.soort?.(x,z);if(g>=4&&g<=9)return null;const y=basis(x,z);lo=Math.min(lo,y);hi=Math.max(hi,y);if(hi-lo>.55||iemand(x,z))return null}else if(a>=S.L+2&&track.dig(x,z)>.7)return null}
     if(hi-lo>.55)return null;d.y=basis(...pt(0,0));return d};
-  {let n=0;for(const[van,tot]of track.strengen?track.strengen.map(([a,b])=>[a<=start&&start<=b?start:a,Math.min(b,fin)]):[[start,fin]]){let laatst=van+20;for(let i=van+60;i<tot-70;i+=3){if(i-laatst<165||P[i].yd>.3||P[i].kp)continue;let ok=true;for(let j=0;j<24;j+=3)if(Math.abs(P[Math.min(fin,i+j)].c)>.006)ok=false;if(!ok)continue;const k=BEURT[n%BEURT.length],S=SOORT[k];let d=null;
+  {let n=0;for(const[van,tot]of track.strengen?track.strengen.map(([a,b])=>[a<=start&&start<=b?start:a,Math.min(b,fin)]):[[start,fin]]){let laatst=van+20;for(let i=van+60;i<tot-70;i+=3){if(i-laatst<165||P[i].yd>.3||P[i].kp)continue;let ok=true;for(let j=0;j<24;j+=3)if(Math.abs(P[Math.min(fin,i+j)].c)>.006)ok=false;if(!ok)continue;const k=beurt[n%beurt.length],S=SOORT[k];let d=null;
       zoek:for(let e=.9;e<7;e+=.45)for(const s of n%2?[1,-1]:[-1,1])if(d=vrij(k,i,s,s*(P[i].W+S.B+e)))break zoek;if(d){L.push(d);laatst=i;n++}}}}
   // ---- bouwen ----
   const kl=new T.Color,seg=n=>LICHT?Math.max(6,n>>1):n;let z0=41;const r=()=>(z0=z0*16807%2147483647)/2147483647;
